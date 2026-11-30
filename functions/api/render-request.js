@@ -43,6 +43,7 @@ function b64(s, type, max) {
 function pngSize(d) {
   try {
     const bin = atob(d.slice(0, 32));
+    if (bin.slice(12, 16) !== 'IHDR') return [0, 0]; // 첫 청크가 IHDR 이어야 정상 PNG
     const n = i => ((bin.charCodeAt(i) << 24) | (bin.charCodeAt(i + 1) << 16) | (bin.charCodeAt(i + 2) << 8) | bin.charCodeAt(i + 3)) >>> 0;
     return [n(16), n(20)];
   } catch (e) { return [0, 0]; }
@@ -109,12 +110,12 @@ export async function onRequestPost({ request, env }) {
     '',
     '[동의] 개인정보 수집·이용, 처리 위탁·국외 이전 동의함 (동의 문구 ' + text(b.consentVer, 20) + '판)',
     '- 보유 기간: 접수한 날부터 1년 (' + (Number(kst.slice(0, 4)) + 1) + kst.slice(4, 10) + ' 까지), 삭제 요청 시 바로 삭제',
-    '- 경로: Make(유럽) → Dropbox(미국) 보관, 네이버웍스 알림은 접수번호·성함 일부만',
+    '- 경로: Make(Celonis, 아일랜드 서버) → Dropbox(미국) 보관, 네이버웍스 알림은 접수번호·성함 일부만',
     '- 렌더링 제작 시 OpenAI(미국)에는 사진과 칠할 영역·색만 보내고 성함·연락처는 보내지 않음',
     '',
     '[파일] 1_원본사진.jpg / 2_시뮬레이션결과.jpg / 3_선택영역.png (영역 1 = 회색 28, 영역 2 = 56 …)'
   ].join('\n');
-  const masked = name.length <= 1 ? name : name.length === 2 ? name[0] + '*' : name[0] + '*'.repeat(name.length - 2) + name[name.length - 1];
+  const masked = name.length <= 1 ? '*' : name.length === 2 ? name[0] + '*' : name[0] + '*'.repeat(name.length - 2) + name[name.length - 1];
   const notice = [ // 웍스 알림에는 연락처·요청 사항을 넣지 않음 (드롭박스 0_요청내용.txt 에만 보관)
     '접수번호: ' + rid + ' (' + at + ')',
     '성함: ' + masked + ' / 칠할 영역 ' + (colors ? colors.split('\n').length : 0) + '곳',
@@ -129,6 +130,10 @@ export async function onRequestPost({ request, env }) {
     });
     if (r.status === 429) return json({ ok: false, reason: 'limit' }, 429);
     if (!r.ok) return json({ ok: false, reason: 'relay' }, 502);
+    // 메이크가 저장을 마치고 {"ok":true} 로 답한 경우만 접수 성공 (대기열 'Accepted' 등은 실패로 봄)
+    let done = false;
+    try { done = JSON.parse(await r.text()).ok === true; } catch (e) {}
+    if (!done) return json({ ok: false, reason: 'relay' }, 502);
   } catch (e) { return json({ ok: false, reason: 'relay' }, 502); }
   return json({ ok: true, rid });
 }
