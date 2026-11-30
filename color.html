@@ -121,25 +121,59 @@ a{color:inherit}
 .reg .x:hover{color:var(--danger)}
 .reg-actions{display:flex;gap:6px;margin-top:8px}
 
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
-.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.pal-note{font-size:12px;color:var(--sub);margin:0 0 8px;line-height:1.5}
-.grp-title{font-size:12px;color:var(--sub);margin:10px 0 6px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.sw{border:0;padding:0;border-radius:9px;cursor:pointer;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden;text-align:left}
-.sw i{display:block;height:38px}
-.sw span{display:block;padding:4px 6px 5px;font-size:11px;line-height:1.25;color:var(--ink)}
-.sw span small{display:block;color:#8a929b;font-size:10px}
-.sw.on{box-shadow:0 0 0 2.5px var(--gold)}
+/* ── 색상 고르기: 페인트 색견본(팬덱) 느낌 ── */
+.chosen{display:flex;gap:14px;align-items:stretch;padding:12px;border-radius:14px;
+  background:linear-gradient(135deg,#1d2127,#2a2f36);color:#f2eee6;box-shadow:0 8px 22px rgba(20,22,26,.18)}
+.chosen-chip{position:relative;flex:none;width:86px;min-height:86px;border-radius:10px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 4px 10px rgba(0,0,0,.25)}
+.chosen-chip::after{content:'';position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.28),rgba(255,255,255,0) 42%,rgba(0,0,0,.10))}
+.chosen-chip.none{background:repeating-linear-gradient(45deg,#3a4048 0 6px,#33383f 6px 12px)}
+.chosen-chip.none::before{content:'색 미지정';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#9aa1a8;z-index:1}
+.chosen-meta{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.chosen-meta .k{font-size:11px;font-weight:600;letter-spacing:.3px;color:#d9b768}
+.chosen-meta b{font-size:19px;font-weight:700;letter-spacing:-.2px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.chosen-meta .brandline{font-size:12px;color:rgba(242,238,230,.72)}
+.chosen-meta code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:rgba(242,238,230,.86);letter-spacing:.5px}
+.chosen-meta .tip{font-size:11.5px;color:rgba(242,238,230,.55);line-height:1.45;margin-top:2px}
+.chosen-meta .empty{font-size:13px;color:rgba(242,238,230,.75);line-height:1.5}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin:16px 0 6px}
+.tabs button{flex:1;background:none;border:0;padding:9px 2px 10px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;position:relative;line-height:1.25}
+.tabs button small{display:block;font-family:Georgia,"Times New Roman",serif;font-size:9.5px;letter-spacing:1.6px;color:#a7adb4;font-weight:400;margin-bottom:2px}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink)}
+.tabs button.on small{color:var(--gold-d)}
+.tabs button.on::after{content:'';position:absolute;left:16%;right:16%;bottom:-1px;height:2px;border-radius:2px;background:var(--gold)}
+.pal-note{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin:8px 0 2px;line-height:1.5}
+.pal-note .badge{font-size:10.5px;padding:2px 7px;border-radius:20px;background:#f4eedf;color:var(--gold-d);font-weight:700;white-space:nowrap}
+.grp{display:flex;align-items:baseline;gap:8px;margin:16px 0 9px}
+.grp .ko{font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.grp .en{font-family:Georgia,"Times New Roman",serif;font-size:9.5px;letter-spacing:1.6px;color:var(--gold-d);white-space:nowrap;text-transform:uppercase}
+.grp::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),rgba(227,222,211,0));transform:translateY(-3px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:12px 9px}
+.sw{position:relative;border:0;background:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.sw i{position:relative;display:block;aspect-ratio:1/1;border-radius:10px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(28,34,41,.08);transition:transform .16s ease,box-shadow .16s ease}
+.sw i::after{content:'';position:absolute;inset:0;background:linear-gradient(155deg,rgba(255,255,255,.26),rgba(255,255,255,0) 42%,rgba(0,0,0,.06))}
+.sw span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.sw span small{display:block;margin-top:1px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;font-weight:400;color:#9aa1a8;letter-spacing:.3px}
+.sw:hover i{transform:translateY(-2px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 8px 16px rgba(28,34,41,.16)}
+.sw:focus-visible{outline:none}
+.sw:focus-visible i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.sw.on i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold),0 8px 16px rgba(28,34,41,.16)}
+.sw.on i::before{content:'';position:absolute;right:5px;top:5px;width:18px;height:18px;border-radius:50%;z-index:1;
+  background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;
+  box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on span{color:var(--gold-d)}
 .custom{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .custom input[type=color]{width:46px;height:40px;border:1.5px solid var(--line);border-radius:9px;padding:2px;background:#fff;cursor:pointer}
 .custom input[type=text]{width:110px;padding:9px 10px;border:1.5px solid var(--line);border-radius:9px;text-transform:uppercase}
 .custom input[type=text].bad{border-color:var(--danger)}
-.recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.recent button{width:30px;height:30px;border-radius:7px;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-.info{margin-top:12px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55;color:var(--sub)}
-.info b{color:var(--ink)}
+.recent{display:flex;gap:8px;flex-wrap:wrap}
+.recent button{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;padding:0;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 1px 3px rgba(28,34,41,.12);transition:transform .15s,box-shadow .15s}
+.recent button:hover{transform:translateY(-1px);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--gold)}
+.info{margin-top:12px}
+#colorInfo + .row{margin-top:14px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .actions .wide{grid-column:1/-1}
 .notice{font-size:12px;color:var(--sub);line-height:1.6;margin:10px 0 0}
@@ -159,10 +193,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:18px 10px 28px}
   .top{padding:10px 12px}
   .brand span{font-size:15px}
   .top nav a:not(.cta){display:none}
-  .grid{grid-template-columns:repeat(5,1fr)}
 }
 @media (max-width:520px){
-  .grid{grid-template-columns:repeat(4,1fr)}
   .toolbar .btn{padding:8px 10px;font-size:13px}
 }
 </style>
@@ -266,10 +298,10 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:18px 10px 28px}
 
       <section>
         <h3><em>3</em>색상 고르기</h3>
-        <div class="tabs" id="brandTabs"></div>
-        <div id="palette"></div>
+        <div id="colorInfo"></div>
         <div class="row"><label for="texture">명암·질감</label><input id="texture" type="range" min="40" max="140" value="100"><output id="texOut">100%</output></div>
-        <div class="info" id="colorInfo">영역을 고르고 색상을 누르세요.</div>
+        <div class="tabs" id="brandTabs" role="tablist" aria-label="페인트 회사"></div>
+        <div id="palette"></div>
       </section>
 
       <section>
@@ -1120,10 +1152,15 @@ $('btnClearRegion').addEventListener('click', function(){
 });
 
 /* ---------- 색상표 ---------- */
+var BRAND_EN={noroo:'NOROO', kcc:'KCC PAINT', ckpc:'CHOKWANG', custom:'CUSTOM'};
+var GROUP_EN={'화이트·아이보리':'White & Ivory','베이지·샌드':'Beige & Sand','그레이':'Grey','브라운·포인트':'Brown & Accent'};
 function buildTabs(){
   var box=$('brandTabs'); box.innerHTML='';
   PALETTES.concat([{id:'custom', name:'직접 입력'}]).forEach(function(p){
-    var b=document.createElement('button'); b.type='button'; b.textContent=p.name; b.className=p.id===currentBrand?'on':'';
+    var b=document.createElement('button'); b.type='button'; b.className=p.id===currentBrand?'on':'';
+    b.setAttribute('role','tab'); b.setAttribute('aria-selected', p.id===currentBrand?'true':'false');
+    var sm=document.createElement('small'); sm.textContent=BRAND_EN[p.id]||''; b.appendChild(sm);
+    b.appendChild(document.createTextNode(p.name));
     b.addEventListener('click', function(){ currentBrand=p.id; buildTabs(); refreshPalette(); });
     box.appendChild(b);
   });
@@ -1140,11 +1177,12 @@ function swatchButton(c, brandName){
   var b=document.createElement('button'); b.type='button'; b.className='sw';
   var col={brand:brandName, name:c.name, code:c.code, hex:c.hex};
   if(imgW && sameColor(regions[active].color, col)) b.classList.add('on');
-  b.title=c.name+' '+c.hex;
+  b.title=brandName+' · '+c.name+' '+(c.code?c.code+' ':'')+c.hex.toUpperCase()+(c.code?'':' (화면용 근사색)');
+  b.setAttribute('aria-label', c.name+' 색'+(b.classList.contains('on')?', 선택됨':''));
   b.innerHTML='<i></i><span></span>';
   b.querySelector('i').style.background=c.hex;
   var sp=b.querySelector('span'); sp.textContent=c.name;
-  var sm=document.createElement('small'); sm.textContent=c.code || '근사색'; sp.appendChild(sm);
+  var sm=document.createElement('small'); sm.textContent=c.code ? String(c.code).replace(/^PANTONE\s*/i,'') : c.hex.toUpperCase(); sp.appendChild(sm);
   b.addEventListener('click', function(){ applyColor(col); });
   return b;
 }
@@ -1167,35 +1205,51 @@ function refreshPalette(){
       if(!isHex(v)){ hx.classList.add('bad'); return; }
       applyColor({brand:'직접 입력', name:($('cName').value.trim()||'사용자 색'), code:'', hex:v});
     });
-    if(recent.length){
-      var t=document.createElement('div'); t.className='grp-title'; t.textContent='최근 쓴 색'; box.appendChild(t);
-      var rc=document.createElement('div'); rc.className='recent';
-      recent.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.style.background=c.hex; b.title=colorLabel(c);
-        b.addEventListener('click', function(){ applyColor(c); }); rc.appendChild(b); });
-      box.appendChild(rc);
-    }
+    addRecent(box);
     return;
   }
   var pal=PALETTES.filter(function(p){ return p.id===currentBrand; })[0];
-  var note=document.createElement('p'); note.className='pal-note'; note.textContent=pal.note+' — 화면 색은 근사색입니다.'; box.appendChild(note);
-  pal.groups.forEach(function(g){
-    var t=document.createElement('div'); t.className='grp-title'; t.textContent=g.title; box.appendChild(t);
+  var note=document.createElement('p'); note.className='pal-note';
+  var nt=document.createElement('span'); nt.textContent=pal.note; note.appendChild(nt);
+  var bd=document.createElement('span'); bd.className='badge'; bd.textContent='화면용 근사색'; note.appendChild(bd);
+  box.appendChild(note);
+  addRecent(box);
+  pal.groups.forEach(function(g){ box.appendChild(groupTitle(g.title));
     var grid=document.createElement('div'); grid.className='grid';
     g.colors.forEach(function(c){ grid.appendChild(swatchButton(c, pal.name)); });
     box.appendChild(grid);
   });
 }
+function groupTitle(title){
+  var t=document.createElement('div'); t.className='grp';
+  var m=/^PANTONE/.test(title), ko=document.createElement('span'); ko.className='ko'; ko.textContent=m?'PANTONE 색':title; t.appendChild(ko);
+  var en=document.createElement('span'); en.className='en'; en.textContent=m?'Pantone':(GROUP_EN[title]||''); t.appendChild(en);
+  return t;
+}
+function addRecent(box){
+  if(!recent.length) return;
+  box.appendChild(groupTitle('최근 쓴 색')).querySelector('.en').textContent='Recent';
+  var rc=document.createElement('div'); rc.className='recent';
+  recent.forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.style.background=c.hex; b.title=colorLabel(c);
+    b.setAttribute('aria-label', '최근 쓴 색 '+c.name);
+    b.addEventListener('click', function(){ applyColor(c); }); rc.appendChild(b); });
+  box.appendChild(rc);
+}
+// 지금 고른 영역의 색을 큰 색견본 카드로 보여 줌
 function refreshInfo(){
   var el=$('colorInfo');
-  if(!imgW){ el.innerHTML='먼저 사진을 올려 주세요.'; return; }
-  var r=regions[active], c=r.color, area=regionArea(r);
-  var html='<b>'+r.name+'</b> — ';
-  if(!area) html+='아직 선택한 부분이 없습니다. 1번 도구로 칠할 부분을 고르세요.';
-  else html+='선택 완료';
-  if(c){
-    html+='<br>색상: <b>'+esc(c.brand?c.brand+' · ':'')+esc(c.name)+'</b><br>화면값 '+c.hex+' · 색상코드 '+(c.code?esc(c.code):'실물 색견본으로 확인');
-  } else html+='<br>오른쪽 색상표에서 색을 누르세요.';
-  el.innerHTML=html;
+  var r=imgW?regions[active]:null, c=r&&r.color, area=r?regionArea(r):0;
+  var pct=imgW&&area?Math.round(area/(imgW*imgH)*1000)/10:0;
+  var chip='<div class="chosen-chip'+(c?'':' none')+'"'+(c?' style="background:'+c.hex+'"':'')+'></div>';
+  var meta;
+  if(!imgW || !r) meta='<span class="k">선택한 색</span><span class="empty">'+(!imgW?'먼저 사진을 올리고 칠할 벽을 누르세요.':'칠할 영역을 먼저 고르세요.')+'</span>';
+  else if(!c) meta='<span class="k">'+esc(r.name)+(area?' · 사진의 '+pct+'%':'')+'</span><span class="empty">'+(area?'아래 색상표에서 색을 누르세요.':'1번 도구로 칠할 부분을 먼저 고르세요.')+'</span>';
+  else meta='<span class="k">'+esc(r.name)+(area?' · 사진의 '+pct+'%':' · 선택 없음')+'</span>'+
+    '<b>'+esc(c.name)+'</b>'+
+    '<span class="brandline">'+esc(c.brand||'직접 입력')+(c.code?' · '+esc(c.code):' · 화면용 근사색')+'</span>'+
+    '<code>'+c.hex.toUpperCase()+'</code>'+
+    '<span class="tip">최종 색상은 실물 색견본으로 확인해 주세요</span>';
+  el.innerHTML='<div class="chosen">'+chip+'<div class="chosen-meta">'+meta+'</div></div>';
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
 
@@ -1204,27 +1258,49 @@ $('btnSave').addEventListener('click', function(){
   if(!imgW) return;
   var wasCompare=compare; if(compare){ compare=false; render(); }
   var used=regions.filter(function(r){ return r.color && regionArea(r)>0; });
-  var fs=Math.max(14, Math.round(imgW/60)), lh=Math.round(fs*1.55), pad=Math.round(fs*1.1);
-  var lines=used.length?used.length:1, footH=pad*2+lh*(lines+2);
-  var c=document.createElement('canvas'); c.width=imgW; c.height=imgH+footH; var x=c.getContext('2d');
+  // 결과 사진 아래 '색상 카드' 띠 (회사 홈페이지와 같은 짙은 바탕 + 금색)
+  var fs=Math.max(14, Math.round(imgW/60)), pad=Math.round(fs*1.2), gap=Math.round(fs*0.9);
+  var cw=Math.round(fs*6.6), ch=Math.round(fs*2.5), cardH=ch+Math.round(fs*3.6);
+  var perRow=Math.max(1, Math.floor((imgW-pad*2+gap)/(cw+gap))), rows=Math.max(1, Math.ceil(used.length/perRow));
+  var font='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', serif='Georgia,"Times New Roman",serif';
+  var c=document.createElement('canvas'); var x=c.getContext('2d');
+  var d0=new Date(), ds=d0.getFullYear()+'.'+('0'+(d0.getMonth()+1)).slice(-2)+'.'+('0'+d0.getDate()).slice(-2), rt=ds+'   ☎ '+TEL+'   smct00.co.kr';
+  x.font='700 '+Math.round(fs*1.05)+'px '+serif; var sw=x.measureText('SMCT').width;
+  x.font='600 '+fs+'px '+font; var titleW=sw+Math.round(fs*0.6)+x.measureText('외벽 색상 시뮬레이션').width;
+  x.font='400 '+Math.round(fs*0.78)+'px '+font; var rtW=x.measureText(rt).width;
+  var wrapHead=titleW+rtW+fs*1.5 > imgW-pad*2; // 좁은 사진은 연락처를 제목 아래 줄로
+  var headH=Math.round(fs*(wrapHead?3.3:2.2)), noteH=Math.round(fs*1.6);
+  var footH=pad+headH+rows*cardH+(rows-1)*gap+noteH+pad;
+  c.width=imgW; c.height=imgH+footH;
   x.drawImage(cv,0,0);
-  x.fillStyle='#ffffff'; x.fillRect(0,imgH,imgW,footH);
-  x.fillStyle='#B8952A'; x.fillRect(0,imgH,imgW,Math.max(3,fs/5));
-  var font='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
-  var y=imgH+pad+fs;
-  x.fillStyle='#1c2229'; x.font='700 '+fs+'px '+font; x.fillText('SMCT건설 외벽 색상 시뮬레이션', pad, y);
-  x.font='400 '+Math.round(fs*0.85)+'px '+font; x.fillStyle='#5d6670';
-  var tw=x.measureText('☎ '+TEL+' · smct00.co.kr').width; x.fillText('☎ '+TEL+' · smct00.co.kr', imgW-pad-tw, y);
-  y+=lh;
-  if(!used.length){ x.fillText('지정한 색상이 없습니다.', pad, y); y+=lh; }
-  used.forEach(function(r){
-    var sq=Math.round(fs*0.9); x.fillStyle=r.color.hex; x.fillRect(pad, y-sq+2, sq, sq); x.strokeStyle='rgba(0,0,0,.25)'; x.strokeRect(pad, y-sq+2, sq, sq);
-    x.fillStyle='#1c2229'; x.font='400 '+Math.round(fs*0.9)+'px '+font;
-    x.fillText(r.name+' : '+colorLabel(r.color)+(r.color.code?'':' (근사색)'), pad+sq+Math.round(fs*0.5), y);
-    y+=lh;
+  x.fillStyle='#17191d'; x.fillRect(0,imgH,imgW,footH);
+  var gl=x.createLinearGradient(0,0,imgW,0); gl.addColorStop(0,'#94761d'); gl.addColorStop(.5,'#D9B768'); gl.addColorStop(1,'#94761d');
+  x.fillStyle=gl; x.fillRect(0,imgH,imgW,Math.max(3,Math.round(fs/6)));
+  function rr(px,py,w,h,r){ x.beginPath(); x.moveTo(px+r,py); x.lineTo(px+w-r,py); x.quadraticCurveTo(px+w,py,px+w,py+r); x.lineTo(px+w,py+h-r); x.quadraticCurveTo(px+w,py+h,px+w-r,py+h); x.lineTo(px+r,py+h); x.quadraticCurveTo(px,py+h,px,py+h-r); x.lineTo(px,py+r); x.quadraticCurveTo(px,py,px+r,py); x.closePath(); }
+  function fit(t,maxW){ if(x.measureText(t).width<=maxW) return t; while(t.length>1 && x.measureText(t+'…').width>maxW) t=t.slice(0,-1); return t+'…'; }
+  // 머리줄: SMCT · 외벽 색상 시뮬레이션 / 날짜·연락처
+  var y=imgH+pad+Math.round(fs*1.1);
+  x.textBaseline='alphabetic';
+  x.fillStyle='#D9B768'; x.font='700 '+Math.round(fs*1.05)+'px '+serif; x.fillText('SMCT', pad, y);
+  x.fillStyle='#F2EEE6'; x.font='600 '+fs+'px '+font; x.fillText('외벽 색상 시뮬레이션', pad+sw+Math.round(fs*0.6), y);
+  x.font='400 '+Math.round(fs*0.78)+'px '+font; x.fillStyle='rgba(242,238,230,.62)';
+  if(wrapHead) x.fillText(fit(rt, imgW-pad*2), pad, y+Math.round(fs*1.15)); else x.fillText(rt, imgW-pad-rtW, y);
+  // 색상 카드
+  var top=imgH+pad+headH;
+  if(!used.length){ x.fillStyle='rgba(242,238,230,.7)'; x.font='400 '+fs+'px '+font; x.fillText('지정한 색상이 없습니다.', pad, top+Math.round(fs*1.2)); }
+  used.forEach(function(r,i){
+    var col=i%perRow, row=(i/perRow)|0, cx=pad+col*(cw+gap), cy=top+row*(cardH+gap);
+    x.save(); rr(cx,cy,cw,ch,Math.round(fs*0.35)); x.fillStyle=r.color.hex; x.fill();
+    var sh=x.createLinearGradient(cx,cy,cx+cw,cy+ch); sh.addColorStop(0,'rgba(255,255,255,.22)'); sh.addColorStop(.45,'rgba(255,255,255,0)'); sh.addColorStop(1,'rgba(0,0,0,.10)');
+    x.fillStyle=sh; x.fill(); x.strokeStyle='rgba(255,255,255,.16)'; x.lineWidth=1; x.stroke(); x.restore();
+    var ty=cy+ch+Math.round(fs*0.95);
+    x.fillStyle='#D9B768'; x.font='400 '+Math.round(fs*0.62)+'px '+font; x.fillText(fit(r.name.toUpperCase(),cw), cx, ty);
+    ty+=Math.round(fs*1.15); x.fillStyle='#F2EEE6'; x.font='700 '+Math.round(fs*0.92)+'px '+font; x.fillText(fit(r.color.name,cw), cx, ty);
+    ty+=Math.round(fs*0.98); x.fillStyle='rgba(242,238,230,.62)'; x.font='400 '+Math.round(fs*0.66)+'px '+font;
+    x.fillText(fit((r.color.brand||'직접 입력')+' · '+(r.color.code||r.color.hex.toUpperCase()), cw), cx, ty);
   });
-  x.fillStyle='#8a929b'; x.font='400 '+Math.round(fs*0.75)+'px '+font;
-  x.fillText('※ 화면 색상은 근사값입니다. 최종 색상은 페인트사 실물 색견본으로 확인해 주세요.', pad, y);
+  x.fillStyle='rgba(242,238,230,.45)'; x.font='400 '+Math.round(fs*0.66)+'px '+font;
+  x.fillText('※ 화면 색상은 근사값입니다. 최종 색상은 페인트사 실물 색견본으로 확인해 주세요.', pad, imgH+footH-pad);
   if(wasCompare){ compare=true; render(); }
   var d=new Date(), stamp=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'_'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2);
   var name='SMCT_외벽색상_'+stamp+'.png';
