@@ -201,6 +201,25 @@ footer.site-foot::before{content:'';position:absolute;left:0;right:0;top:0;heigh
 .modal-card img{max-width:100%;border-radius:8px;margin:8px 0;-webkit-touch-callout:default}
 .modal-btns{display:flex;gap:8px;justify-content:center}
 .modal-btns .btn{text-decoration:none}
+/* 사진 보정 · AI 렌더링 요청 */
+.btn.on{background:var(--gold);color:#fff;border:1.5px solid var(--gold)}
+.btn .tag,.req-card .tag{display:inline-block;font-size:11px;font-weight:700;color:#8a6d1c;background:#f6ecd2;border-radius:20px;padding:1px 8px;margin-left:4px;vertical-align:middle}
+.btn.on .tag{background:rgba(255,255,255,.25);color:#fff}
+.req-card{text-align:left;max-width:520px}
+.req-card h4{margin:0 0 6px;font-size:18px}
+.req-card .sub{display:block;line-height:1.55}
+.req-card img{display:block;width:100%;max-height:220px;object-fit:contain;background:#16181c;border-radius:8px;margin:10px 0}
+.req-card label{display:block;font-size:13px;font-weight:700;margin:9px 0 0;color:var(--ink)}
+.req-card input[type=text],.req-card textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px;font-weight:400;background:#fff}
+.req-card input[type=text]:focus,.req-card textarea:focus{outline:none;border-color:var(--gold)}
+.req-card .consent{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--soft);font-size:12.5px;color:var(--sub)}
+.req-card .consent summary{font-weight:700;color:var(--ink);cursor:pointer}
+.req-card .consent ul{margin:6px 0 2px;padding-left:18px;line-height:1.6}
+.req-card label.chk{display:flex;gap:8px;align-items:center;margin-top:10px}
+.req-card label.chk input{width:18px;height:18px;accent-color:var(--gold);margin:0}
+.req-msg{min-height:20px;font-size:13px;line-height:1.5;color:var(--danger);margin:10px 0 8px}
+.req-msg.ok{color:#1f7a3f}
+.req-msg a{color:inherit}
 
 @media (max-width:960px){
   .work{grid-template-columns:1fr;padding:10px;gap:10px}
@@ -266,7 +285,7 @@ footer.site-foot::before{content:'';position:absolute;left:0;right:0;top:0;heigh
         <div id="cursor"></div>
         <div id="empty">
           <strong>건물 사진을 올려 주세요</strong>
-          <div>정면에서 찍은 밝은 사진일수록 잘 됩니다.<br>사진은 이 기기 안에서만 처리되고 어디에도 저장되지 않습니다.</div>
+          <div>정면에서 찍은 밝은 사진일수록 잘 됩니다.<br>사진은 이 기기 안에서만 처리되고 저장되지 않습니다.<br><small>AI 렌더링을 요청하실 때만 동의를 받아 회사로 보냅니다.</small></div>
           <div class="empty-btns"><span class="btn gold file-btn">📷 사진 선택<input type="file" accept="image/*" class="file-over" aria-label="사진 선택"></span>
           <button class="btn line" id="btnSample2">예시 건물로 해보기</button></div>
           <div id="emptyMsg" class="empty-msg"></div>
@@ -323,10 +342,13 @@ footer.site-foot::before{content:'';position:absolute;left:0;right:0;top:0;heigh
       <section>
         <h3><em>4</em>저장·문의</h3>
         <div class="actions">
+          <button class="btn line wide" id="btnFinish" type="button" aria-pressed="false" disabled>✨ 사진 보정 <span class="tag">새로 칠한 벽처럼</span></button>
           <button class="btn gold wide" id="btnSave" disabled>⬇ 결과 사진 저장</button>
+          <button class="btn line wide" id="btnRender" type="button" disabled>🎨 AI 렌더링 요청 <span class="tag">시범 · 무료</span></button>
           <a class="btn line" href="tel:0625221212" style="text-align:center;text-decoration:none">☎ 전화 상담</a>
           <a class="btn line" href="https://smct00.co.kr/contact.html" style="text-align:center;text-decoration:none">견적 문의</a>
         </div>
+        <p class="notice">사진 보정은 칠한 벽의 얼룩·자국을 흐리게 다듬고 사진 톤을 맞춥니다(이 기기 안에서 처리). AI 렌더링은 고른 색으로 시공 후 모습에 가깝게 만들어 담당자가 확인 후 보내 드립니다.</p>
         <p class="notice">※ 화면 색상은 근사값입니다. 모니터와 사진 조명에 따라 실제 도장색과 다를 수 있으니 최종 색상은 페인트사 실물 색견본으로 확인해 주세요.</p>
       </section>
     </aside>
@@ -340,6 +362,38 @@ footer.site-foot::before{content:'';position:absolute;left:0;right:0;top:0;heigh
     <div class="modal-btns">
       <a class="btn gold" id="saveLink" href="#" download>⬇ 다운로드</a>
       <button class="btn line" id="saveClose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div id="reqModal" class="modal" hidden>
+  <div class="modal-card req-card" role="dialog" aria-modal="true" aria-labelledby="reqTitle">
+    <h4 id="reqTitle">AI 렌더링 요청 <span class="tag">시범 운영 · 무료</span></h4>
+    <span class="sub">고르신 색으로 시공 후 모습에 가깝게 AI 렌더링을 만들어, 담당자가 확인한 뒤 남기신 연락처로 보내 드립니다. 시범 운영 중이라 회신까지 시간이 걸릴 수 있습니다.</span>
+    <img id="reqPreview" alt="보내실 결과 사진 미리보기">
+    <div id="reqForm">
+      <label for="reqName">성함</label>
+      <input type="text" id="reqName" maxlength="20" autocomplete="name">
+      <label for="reqContact">연락처 (휴대폰 번호 또는 이메일)</label>
+      <input type="text" id="reqContact" maxlength="60" autocomplete="tel">
+      <label for="reqMemo">요청 사항 (선택)</label>
+      <textarea id="reqMemo" maxlength="300" rows="2" placeholder="예: 1층 상가 간판 자리는 그대로 두세요"></textarea>
+      <details class="consent" open>
+        <summary>개인정보 수집·이용 및 사진 전송 동의 (필수)</summary>
+        <ul>
+          <li>수집 항목: 성함, 연락처, 요청 사항, 올리신 건물 사진, 색을 입힌 결과 사진, 칠할 영역과 고른 색, 사진 보정 여부·사진 크기</li>
+          <li>이용 목적: AI 렌더링 제작과 회신, 원하실 경우 견적 상담</li>
+          <li>보유 기간: 접수한 날부터 1년(회신 여부와 관계없이). 삭제를 원하시면 smct00@naver.com 으로 알려 주시면 바로 지웁니다.</li>
+          <li>처리 위탁·국외 이전: '요청 보내기'를 누르면 바로 인터넷으로 전송되어, 접수 자동화 서비스 Make(유럽 서버)를 거쳐 Dropbox(미국)에 보관되고, 담당자에게는 네이버웍스(한국)로 접수번호와 성함 일부만 알립니다. 렌더링 제작 때는 사진·칠할 영역·색만 OpenAI(미국) 이미지 편집 서비스에 보내며, 성함과 연락처는 보내지 않습니다. 각 서비스는 위 보유 기간 동안 처리합니다.</li>
+          <li>동의를 거부하실 수 있으며, 거부하셔도 시뮬레이터와 결과 사진 저장은 그대로 쓰실 수 있습니다. AI 렌더링 요청만 할 수 없습니다.</li>
+        </ul>
+      </details>
+      <label class="chk"><input type="checkbox" id="reqAgree"> 위 내용을 읽었고 동의합니다.</label>
+    </div>
+    <p id="reqMsg" class="req-msg" role="status" aria-live="polite"></p>
+    <div class="modal-btns">
+      <button class="btn gold" id="reqSend" type="button">요청 보내기</button>
+      <button class="btn line" id="reqClose" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -586,6 +640,7 @@ function setImage(src){
   regions=[]; seq=0; hist=[]; poly=[]; polyHover=null;
   pointers={}; pinch=null; panning=null; drawing=false; lastPt=null; pendingTouch=null;
   regions.push(newRegion()); active=0;
+  finish=false; setFinishBtn();
   $('empty').hidden=true;
   ['btnCompare','btnZoomIn','btnZoomOut','btnFit','btnSave'].forEach(function(id){ $(id).disabled=false; });
   $('btnUndo').disabled=true;
@@ -667,7 +722,7 @@ $('btnSample2').addEventListener('click', useSample);
 
 /* ---------- 영역 ---------- */
 function newRegion(){ seq++; return { name:'영역 '+seq, color:null, mask:new Uint8Array(imgW*imgH), soft:null, stats:null, bbox:null, dirty:true }; }
-function invalidate(r){ r.dirty=true; r.soft=null; r.stats=null; r.bbox=null; }
+function invalidate(r){ r.dirty=true; r.soft=null; r.stats=null; r.bbox=null; r.fin=null; }
 function prepare(r){
   if(!r.dirty) return;
   r.dirty=false;
@@ -693,6 +748,46 @@ function prepare(r){
 }
 function regionArea(r){ prepare(r); if(!r.bbox) return 0; var m=r.mask,c=0,b=r.bbox; for(var y=b.y0;y<=b.y1;y++){ var row=y*imgW; for(var x=b.x0;x<=b.x1;x++) if(m[row+x]>=128) c++; } return c; }
 
+/* ---------- 사진 보정: 칠한 벽을 새로 칠한 것처럼 (큰 명암은 두고 얼룩·자국만 흐리게) + 모서리 그늘 + 사진 톤 ---------- */
+var finish=false, GRADE=null;
+function blurF(a, w, h, rad, passes){ // 상자 흐림 여러 번 = 가우시안 흐림과 비슷 (가장자리는 끝 값 반복)
+  var t=new Float32Array(w*h), o=new Float32Array(a), n=2*rad+1, x, y, s, row, k, xa, xr, ya, yr;
+  for(var pss=0; pss<passes; pss++){
+    for(y=0;y<h;y++){ row=y*w; s=0;
+      for(k=-rad;k<=rad;k++) s+=o[row+(k<0?0:(k>=w?w-1:k))];
+      for(x=0;x<w;x++){ t[row+x]=s/n; xa=x+rad+1; xr=x-rad; s+=o[row+(xa>=w?w-1:xa)]-o[row+(xr<0?0:xr)]; } }
+    for(x=0;x<w;x++){ s=0;
+      for(k=-rad;k<=rad;k++) s+=t[(k<0?0:(k>=h?h-1:k))*w+x];
+      for(y=0;y<h;y++){ o[y*w+x]=s/n; ya=y+rad+1; yr=y-rad; s+=t[(ya>=h?h-1:ya)*w+x]-t[(yr<0?0:yr)*w+x]; } }
+  }
+  return o;
+}
+function prepFinish(r){
+  prepare(r); if(!r.bbox || r.fin) return;
+  var W=imgW, b=r.bbox, big=Math.max(W,imgH);
+  var rad=Math.max(4, Math.round(big/120)), radA=Math.max(2, Math.round(big/260)), pad=rad*3;
+  var x0=Math.max(0,b.x0-pad), y0=Math.max(0,b.y0-pad), x1=Math.min(W-1,b.x1+pad), y1=Math.min(imgH-1,b.y1+pad);
+  var w=x1-x0+1, h=y1-y0+1, n=w*h, mL=new Float32Array(n), mm=new Float32Array(n), x, y, i, j, k;
+  for(y=0;y<h;y++){ for(x=0;x<w;x++){ i=(y+y0)*W+x+x0; j=y*w+x; k=r.soft[i]/255; mm[j]=k; mL[j]=lab[i*3]*k; } }
+  var num=blurF(mL,w,h,rad,3), den=blurF(mm,w,h,rad,3), ao=blurF(mm,w,h,radA,2), fb=new Float32Array(n), fa=new Float32Array(n), e;
+  for(j=0;j<n;j++){ fb[j]=den[j]>0.02 ? num[j]/den[j] : 0; e=(1-ao[j])*2; e=e<0?0:(e>1?1:e); fa[j]=1-0.10*e*Math.sqrt(e); }
+  r.fin={x0:x0, y0:y0, w:w, big:fb, ao:fa};
+}
+function gradeOut(o){ // 사진 전체 톤: 어두운 곳 살짝 올리고, 대비 조금, 아주 약한 따뜻한 톤, 가장자리 살짝 어둡게
+  if(!GRADE){ GRADE=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)];
+    for(var v=0;v<256;v++){ var t=Math.pow(v/255,0.93); t=0.5+(t-0.5)*1.06; GRADE[0][v]=t*255*1.012; GRADE[1][v]=t*255; GRADE[2][v]=t*255*0.986; } }
+  var R=GRADE[0], G=GRADE[1], B=GRADE[2], W=imgW, H=imgH, cx=W/2, cy=H/2, x, y, q, dy2, dx, rr, f;
+  for(y=0;y<H;y++){ dy2=(y-cy)/cy; dy2*=dy2; q=y*W*4;
+    for(x=0;x<W;x++, q+=4){ dx=(x-cx)/cx; rr=Math.sqrt(dx*dx+dy2); f=rr>0.6?1-0.09*Math.min(1,(rr-0.6)/0.8):1;
+      o[q]=R[o[q]]*f; o[q+1]=G[o[q+1]]*f; o[q+2]=B[o[q+2]]*f; } }
+}
+function hasColor(){ for(var i=0;i<regions.length;i++){ var r=regions[i]; if(r.color && regionArea(r)>0) return true; } return false; }
+function setFinishBtn(){
+  var b=$('btnFinish'); b.classList.toggle('on', finish); b.classList.toggle('line', !finish); b.setAttribute('aria-pressed', finish?'true':'false');
+  b.innerHTML=finish?'✨ 사진 보정 켜짐 <span class="tag">누르면 끄기</span>':'✨ 사진 보정 <span class="tag">새로 칠한 벽처럼</span>';
+}
+function refreshActions(){ var ok=!!imgW && hasColor(); $('btnFinish').disabled=!ok; $('btnRender').disabled=!ok; }
+
 /* ---------- 칠하기 (화면 합성) ---------- */
 function render(){
   if(!imgW) return;
@@ -703,14 +798,18 @@ function render(){
     prepare(r); if(!r.bbox) continue;
     var t=hexToLab(r.color.hex), tL=t[0], tA=t[1], tB=t[2], st=r.stats, mL=st[0], mA=st[1], mB=st[2];
     var tex=texture, soft=r.soft, b=r.bbox;
+    if(finish) prepFinish(r);
+    var fin=finish?r.fin:null, fw=fin?fin.w:0, fx0=fin?fin.x0:0, fy0=fin?fin.y0:0, fbig=fin?fin.big:null, fao=fin?fin.ao:null, fj=0;
     // 아주 밝은 색·어두운 색은 명암 폭을 줄여 하얗게/까맣게 뭉개지지 않게 함
     var span=2.5*(st[3]||1)*tex, kp=span>0?Math.min(1,(100-tL)/span):1, kn=span>0?Math.min(1,tL/span):1;
     for(var y=b.y0;y<=b.y1;y++){
       var row=y*W;
       for(var x=b.x0;x<=b.x1;x++){
         var i=row+x, al=soft[i]; if(!al) continue;
-        var p=i*3, dv=(lab[p]-mL)*tex;
-        var L=tL+dv*(dv>0?kp:kn); if(L<0)L=0; else if(L>100)L=100;
+        var p=i*3, Ls=lab[p];
+        if(fin){ fj=(y-fy0)*fw+(x-fx0); Ls=fbig[fj]+(Ls-fbig[fj])*0.25; }
+        var dv=(Ls-mL)*tex;
+        var L=tL+dv*(dv>0?kp:kn); if(fin) L*=fao[fj]; if(L<0)L=0; else if(L>100)L=100;
         var A=tA+(lab[p+1]-mA)*0.12, B=tB+(lab[p+2]-mB)*0.12;
         var fy=(L+16)/116, fx=fy+A/500, fz=fy-B/200;
         var X=fx*fx*fx; X = X>0.008856 ? X : (fx-16/116)/7.787; X*=0.95047;
@@ -729,6 +828,7 @@ function render(){
       }
     }
   }
+  if(finish && hasColor()) gradeOut(o);
   if(compare){
     var sx=Math.round(W*split/100);
     for(var yy=0; yy<imgH; yy++){ var s=yy*W*4; o.set(src.subarray(s, s+sx*4), s); }
@@ -1340,6 +1440,7 @@ function refreshInfo(){
     '<code>'+c.hex.toUpperCase()+'</code>'+
     '<span class="tip">최종 색상은 실물 색견본으로 확인해 주세요</span>';
   el.innerHTML='<div class="chosen">'+chip+'<div class="chosen-meta">'+meta+'</div></div>';
+  refreshActions();
 }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
 
@@ -1394,7 +1495,7 @@ $('btnSave').addEventListener('click', function(){
     x.fillText(fit((r.color.brand||'직접 입력')+' · '+(r.color.code||r.color.hex.toUpperCase()), cw), cx, ty);
   });
   x.fillStyle='rgba(242,238,230,.45)'; x.font='400 '+Math.round(fs*0.66)+'px '+font;
-  x.fillText('※ 화면 색상은 근사값입니다. 최종 색상은 페인트사 실물 색견본으로 확인해 주세요.', pad, imgH+footH-pad);
+  x.fillText(fit((finish?'※ 사진 보정 적용 · ':'※ ')+'화면 색상은 근사값입니다. 최종 색상은 페인트사 실물 색견본으로 확인해 주세요.', imgW-pad*2), pad, imgH+footH-pad);
   if(wasCompare){ compare=true; render(); }
   var d=new Date(), stamp=d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)+'_'+('0'+d.getHours()).slice(-2)+('0'+d.getMinutes()).slice(-2);
   var name='SMCT_외벽색상_'+stamp+'.png';
@@ -1416,6 +1517,92 @@ function showSaveModal(url, name){
 }
 $('saveClose').addEventListener('click', function(){ $('saveModal').hidden=true; });
 $('saveModal').addEventListener('click', function(e){ if(e.target===this) this.hidden=true; });
+
+/* ---------- 사진 보정 버튼 ---------- */
+$('btnFinish').addEventListener('click', function(){
+  if(!imgW || !hasColor()) return;
+  finish=!finish; setFinishBtn();
+  if(!finish){ render(); return; }
+  var bz=$('busy'); bz.textContent='사진 보정 중…'; bz.hidden=false;
+  setTimeout(function(){
+    try{ regions.forEach(function(r){ if(r.color) prepFinish(r); }); }catch(e){}
+    bz.hidden=true; bz.textContent='처리 중…'; render(); track('color_sim_finish');
+  }, 30);
+});
+
+/* ---------- AI 렌더링 요청 (시범): 동의를 받은 경우에만 사진을 회사로 보냄 ---------- */
+var REQ_URL='/api/render-request', reqSnap=null, reqDone=false, reqBusy=false, reqSeq=0;
+var REQ_MAX_IMG=1900000, REQ_MAX_MASK=580000;
+function usedRegions(){ return regions.filter(function(r){ return r.color && regionArea(r)>0; }); }
+function makeSnapshot(q){
+  var wasCompare=compare; if(compare){ compare=false; render(); }
+  try{ return snapshotInner(q); }
+  finally{ if(wasCompare){ compare=true; render(); } }
+}
+function snapshotInner(q){
+  var c=document.createElement('canvas'); c.width=imgW; c.height=imgH; var x=c.getContext('2d');
+  x.putImageData(orig,0,0); var photo=c.toDataURL('image/jpeg', q);
+  var result=cv.toDataURL('image/jpeg', q);
+  // 칠할 영역 지도: 영역 1은 회색 28, 영역 2는 56 … (렌더링 때 이 부분만 바꾸기 위함)
+  var used=usedRegions(), md=x.createImageData(imgW,imgH), d=md.data, i, j, k, m, v;
+  for(i=3;i<d.length;i+=4) d[i]=255;
+  for(k=0;k<used.length;k++){ m=used[k].mask; v=(k+1)*28; for(j=0;j<m.length;j++){ if(m[j]>=128){ i=j*4; d[i]=d[i+1]=d[i+2]=v; } } }
+  x.putImageData(md,0,0); var mask=c.toDataURL('image/png');
+  c.width=c.height=0;
+  var colors=used.map(function(r,k){ return '영역 '+(k+1)+' (지도 회색 '+((k+1)*28)+'): '+colorLabel(r.color); }).join('\n');
+  return { photo:photo, result:result, mask:mask, colors:colors };
+}
+function reqMsg(t, ok){ var el=$('reqMsg'); el.className='req-msg'+(ok?' ok':''); el.innerHTML=t; }
+function openRequest(){
+  if(!imgW || !usedRegions().length){ flashHint('먼저 칠할 부분을 고르고 색을 입혀 주세요.'); return; }
+  if(reqBusy){ $('reqModal').hidden=false; return; } // 보내는 중이면 그 창을 다시 보여 줌
+  $('busy').hidden=false;
+  setTimeout(function(){
+    try{
+      var q=0.86; reqSnap=makeSnapshot(q);
+      while((reqSnap.photo.length>REQ_MAX_IMG || reqSnap.result.length>REQ_MAX_IMG) && q>0.5){ q-=0.12; reqSnap=makeSnapshot(q); }
+    }catch(e){ reqSnap=null; }
+    $('busy').hidden=true;
+    if(!reqSnap || reqSnap.photo.length>REQ_MAX_IMG || reqSnap.result.length>REQ_MAX_IMG || reqSnap.mask.length>REQ_MAX_MASK){
+      reqSnap=null; flashHint('사진이 너무 커서 보낼 수 없습니다. 결과 사진을 저장해 견적 문의로 보내 주세요.'); return;
+    }
+    reqSeq++;
+    $('reqPreview').src=reqSnap.result;
+    reqDone=false; $('reqAgree').checked=false; $('reqForm').hidden=false; $('reqSend').hidden=false; $('reqSend').disabled=false; $('reqClose').textContent='닫기'; reqMsg('');
+    $('reqModal').hidden=false; track('color_render_open');
+    if(window.innerWidth>700) setTimeout(function(){ try{ $('reqName').focus(); }catch(e){} }, 50); // 휴대폰은 키보드가 미리보기를 가리지 않게 바로 띄우지 않음
+  }, 30);
+}
+function closeRequest(){ $('reqModal').hidden=true; if(!reqBusy){ reqSnap=null; $('reqPreview').removeAttribute('src'); } }
+$('btnRender').addEventListener('click', openRequest);
+$('reqClose').addEventListener('click', closeRequest);
+$('reqModal').addEventListener('click', function(e){ if(e.target===this) closeRequest(); });
+$('reqSend').addEventListener('click', function(){
+  if(reqDone || reqBusy || !reqSnap) return;
+  var name=$('reqName').value.trim(), contact=$('reqContact').value.trim(), memo=$('reqMemo').value.trim();
+  var digits=contact.replace(/[^0-9]/g,'');
+  if(!name){ reqMsg('성함을 적어 주세요.'); $('reqName').focus(); return; }
+  if(!(/^[0-9+\-\s().]{9,20}$/.test(contact) && digits.length>=9) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)){ reqMsg('연락처를 휴대폰 번호나 이메일로 적어 주세요.'); $('reqContact').focus(); return; }
+  if(!$('reqAgree').checked){ reqMsg('아래 동의에 체크해 주셔야 요청할 수 있습니다.'); return; }
+  var btn=$('reqSend'), my=reqSeq; btn.disabled=true; reqBusy=true; reqMsg('보내는 중입니다… 잠시만 기다려 주세요.', true);
+  var body=JSON.stringify({ name:name, contact:contact, memo:memo, consent:true, consentVer:'2026-11-30b', finish:finish, size:imgW+'x'+imgH,
+    colors:reqSnap.colors, photo:reqSnap.photo, result:reqSnap.result, mask:reqSnap.mask });
+  var fallback=' 결과 사진을 저장해 <a href="https://smct00.co.kr/contact.html">견적 문의</a>나 메일(smct00@naver.com)로 보내 주시면 같은 방식으로 도와드립니다.';
+  fetch(REQ_URL, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:body })
+    .then(function(r){ return r.json().catch(function(){ return { ok:false, reason:'http'+r.status }; }); })
+    .then(function(j){
+      reqBusy=false; if(my!==reqSeq) return;
+      if(j && j.ok){
+        reqDone=true; $('reqForm').hidden=true; btn.hidden=true; $('reqClose').textContent='확인';
+        reqMsg('접수되었습니다. (접수번호 '+esc(j.rid||'')+')<br>담당자가 렌더링을 확인한 뒤 남기신 연락처로 보내 드립니다.', true);
+        track('color_render_sent');
+      } else {
+        btn.disabled=false;
+        reqMsg((j && j.reason==='limit') ? '요청이 많아 지금은 접수할 수 없습니다. 잠시 후 다시 시도해 주세요.' : '지금은 접수가 되지 않습니다.'+fallback);
+      }
+    })
+    .catch(function(){ reqBusy=false; if(my!==reqSeq) return; btn.disabled=false; reqMsg('인터넷 연결을 확인해 주세요.'+fallback); });
+});
 
 /* ---------- 시작 ---------- */
 buildTabs(); refreshPalette(); refreshRegions(); refreshInfo(); setTool('wand'); initGate();
