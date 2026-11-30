@@ -7,6 +7,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>외벽 색상 시뮬레이터 | SMCT건설</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&text=%EC%A3%BC%EC%8B%9D%ED%9A%8C%EC%82%AC%EC%97%90%EC%8A%A4%EC%97%A0%EC%94%A8%ED%8B%B0%EA%B1%B4%EC%84%A4&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&text=SMCTONRUIDL.%2C%20&display=swap" rel="stylesheet">
 <meta name="description" content="건물 사진을 올리고 벽면을 골라 노루·KCC·조광 페인트 색상으로 미리 칠해 보는 SMCT건설 외벽 색상 시뮬레이터">
 <meta name="theme-color" content="#B8952A">
 <meta property="og:title" content="외벽 색상 시뮬레이터 | SMCT건설">
@@ -50,7 +53,7 @@ a{color:inherit}
 .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;
   background:var(--ink);color:#fff;white-space:nowrap;transition:background .15s,transform .05s}
 .btn:active{transform:scale(.98)}
-.btn.gold{background:var(--gold)} .btn.gold:hover{background:var(--gold-d)}
+.btn.gold{background:var(--gold);border:1.5px solid var(--gold)} .btn.gold:hover{background:var(--gold-d);border-color:var(--gold-d)}
 .btn.line{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .btn.line:hover{border-color:var(--gold)}
 .btn.sm{padding:8px 11px;font-size:13px;border-radius:8px}
@@ -78,7 +81,10 @@ a{color:inherit}
 #empty strong{font-size:19px;color:#fff}
 #empty.drag{background:rgba(184,149,42,.25)}
 /* 사진 선택: 버튼 위에 투명한 실제 파일 선택칸을 덮음 (앱 안 화면·휴대폰에서도 바로 눌리도록) */
-.file-btn{position:relative;overflow:hidden;display:inline-block;cursor:pointer}
+.file-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* 빈 화면 버튼 두 개: 높이·줄 맞춤 */
+.empty-btns{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px}
+.empty-btns .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;font-size:15px;line-height:1;box-sizing:border-box}
 .file-over{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px;margin:0;padding:0}
 .empty-msg{min-height:20px;color:#ffd27a;font-weight:700;font-size:14px}
 .vp-badge{position:absolute;top:10px;padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;pointer-events:none}
@@ -177,7 +183,17 @@ a{color:inherit}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .actions .wide{grid-column:1/-1}
 .notice{font-size:12px;color:var(--sub);line-height:1.6;margin:10px 0 0}
-footer{text-align:center;font-size:12px;color:var(--sub);padding:18px 10px 28px}
+/* 하단: 회사 로고 (홈페이지와 같은 짙은 바탕 + 금색 사자) */
+footer.site-foot{margin-top:8px;background:#17191d;color:rgba(242,238,230,.62);text-align:center;padding:26px 16px 30px;position:relative}
+footer.site-foot::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#94761d,#D9B768,#94761d)}
+.foot-brand{display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:inherit}
+.foot-brand img{width:44px;height:48px;object-fit:contain;display:block}
+.foot-brand span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.foot-brand b{font-family:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo",serif;font-size:14px;font-weight:600;color:#F2EEE6;letter-spacing:2px}
+.foot-brand em{font-style:normal;font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;font-size:11px;color:#D9B768;letter-spacing:3px;text-transform:uppercase}
+.foot-meta{margin-top:14px;font-size:12px;letter-spacing:.3px;line-height:1.7}
+.foot-meta a{color:inherit;text-decoration:none}
+.foot-meta a:hover{color:#D9B768}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
 .modal-card{background:#fff;border-radius:14px;max-width:620px;width:100%;max-height:94vh;overflow:auto;padding:16px;text-align:center}
 .modal-card p{margin:0 0 6px;line-height:1.5}
@@ -251,7 +267,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:18px 10px 28px}
         <div id="empty">
           <strong>건물 사진을 올려 주세요</strong>
           <div>정면에서 찍은 밝은 사진일수록 잘 됩니다.<br>사진은 이 기기 안에서만 처리되고 어디에도 저장되지 않습니다.</div>
-          <div><span class="btn gold file-btn">📷 사진 선택<input type="file" accept="image/*" class="file-over" aria-label="사진 선택"></span>
+          <div class="empty-btns"><span class="btn gold file-btn">📷 사진 선택<input type="file" accept="image/*" class="file-over" aria-label="사진 선택"></span>
           <button class="btn line" id="btnSample2">예시 건물로 해보기</button></div>
           <div id="emptyMsg" class="empty-msg"></div>
         </div>
@@ -328,7 +344,10 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:18px 10px 28px}
   </div>
 </div>
 
-<footer>주식회사 에스엠씨티건설 SMCT Construction · ☎ 062-522-1212</footer>
+<footer class="site-foot">
+  <a class="foot-brand" href="https://www.smct00.co.kr/" aria-label="에스엠씨티건설 홈페이지"><img id="smctLogo" src="data:image/png;base64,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" width="44" height="48" alt="SMCT 로고"><span><b>주식회사 에스엠씨티건설</b><em>SMCT Construction Co., Ltd.</em></span></a>
+  <div class="foot-meta"><a href="tel:0625221212">☎ 062-522-1212</a> · <a href="https://www.smct00.co.kr/">www.smct00.co.kr</a><br>© 2026 SMCT Construction. All rights reserved.</div>
+</footer>
 
 <noscript><p style="text-align:center">이 프로그램은 자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>
 
@@ -832,11 +851,14 @@ function wand(sx,sy){
     if(xl<bx0)bx0=xl; if(xr>bx1)bx1=xr; if(y<by0)by0=y; if(y>by1)by1=y;
     var upOpen=false, dnOpen=false;
     for(var xx=xl; xx<=xr; xx++){
-      j=y*W+xx; seen[j]=1; m[j]=v;
+      j=y*W+xx; seen[j]=1;
       if(y>0){ var u=j-W; if(!seen[u]&&pass(u)){ if(!upOpen){ stack.push(u); upOpen=true; } } else upOpen=false; }
       if(y<Hh-1){ var dn=j+W; if(!seen[dn]&&pass(dn)){ if(!dnOpen){ stack.push(dn); dnOpen=true; } } else dnOpen=false; }
     }
   }
+  // 좁은 틈으로 이어진 다른 면(벽→바닥 등)은 잘라 낸다
+  splitAtNecks(seen, start, bx0, bx1, by0, by1);
+  for(var yk=by0; yk<=by1; yk++){ for(var xk=bx0, jk=yk*W+bx0; xk<=bx1; xk++, jk++){ if(seen[jk]) m[jk]=v; } }
   // 경계선 띠(2칸)에 걸린 같은 색은 다시 채워 가장자리가 비지 않게
   for(var it=0; it<2; it++){
     var mk=it+2; bx0=Math.max(0,bx0-1); bx1=Math.min(W-1,bx1+1); by0=Math.max(0,by0-1); by1=Math.min(Hh-1,by1+1);
@@ -845,6 +867,74 @@ function wand(sx,sy){
       if((x2>0&&seen[q-1]&&seen[q-1]<mk)||(x2<W-1&&seen[q+1]&&seen[q+1]<mk)||(y2>0&&seen[q-W]&&seen[q-W]<mk)||(y2<Hh-1&&seen[q+W]&&seen[q+W]<mk)){ seen[q]=mk; m[q]=v; }
     } }
   }
+}
+
+/* ---------- 좁은 틈 끊기 ----------
+   채워진 영역을 r칸씩 깎아 보면 좁은 틈(걸레받이 끝, 모서리 사이 등)으로만 이어진 덩어리는 서로 떨어진다.
+   덩어리마다 '평균 색'과 '잔무늬(바닥 테라조 같은 점박이 정도)'를 재서,
+   누른 곳 덩어리와 같은 면으로 보이는 것만 이어 붙인다. (패널 줄눈처럼 같은 면이 나뉜 것은 다시 합쳐짐) */
+function splitAtNecks(seen, start, bx0, bx1, by0, by1){
+  var W=imgW, H=imgH, r=Math.max(2, Math.round(Math.max(W,H)/400));
+  var bw=bx1-bx0+1, bh=by1-by0+1, x, y, i, j, k, p, q, t;
+  if(bw<2*r+3 || bh<2*r+3) return;
+  // 가장자리에 한 칸씩 빈 테두리를 둔 작업 배열 (이웃 검사에서 범위 확인을 생략)
+  var PW=bw+2, PN=PW*(bh+2), cm=new Uint8Array(PN), core=new Uint8Array(PN);
+  for(y=0;y<bh;y++){ j=(y+by0)*W+bx0; p=(y+1)*PW+1; for(x=0;x<bw;x++) cm[p+x]=seen[j+x]?1:0; }
+  // r칸 깎기: 가로 → 세로 (사진 바깥은 막힘으로 보지 않음)
+  var L=Math.max(bw,bh)+2*r+1, pre=new Int32Array(L+1), hz=new Uint8Array(PN);
+  for(y=0;y<bh;y++){ p=(y+1)*PW+1; pre[0]=0;
+    for(k=0;k<bw+2*r;k++){ var xx=k-r, gx=bx0+xx, z;
+      if(gx<0||gx>=W) z=0; else if(xx<0||xx>=bw) z=1; else z=cm[p+xx]?0:1;
+      pre[k+1]=pre[k]+z; }
+    for(x=0;x<bw;x++) hz[p+x]=(cm[p+x] && pre[x+2*r+1]===pre[x])?1:0;
+  }
+  for(x=0;x<bw;x++){ pre[0]=0;
+    for(k=0;k<bh+2*r;k++){ var yy=k-r, gy=by0+yy, z2;
+      if(gy<0||gy>=H) z2=0; else if(yy<0||yy>=bh) z2=1; else z2=hz[(yy+1)*PW+1+x]?0:1;
+      pre[k+1]=pre[k]+z2; }
+    for(y=0;y<bh;y++){ p=(y+1)*PW+1+x; core[p]=(hz[p] && pre[y+2*r+1]===pre[y])?1:0; }
+  }
+  hz=null;
+  var N8=[-PW-1,-PW,-PW+1,-1,1,PW-1,PW,PW+1];
+  // 깎고 남은 덩어리에 번호 (작은 조각은 버림)
+  var lbl=new Int32Array(PN), st=new Int32Array(PN), sizes=[0], nc=0, minCore=Math.max(60,(2*r+1)*(2*r+1)*3);
+  for(i=0;i<PN;i++){
+    if(!core[i]||lbl[i]) continue;
+    nc++; var sp=0, cnt=0; st[sp++]=i; lbl[i]=nc;
+    while(sp){ p=st[--sp]; cnt++;
+      for(t=0;t<8;t++){ q=p+N8[t]; if(core[q]&&!lbl[q]){ lbl[q]=nc; st[sp++]=q; } } }
+    sizes.push(cnt);
+  }
+  if(!nc) return;
+  var remap=new Int32Array(nc+1), kc=0;
+  for(k=1;k<=nc;k++) remap[k]=sizes[k]>=minCore ? ++kc : 0;
+  if(kc<2) return; // 덩어리가 하나뿐이면 끊을 틈이 없음
+  // 각 덩어리에서 가장 가까운 곳까지 넓혀 영역 전체를 나눔 (8방향)
+  var qh=0, qt=0;
+  for(i=0;i<PN;i++){ if(lbl[i]){ lbl[i]=remap[lbl[i]]; if(lbl[i]) st[qt++]=i; } }
+  while(qh<qt){ p=st[qh++]; var cl=lbl[p];
+    for(t=0;t<8;t++){ q=p+N8[t]; if(cm[q]&&!lbl[q]){ lbl[q]=cl; st[qt++]=q; } } }
+  var s0=(((start/W)|0)-by0+1)*PW+(start%W-bx0+1), c0=lbl[s0];
+  if(!c0) return;
+  // 덩어리별 평균 색·잔무늬, 맞닿은 덩어리
+  var sL=new Float64Array(kc+1), sA=new Float64Array(kc+1), sB=new Float64Array(kc+1), sT=new Float64Array(kc+1), sN=new Float64Array(kc+1), adj=new Map();
+  for(y=0;y<bh;y++){ p=(y+1)*PW+1; var g=((y+by0)*W+bx0)*3;
+    for(x=0;x<bw;x++, p++, g+=3){ var a=lbl[p]; if(!a) continue;
+      sL[a]+=labS[g]; sA[a]+=labS[g+1]; sB[a]+=labS[g+2]; sT[a]+=Math.abs(lab[g]-labS[g]); sN[a]++;
+      var b1=lbl[p+1]; if(b1&&b1!==a) adj.set(a<b1?a*65536+b1:b1*65536+a,1);
+      var b2=lbl[p+PW]; if(b2&&b2!==a) adj.set(a<b2?a*65536+b2:b2*65536+a,1);
+  } }
+  var nb=[]; for(k=0;k<=kc;k++) nb.push([]);
+  adj.forEach(function(v1,kk){ var a=Math.floor(kk/65536), b=kk%65536; nb[a].push(b); nb[b].push(a); });
+  function cdist(a,b){ var dL=(sL[a]/sN[a]-sL[b]/sN[b])*0.5, da=(sA[a]/sN[a]-sA[b]/sN[b])*1.2, db=(sB[a]/sN[a]-sB[b]/sN[b])*1.2; return Math.sqrt(dL*dL+da*da+db*db); }
+  function tratio(a,b){ var ta=sT[a]/sN[a]+0.25, tb=sT[b]/sN[b]+0.25; return ta>tb?ta/tb:tb/ta; }
+  // 누른 덩어리부터 같은 면으로 보이는 이웃만 이어 감
+  var inc=new Uint8Array(kc+1), queue=[c0]; inc[c0]=1;
+  while(queue.length){ var cc=queue.pop();
+    for(k=0;k<nb[cc].length;k++){ var d=nb[cc][k]; if(inc[d]) continue;
+      var dd=cdist(cc,d), tr=tratio(cc,d), d0=cdist(c0,d), tr0=tratio(c0,d);
+      if(dd<=tol*0.6 && tr<=2.6 && !(tr>1.8 && dd>tol*0.3) && d0<=tol*0.9 && tr0<=3.0){ inc[d]=1; queue.push(d); } } }
+  for(y=0;y<bh;y++){ j=(y+by0)*W+bx0; p=(y+1)*PW+1; for(x=0;x<bw;x++){ if(cm[p+x] && !inc[lbl[p+x]]) seen[j+x]=0; } }
 }
 
 /* 자동선택 뒤 정리: 자잘하게 튄 점은 지우고, 벽 안의 작은 구멍은 메움 */
@@ -1265,8 +1355,10 @@ $('btnSave').addEventListener('click', function(){
   var font='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif', serif='Georgia,"Times New Roman",serif';
   var c=document.createElement('canvas'); var x=c.getContext('2d');
   var d0=new Date(), ds=d0.getFullYear()+'.'+('0'+(d0.getMonth()+1)).slice(-2)+'.'+('0'+d0.getDate()).slice(-2), rt=ds+'   ☎ '+TEL+'   smct00.co.kr';
+  var logo=$('smctLogo'), hasLogo=!!(logo && logo.complete && logo.naturalWidth);
+  var lgH=Math.round(fs*1.55), lgW=hasLogo?Math.round(lgH*logo.naturalWidth/logo.naturalHeight):0, lgGap=hasLogo?Math.round(fs*0.5):0;
   x.font='700 '+Math.round(fs*1.05)+'px '+serif; var sw=x.measureText('SMCT').width;
-  x.font='600 '+fs+'px '+font; var titleW=sw+Math.round(fs*0.6)+x.measureText('외벽 색상 시뮬레이션').width;
+  x.font='600 '+fs+'px '+font; var titleW=lgW+lgGap+sw+Math.round(fs*0.6)+x.measureText('외벽 색상 시뮬레이션').width;
   x.font='400 '+Math.round(fs*0.78)+'px '+font; var rtW=x.measureText(rt).width;
   var wrapHead=titleW+rtW+fs*1.5 > imgW-pad*2; // 좁은 사진은 연락처를 제목 아래 줄로
   var headH=Math.round(fs*(wrapHead?3.3:2.2)), noteH=Math.round(fs*1.6);
@@ -1281,8 +1373,10 @@ $('btnSave').addEventListener('click', function(){
   // 머리줄: SMCT · 외벽 색상 시뮬레이션 / 날짜·연락처
   var y=imgH+pad+Math.round(fs*1.1);
   x.textBaseline='alphabetic';
-  x.fillStyle='#D9B768'; x.font='700 '+Math.round(fs*1.05)+'px '+serif; x.fillText('SMCT', pad, y);
-  x.fillStyle='#F2EEE6'; x.font='600 '+fs+'px '+font; x.fillText('외벽 색상 시뮬레이션', pad+sw+Math.round(fs*0.6), y);
+  if(hasLogo){ try{ x.drawImage(logo, pad, y-Math.round(fs*1.18), lgW, lgH); }catch(e){} }
+  var tx0=pad+lgW+lgGap;
+  x.fillStyle='#D9B768'; x.font='700 '+Math.round(fs*1.05)+'px '+serif; x.fillText('SMCT', tx0, y);
+  x.fillStyle='#F2EEE6'; x.font='600 '+fs+'px '+font; x.fillText('외벽 색상 시뮬레이션', tx0+sw+Math.round(fs*0.6), y);
   x.font='400 '+Math.round(fs*0.78)+'px '+font; x.fillStyle='rgba(242,238,230,.62)';
   if(wrapHead) x.fillText(fit(rt, imgW-pad*2), pad, y+Math.round(fs*1.15)); else x.fillText(rt, imgW-pad-rtW, y);
   // 색상 카드
