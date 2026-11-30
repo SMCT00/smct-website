@@ -486,7 +486,8 @@ function isHex(s){ return /^#[0-9A-F]{6}$/i.test(s); }
 function textOn(hex){ var c=hexToRgb(hex); return (0.299*c[0]+0.587*c[1]+0.114*c[2]) > 150 ? '#1c2229' : '#ffffff'; }
 
 /* ---------- 상태 ---------- */
-var imgW=0, imgH=0, orig=null, out=null, lab=null, labS=null, ovImg=null;
+var imgW=0, imgH=0, orig=null, out=null, lab=null, labS=null, edgeQ=null, ovImg=null;
+var EDGE_K=0.6; // 면과 면이 맞닿는 경계를 얼마나 엄하게 볼지 (허용 범위에 곱함)
 var regions=[], active=0, seq=0;
 var tool='wand', mode='add', tol=10, brushPx=22, texture=1, showSel=false, globalSel=false;
 var flashUntil=0; // 색을 입힌 영역은 고친 직후 잠깐만 경계선 표시
@@ -530,6 +531,7 @@ function setImage(src){
   for(y=0;y<Hh;y++){ for(x=0;x<W;x++){ pp=(y*W+x)*3; pl=y>0?pp-W*3:pp; pr=y<Hh-1?pp+W*3:pp;
     for(c=0;c<3;c++) labS[pp+c]=(tmp[pl+c]+tmp[pp+c]+tmp[pr+c])/3; } }
   tmp=null;
+  edgeQ=buildEdges(labS, W, Hh);
   regions=[]; seq=0; hist=[]; poly=[]; polyHover=null;
   pointers={}; pinch=null; panning=null; drawing=false; lastPt=null; pendingTouch=null;
   regions.push(newRegion()); active=0;
@@ -741,7 +743,34 @@ function undo(){
 }
 $('btnUndo').addEventListener('click', undo);
 
-/* ---------- 자동선택 (비슷한 색 채우기) ---------- */
+/* ---------- 면 경계 지도 ----------
+   벽과 바닥처럼 두 면이 맞닿는 곳은 양옆 색이 '계단처럼' 바뀐다.
+   한 점의 양쪽을 2·4·6칸 떨어져 비교해 셋 다 차이가 나면 경계로 본다.
+   패널 줄눈처럼 가는 선은 양쪽 색이 같아서 경계로 보지 않는다. (값 = 색 차이 x4, 0~255) */
+function buildEdges(S, W, H){
+  var E=new Uint8Array(W*H), DX=[1,0,1,1], DY=[0,1,1,-1], K=[2,4,6];
+  for(var y=0;y<H;y++){
+    for(var x=0;x<W;x++){
+      var best=0;
+      for(var d=0; d<4; d++){
+        var mn=1e9;
+        for(var t=0; t<3; t++){
+          var k=K[t], x1=x+DX[d]*k, y1=y+DY[d]*k, x2=x-DX[d]*k, y2=y-DY[d]*k;
+          if(x1<0)x1=0; else if(x1>=W)x1=W-1; if(y1<0)y1=0; else if(y1>=H)y1=H-1;
+          if(x2<0)x2=0; else if(x2>=W)x2=W-1; if(y2<0)y2=0; else if(y2>=H)y2=H-1;
+          var a=(y1*W+x1)*3, b=(y2*W+x2)*3;
+          var dL=(S[a]-S[b])*0.5, da=(S[a+1]-S[b+1])*1.2, db=(S[a+2]-S[b+2])*1.2, v=dL*dL+da*da+db*db;
+          if(v<mn){ mn=v; if(mn<=best) break; }
+        }
+        if(mn>best) best=mn;
+      }
+      var e=Math.sqrt(best)*4; E[y*W+x]= e>255 ? 255 : (e+0.5)|0;
+    }
+  }
+  return E;
+}
+
+/* ---------- 자동선택 (같은 면의 비슷한 색 채우기) ---------- */
 function wand(sx,sy){
   if(sx<0||sy<0||sx>=imgW||sy>=imgH) return;
   var r=regions[active], m=r.mask, add=mode==='add', W=imgW, Hh=imgH, n=W*Hh;
@@ -749,18 +778,40 @@ function wand(sx,sy){
   var S=labS, si=(sy*W+sx)*3, sL=S[si], sa=S[si+1], sb=S[si+2], T=tol*tol, v=add?255:0;
   function match(j){ var p=j*3, dL=(S[p]-sL)*0.5, da=(S[p+1]-sa)*1.2, db=(S[p+2]-sb)*1.2; return dL*dL+da*da+db*db<=T; }
   if(globalSel){ for(var g=0; g<n; g++) if(match(g)) m[g]=v; return; }
-  var seen=new Uint8Array(n), stack=[sy*W+sx];
+  // 면 경계는 넘지 않는다 (벽에서 바닥·천장·하늘로 번지는 것 방지)
+  // 허용 범위를 올려도 경계 기준은 천천히 풀어 준다 (10 넘으면 4분의 1 속도)
+  var EQ=edgeQ, ET=Math.round(Math.max(2.5, tol<=10 ? tol*EDGE_K : 10*EDGE_K+(tol-10)*0.25)*4);
+  function pass(j){ return EQ[j]<=ET && match(j); }
+  var start=sy*W+sx;
+  if(!pass(start)){ // 경계선 바로 위를 눌렀으면 가까운 면 안쪽에서 시작 (반경 6칸 안에 없으면 아무것도 안 함)
+    var bestD=1e9, R=6, found=-1;
+    for(var oy=-R; oy<=R; oy++){ var yy0=sy+oy; if(yy0<0||yy0>=Hh) continue;
+      for(var ox=-R; ox<=R; ox++){ var xx0=sx+ox; if(xx0<0||xx0>=W) continue;
+        var dd0=ox*ox+oy*oy, j0=yy0*W+xx0; if(dd0<=R*R && dd0<bestD && pass(j0)){ bestD=dd0; found=j0; } } }
+    if(found<0) return;
+    start=found;
+  }
+  var seen=new Uint8Array(n), stack=[start], bx0=W, bx1=0, by0=Hh, by1=0;
   while(stack.length){
     var idx=stack.pop(); if(seen[idx]) continue;
     var y=(idx/W)|0, x=idx-y*W, xl=x, xr=x, j;
-    while(xl>0){ j=y*W+xl-1; if(seen[j]||!match(j)) break; xl--; }
-    while(xr<W-1){ j=y*W+xr+1; if(seen[j]||!match(j)) break; xr++; }
+    while(xl>0){ j=y*W+xl-1; if(seen[j]||!pass(j)) break; xl--; }
+    while(xr<W-1){ j=y*W+xr+1; if(seen[j]||!pass(j)) break; xr++; }
+    if(xl<bx0)bx0=xl; if(xr>bx1)bx1=xr; if(y<by0)by0=y; if(y>by1)by1=y;
     var upOpen=false, dnOpen=false;
     for(var xx=xl; xx<=xr; xx++){
       j=y*W+xx; seen[j]=1; m[j]=v;
-      if(y>0){ var u=j-W; if(!seen[u]&&match(u)){ if(!upOpen){ stack.push(u); upOpen=true; } } else upOpen=false; }
-      if(y<Hh-1){ var dd=j+W; if(!seen[dd]&&match(dd)){ if(!dnOpen){ stack.push(dd); dnOpen=true; } } else dnOpen=false; }
+      if(y>0){ var u=j-W; if(!seen[u]&&pass(u)){ if(!upOpen){ stack.push(u); upOpen=true; } } else upOpen=false; }
+      if(y<Hh-1){ var dn=j+W; if(!seen[dn]&&pass(dn)){ if(!dnOpen){ stack.push(dn); dnOpen=true; } } else dnOpen=false; }
     }
+  }
+  // 경계선 띠(2칸)에 걸린 같은 색은 다시 채워 가장자리가 비지 않게
+  for(var it=0; it<2; it++){
+    var mk=it+2; bx0=Math.max(0,bx0-1); bx1=Math.min(W-1,bx1+1); by0=Math.max(0,by0-1); by1=Math.min(Hh-1,by1+1);
+    for(var y2=by0; y2<=by1; y2++){ for(var x2=bx0; x2<=bx1; x2++){
+      var q=y2*W+x2; if(seen[q] || !match(q)) continue;
+      if((x2>0&&seen[q-1]&&seen[q-1]<mk)||(x2<W-1&&seen[q+1]&&seen[q+1]<mk)||(y2>0&&seen[q-W]&&seen[q-W]<mk)||(y2<Hh-1&&seen[q+W]&&seen[q+W]<mk)){ seen[q]=mk; m[q]=v; }
+    } }
   }
 }
 
@@ -844,7 +895,14 @@ $('btnPolyDone').addEventListener('click', closePoly);
 $('btnPolyUndo').addEventListener('click', function(){ poly.pop(); drawPoly(); updatePolyBar(); });
 
 /* ---------- 확대·이동 ---------- */
-function applyView(){ stage.style.transform='translate('+view.tx+'px,'+view.ty+'px) scale('+view.s+')'; }
+// 사진이 틀보다 작아지거나 틀 밖으로 밀려나 빈 바탕이 보이지 않게 위치를 맞춤
+function clampView(){
+  if(!imgW) return;
+  var vw=vp.clientWidth, vh=vp.clientHeight, iw=imgW*view.s, ih=imgH*view.s;
+  view.tx = iw<=vw ? (vw-iw)/2 : clamp(view.tx, vw-iw, 0);
+  view.ty = ih<=vh ? (vh-ih)/2 : clamp(view.ty, vh-ih, 0);
+}
+function applyView(){ clampView(); stage.style.transform='translate('+view.tx+'px,'+view.ty+'px) scale('+view.s+')'; }
 function sizeViewport(){
   // 휴대폰: 사진 비율에 맞춰 작업 화면 높이를 조절 (가로 사진이 작게 보이지 않도록)
   if(window.innerWidth<=960 && imgW){
@@ -857,14 +915,18 @@ function fit(){
   sizeViewport();
   var vw=vp.clientWidth, vh=vp.clientHeight; if(!vw||!vh) return;
   var s=Math.min(vw/imgW, vh/imgH)*0.97;
-  view.s=s; view.tx=(vw-imgW*s)/2; view.ty=(vh-imgH*s)/2; applyView(); scheduleOutline(); drawPoly();
+  view.s=s; view.tx=(vw-imgW*s)/2; view.ty=(vh-imgH*s)/2; applyView(); scheduleOutline(); drawPoly(); zoomButtons();
 }
 function fitScale(){ return Math.min(vp.clientWidth/imgW, vp.clientHeight/imgH)*0.97; }
+// 축소는 사진 전체가 보이는 크기까지만, 확대는 사진 화소가 충분히 크게 보일 때까지만
+function minScale(){ return fitScale(); }
+function maxScale(){ return Math.max(fitScale()*6, 2); }
 function zoomAt(f,cx,cy){
   if(!imgW) return;
-  var ns=clamp(view.s*f, fitScale()*0.5, 8), k=ns/view.s;
-  view.tx=cx-(cx-view.tx)*k; view.ty=cy-(cy-view.ty)*k; view.s=ns; applyView(); scheduleOutline(); drawPoly();
+  var ns=clamp(view.s*f, minScale(), maxScale()), k=ns/view.s;
+  view.tx=cx-(cx-view.tx)*k; view.ty=cy-(cy-view.ty)*k; view.s=ns; applyView(); scheduleOutline(); drawPoly(); zoomButtons();
 }
+function zoomButtons(){ if(!imgW) return; $('btnZoomOut').disabled = view.s<=minScale()*1.001; $('btnZoomIn').disabled = view.s>=maxScale()*0.999; }
 $('btnZoomIn').addEventListener('click', function(){ zoomAt(1.3, vp.clientWidth/2, vp.clientHeight/2); });
 $('btnZoomOut').addEventListener('click', function(){ zoomAt(1/1.3, vp.clientWidth/2, vp.clientHeight/2); });
 $('btnFit').addEventListener('click', fit);
@@ -927,9 +989,9 @@ pv.addEventListener('pointermove', function(e){
   if(pinch){
     var a=pointers[pinch.ids[0]], b=pointers[pinch.ids[1]]; if(!a||!b) return;
     var d=Math.hypot(a.x-b.x,a.y-b.y)||1, mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
-    var ns=clamp(pinch.s0*d/pinch.d0, fitScale()*0.5, 8);
+    var ns=clamp(pinch.s0*d/pinch.d0, minScale(), maxScale());
     var ix=(pinch.mx-pinch.tx0)/pinch.s0, iy=(pinch.my-pinch.ty0)/pinch.s0;
-    view.s=ns; view.tx=mx-ix*ns; view.ty=my-iy*ns; applyView(); return;
+    view.s=ns; view.tx=mx-ix*ns; view.ty=my-iy*ns; applyView(); zoomButtons(); return;
   }
   if(panning){ view.tx=panning.tx+(v.x-panning.x); view.ty=panning.ty+(v.y-panning.y); applyView(); return; }
   if(pendingTouch && pendingTouch.id===e.pointerId){
@@ -978,7 +1040,7 @@ document.addEventListener('keyup', function(e){ if(e.key===' '){ spaceDown=false
 
 /* ---------- 도구 버튼 ---------- */
 var HINTS={
-  wand:'칠할 벽면을 한 번 누르면 비슷한 색이 자동으로 선택됩니다. 덜 잡히면 ‘허용 범위’를 올리고, 너무 넓으면 낮추세요.',
+  wand:'칠할 벽면을 한 번 누르면 같은 면의 비슷한 색이 자동으로 선택됩니다. 바닥·하늘처럼 맞닿은 다른 면은 넘어가지 않습니다. 덜 잡히면 그 자리를 한 번 더 누르거나 ‘허용 범위’를 올리세요.',
   poly:'벽면 모서리를 차례로 누르세요. 첫 점을 다시 누르거나 ‘다각형 완료’를 누르면 닫힙니다. (PC: Enter·더블클릭)',
   brush:'문질러서 칠할 부분을 직접 표시합니다. 빼기로 바꾸면 지우개가 됩니다.',
   pan:'사진을 끌어서 옮깁니다. 두 손가락으로 벌리거나 마우스 휠로 확대·축소합니다.'
