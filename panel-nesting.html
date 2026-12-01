@@ -1175,7 +1175,8 @@ function exportResult(){
 
 /* ===== 홈페이지 공지사항 등 다른 페이지 안(iframe)에 들어갔을 때: 높이 자동 맞춤 ===== */
 var EMBED=false;
-try{ EMBED = window.self!==window.top; }catch(e){ EMBED=true; }
+/* 높이를 직접 맞출 수 있는 경우(같은 사이트 안 공지 등)에만 내부 스크롤을 끔. 미리보기처럼 크기를 못 맞추는 곳에선 일반 스크롤 유지 */
+try{ EMBED = window.self!==window.top && !!window.frameElement; }catch(e){ EMBED=false; }
 if(EMBED) document.documentElement.classList.add('embed');
 function fitFrame(){
   try{ var fe=window.frameElement; if(!fe) return;

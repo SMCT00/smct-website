@@ -722,8 +722,8 @@ function optimize(parts,stocks,opt){
 
 <!-- ===== UI ===== -->
 <script>
-var DEFAULT_STOCKS=[[1000,3000],[1000,4000],[1000,5000],[1000,6000],[1219,3000],[1219,4000],[1219,5000],[1524,3000]];
-var STOCK_NICK={'1000x3000':'1×3','1000x4000':'1×4','1000x5000':'1×5','1000x6000':'1×6','1219x3000':'4×3','1219x4000':'4×4','1219x5000':'4×5','1524x3000':'1524×3'};
+var DEFAULT_STOCKS=[[1000,3000],[1000,4000],[1000,5000],[1000,6000],[1219,2438],[1219,3000],[1219,4000],[1219,5000],[1524,3000]];
+var STOCK_NICK={'1219x2438':'4×8','1000x3000':'1×3','1000x4000':'1×4','1000x5000':'1×5','1000x6000':'1×6','1219x3000':'4×3','1219x4000':'4×4','1219x5000':'4×5','1524x3000':'1524×3'};
 var MAT_DENS={'STS304':7.93,'STS316':7.98,'STS430':7.70,'STS201':7.80};
 var state={stocks:[],items:[],seq:1,prices:{}};
 var LAST=null;
@@ -746,15 +746,20 @@ function load(){
     if(d&&d.state){state=d.state; if(d.opt) Object.keys(d.opt).forEach(function(k){if($(k)) $(k).value=d.opt[k];}); if(d.defFold) $('defFold').value=d.defFold; if(d.fin) $('fin').value=d.fin;}
   }catch(e){}
   if(!state.stocks||!state.stocks.length) state.stocks=DEFAULT_STOCKS.map(function(s){return {W:s[0],L:s[1],on:true};});
+  /* 새로 추가된 기본 원판(예: 4×8)을 예전 저장값에도 끼워 넣기 */
+  DEFAULT_STOCKS.forEach(function(d,di){ var has=state.stocks.some(function(s){return s.W===d[0]&&s.L===d[1];});
+    if(!has){ var pos=0; for(var j=0;j<di;j++){ var p=DEFAULT_STOCKS[j]; state.stocks.forEach(function(s,si){ if(s.W===p[0]&&s.L===p[1]) pos=Math.max(pos,si+1); }); }
+      state.stocks.splice(pos,0,{W:d[0],L:d[1],on:true}); } });
   if(!state.prices) state.prices={};
 }
 
 /* 원판 후보 */
+function isDefStock(s){ return DEFAULT_STOCKS.some(function(d){return d[0]===s.W&&d[1]===s.L;}); }
 function renderStocks(){
   $('stockChips').innerHTML=state.stocks.map(function(s,i){
     var nk=STOCK_NICK[s.W+'x'+s.L];
     return '<label class="chip'+(s.on?' on':'')+'"><input type="checkbox" '+(s.on?'checked':'')+' onchange="state.stocks['+i+'].on=this.checked;renderStocks();save()">'+s.W+'×'+s.L+(nk?' <span style="color:var(--muted)">('+nk+')</span>':'')+
-      (i>=DEFAULT_STOCKS.length?' <span class="danger" onclick="event.preventDefault();state.stocks.splice('+i+',1);renderStocks();save()">✕</span>':'')+'</label>';
+      (!isDefStock(s)?' <span class="danger" onclick="event.preventDefault();state.stocks.splice('+i+',1);renderStocks();save()">✕</span>':'')+'</label>';
   }).join('');
   renderPrices();
 }
@@ -1231,7 +1236,8 @@ function exportResult(){
 
 /* ===== 홈페이지 공지사항 등 다른 페이지 안(iframe)에 들어갔을 때: 높이 자동 맞춤 ===== */
 var EMBED=false;
-try{ EMBED = window.self!==window.top; }catch(e){ EMBED=true; }
+/* 높이를 직접 맞출 수 있는 경우(같은 사이트 안 공지 등)에만 내부 스크롤을 끔. 미리보기처럼 크기를 못 맞추는 곳에선 일반 스크롤 유지 */
+try{ EMBED = window.self!==window.top && !!window.frameElement; }catch(e){ EMBED=false; }
 if(EMBED) document.documentElement.classList.add('embed');
 function fitFrame(){
   try{ var fe=window.frameElement; if(!fe) return;
