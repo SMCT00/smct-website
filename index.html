@@ -307,8 +307,10 @@
   /* 좌측 협력사 광고 — 자재마당 배너와 같은 형식 */
   .pside{position:fixed;left:16px;top:50%;transform:translateY(-44%);z-index:900;width:248px;display:grid;gap:12px;font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
   .pside-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px -2px;font-size:10.5px;letter-spacing:4px;color:rgba(212,175,85,.9)}
-  .pside-head button{cursor:pointer;font:600 12px 'Noto Sans KR',sans-serif;letter-spacing:0;color:rgba(245,241,232,.8);background:rgba(10,10,12,.7);padding:5px 10px;border:1px solid rgba(245,241,232,.25);border-radius:6px}
-  .pside-head button:hover{color:#fff;border-color:#D4AF55}
+  .pside-head button{cursor:pointer;font:500 10.5px 'Noto Sans KR',sans-serif;letter-spacing:3px;color:rgba(245,241,232,.6);background:none;padding:4px 0 4px 8px;border:0;transition:color .2s}
+  .pside-head button i{font-style:normal;font-size:14px;letter-spacing:0;margin-left:2px;display:inline-block;transition:transform .2s}
+  .pside-head button:hover i{transform:translateX(-3px)}
+  .pside-head button:hover{color:#D4AF55}
   .adb{position:relative;background:#fff;border:1px solid rgba(18,26,38,.1);border-radius:14px;overflow:hidden;color:#121a26;box-shadow:0 18px 40px -18px rgba(0,0,0,.75);transition:transform .25s,box-shadow .25s}
   .adb:hover{transform:translateY(-3px);box-shadow:0 24px 48px -18px rgba(0,0,0,.85)}
   .adb-media{position:relative;aspect-ratio:16/9;background:#e9eef0;overflow:hidden}
@@ -334,7 +336,8 @@
   .adb-dark .adb-title{color:#f5dfae}
   .adb-dark .adb-co img.dmi-mk{height:24px}
   .adb-dark .dmi-nm{font-size:14px;color:#fff;letter-spacing:-.2px}
-  .pside-tab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:901;writing-mode:vertical-rl;cursor:pointer;border:0;font:700 11.5px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:#16130c;background:linear-gradient(180deg,#F1DC9A,#C9A24A);padding:14px 8px;border-radius:0 8px 8px 0;box-shadow:4px 0 18px -6px rgba(0,0,0,.6)}
+  .pside-tab i{font-style:normal;font-size:13px;letter-spacing:0}
+  .pside-tab{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:901;writing-mode:vertical-rl;cursor:pointer;border:0;font:600 10.5px 'Noto Sans KR',sans-serif;letter-spacing:4px;color:#16130c;background:linear-gradient(180deg,#F1DC9A,#C9A24A);padding:14px 8px;border-radius:0 8px 8px 0;box-shadow:4px 0 18px -6px rgba(0,0,0,.6)}
   .pside.closed{transform:translate(-290px,-44%);opacity:0;pointer-events:none}
   .pside.closed ~ .pside-tab{display:block}
   @media(max-width:900px){.pside{width:224px;left:10px}.adb-title{font-size:15.5px}}
@@ -588,8 +591,8 @@ if('serviceWorker' in navigator){
 </section>
 
 <!-- 좌측 협력사 광고 (자재마당 배너와 같은 형식) -->
-<div class="pside" id="pside" aria-label="협력사 광고">
-  <div class="pside-head"><span>PARTNERS</span><button type="button" onclick="psideToggle(false)" aria-label="광고 접기">접기 ◂</button></div>
+<div class="pside" id="pside" aria-label="Partners">
+  <div class="pside-head"><span>PARTNERS</span><button type="button" onclick="psideToggle(false)" aria-label="Hide partners">HIDE <i>‹</i></button></div>
   <aside class="adb" aria-label="광고 · ㈜현시스템 무용접 조립식 외벽 패널">
     <div class="adb-media">
       <video data-src="images/ads/hyun.mp4" poster="images/ads/hyun_poster.jpg" muted loop playsinline preload="none" aria-label="현시스템 외벽 패널 조립 순서 영상 (22초, 소리 없음)" style="object-position:78% 50%"></video>
@@ -613,7 +616,7 @@ if('serviceWorker' in navigator){
     </div>
   </aside>
 </div>
-<button type="button" class="pside-tab" id="psideTab" onclick="psideToggle(true)" aria-label="협력사 광고 펼치기">협력사 광고 ▸</button>
+<button type="button" class="pside-tab" id="psideTab" onclick="psideToggle(true)" aria-label="Show partners">PARTNERS <i>›</i></button>
 <script>
 (function(){
   var side=document.getElementById('pside');
