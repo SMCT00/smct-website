@@ -1,0 +1,14 @@
+// /ceo/settle — 2_정산서앱 휴대폰 보기 (읽기 전용). 입장은 _middleware.js(대표님 휴대폰 문자인증)가 먼저 막는다.
+export async function onRequestGet({ env }) {
+  const o = env.JSR2 ? await env.JSR2.get("settle/latest.html") : null;
+  if (!o) return new Response("<meta charset=utf-8><p style='font:16px sans-serif;padding:24px'>아직 대표님 PC에서 정산서가 올라오지 않았습니다. 사무실 PC의 2_정산서앱이 켜져 있으면 몇 분 안에 올라옵니다.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+  let html = await o.text();
+  const at = (o.customMetadata || {}).builtAt || "";
+  // 휴대폰 보기는 읽기 전용: PC 서버 기능(새로고침·지품 올리기·적용 버튼)을 끈다
+  html = html.replace("const SRV=location.protocol.startsWith('http');", "const SRV=false;")
+    .replace("if(!SRV){SE.err=", "if(!SRV&&window.__SE){SE.d=window.__SE;SE.err='';return}if(!SRV){SE.err=")
+    .replace("if(!SRV){VN.err=", "if(!SRV&&window.__VN){VN.d=window.__VN;VN.err='';return}if(!SRV){VN.err=");
+  const bar = `<div style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기(읽기 전용) · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기는 사무실 PC에서 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
+  html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
+}
