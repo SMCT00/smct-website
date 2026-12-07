@@ -1,10 +1,10 @@
-// SMCT 수퍼앱(대표 전용) 로그인 서버 — 홈페이지(Cloudflare Pages) 안에서 돈다
+// SMCT 슈퍼앱(대표 전용) 로그인 서버 — 홈페이지(Cloudflare Pages) 안에서 돈다
 // 필요한 설정(Pages → 설정 → 변수 및 비밀, 모두 "암호화(Secret)"로):
 //   CEO_PASS      : 대표님 비밀번호 (대표님이 직접 입력 · 8자 이상 권장)
 //   CEO_SECRET    : 로그인 표 서명용 비밀값 (아무 긴 글자 40자 이상)
-//   SUPER_APP_URL : 수퍼앱 주소 (예: claude.ai 아티팩트 주소) — 공개 파일에는 이 주소가 없다
+//   SUPER_APP_URL : 슈퍼앱 주소 (예: claude.ai 아티팩트 주소) — 공개 파일에는 이 주소가 없다
 // 선택: JSDB(D1, 현장경비 앱과 같은 것) 연결 시 5회 틀리면 15분 잠금이 서버에 기록된다.
-// 원칙: 비번이 맞아야만 수퍼앱 주소를 알려 준다. 쿠키는 HttpOnly·Secure, 30일.
+// 원칙: 비번이 맞아야만 슈퍼앱 주소를 알려 준다. 쿠키는 HttpOnly·Secure, 30일.
 
 const enc = new TextEncoder();
 const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...h } });
@@ -72,7 +72,7 @@ export async function onRequest(ctx) {
   if (r0 === "me" && m === "GET") return J({ ok: await readToken(env, req) });
   // 로그아웃
   if (r0 === "logout" && m === "POST") return J({ ok: true }, 200, { "set-cookie": cookie("x", 0) });
-  // 수퍼앱 열기 — 로그인한 경우에만 실제 주소로 보낸다
+  // 슈퍼앱 열기 — 로그인한 경우에만 실제 주소로 보낸다
   if (r0 === "go" && m === "GET") {
     if (!(await readToken(env, req))) return Response.redirect(new URL("/ceo/", req.url).toString(), 302);
     return new Response(null, { status: 302, headers: { location: env.SUPER_APP_URL, "cache-control": "no-store", "referrer-policy": "no-referrer" } });

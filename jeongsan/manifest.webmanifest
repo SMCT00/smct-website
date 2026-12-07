@@ -1,7 +1,7 @@
 {
   "id": "/jeongsan/",
-  "name": "SMCT 현장경비",
-  "short_name": "SMCT경비",
+  "name": "3_현장경비앱 (SMCT)",
+  "short_name": "현장경비앱",
   "description": "에스엠씨티건설 직원 전용 — 현장 영수증·카드내역 올리기와 월 경비 보고",
   "start_url": "/jeongsan/",
   "scope": "/jeongsan/",

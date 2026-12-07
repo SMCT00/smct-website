@@ -83,8 +83,8 @@ async function api(p, body) {
   if (!r.ok || d.ok === false) throw new Error(d.err || "잠시 뒤 다시 해 주세요");
   return d;
 }
-$("appName").textContent = APP === "ceo" ? "2_수퍼앱 · 대표 전용" : "1_정산현장방앱";
-if (APP === "ceo") { $("note").innerHTML = "수퍼앱은 <b>대표님 휴대폰 번호</b>로만 들어갑니다. 코드 확인 뒤 <b>대표 비밀번호</b>를 한 번 더 넣습니다(2중 잠금)."; }
+$("appName").textContent = APP === "ceo" ? "1_슈퍼앱 · 대표 전용" : "3_현장경비앱";
+if (APP === "ceo") { $("note").innerHTML = "슈퍼앱은 <b>대표님 휴대폰 번호</b>로만 들어갑니다. 코드 확인 뒤 <b>대표 비밀번호</b>를 한 번 더 넣습니다(2중 잠금)."; }
 $("phone").value = localStorage.getItem("smct_gate_phone") || "";
 $("phone").addEventListener("input", (e) => (e.target.value = fmt(e.target.value)));
 $("code").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) $("b2").click(); });

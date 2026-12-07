@@ -1,6 +1,6 @@
 // SMCT 앱 입장 문자인증(Rev02, 2026-12-06) — 홈페이지(Cloudflare Pages) 안에서 돈다
 // 흐름: 휴대폰 번호 입력 → 대표님 휴대폰으로 6자리 코드 문자 → 대표님께 코드를 받아 입력 → 그 휴대폰만 입장(180일)
-// 대상: 1_정산현장방앱(현장경비앱 /jeongsan/·/api/jeongsan/) · 2_수퍼앱(/ceo/·/api/ceo/, 대표님 번호만 + 대표 비번)
+// 대상: 3_현장경비앱(현장경비앱 /jeongsan/·/api/jeongsan/) · 1_슈퍼앱(/ceo/·/api/ceo/, 대표님 번호만 + 대표 비번)
 // Rev02 바뀐 점(대표님 답 2026-12-06):
 //   ① 정산앱은 문자코드만으로 입장 — 직원번호+비번 화면 없음. 인증한 휴대폰 번호 = 등록된 직원 계정으로 자동 로그인
 //   ② 정산앱 허용 번호 = 경비앱 직원명단(staff)에 휴대폰 번호가 등록된 직원만(전권 4명 + 직원). 대표님 번호는 CEO_STAFF_NO(기본 1001)
@@ -26,8 +26,8 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 const kstStr = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
 
 export const APPS = {
-  jeongsan: { name: "정산현장방앱", short: "정산앱", home: "/jeongsan/install.html", prefix: ["/jeongsan/"] },
-  ceo: { name: "수퍼앱(대표 전용)", short: "수퍼앱", home: "/ceo/", prefix: ["/ceo/"], ceoOnly: true },
+  jeongsan: { name: "현장경비앱", short: "현장경비앱", home: "/jeongsan/install.html", prefix: ["/jeongsan/"] },
+  ceo: { name: "슈퍼앱(대표 전용)", short: "슈퍼앱", home: "/ceo/", prefix: ["/ceo/"], ceoOnly: true },
 };
 const CODE_MIN = 10, MAX_TRY = 5, DAYS = 180;
 const PHONE_LIMIT = 3, PHONE_WIN = 30;   // 같은 번호: 30분에 3번
@@ -60,7 +60,7 @@ async function init(db) {
     `CREATE TABLE IF NOT EXISTS staff(no TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'staff', pin_salt TEXT, pin_hash TEXT, active INTEGER NOT NULL DEFAULT 1, created TEXT, fails INTEGER NOT NULL DEFAULT 0, lock_until TEXT)`,
   ]) await db.prepare(q).run();
   // Rev02: 직원 휴대폰 번호 칸, 기기 ↔ 직원번호 칸 (이미 있으면 건너뜀)
-  for (const q of ["ALTER TABLE staff ADD COLUMN phone TEXT", "ALTER TABLE gate_devices ADD COLUMN staff_no TEXT"]) { try { await db.prepare(q).run(); } catch {} }
+  for (const q of ["ALTER TABLE staff ADD COLUMN phone TEXT", "ALTER TABLE staff ADD COLUMN title TEXT", "ALTER TABLE gate_devices ADD COLUMN staff_no TEXT"]) { try { await db.prepare(q).run(); } catch {} }
   ready = true;
 }
 async function logChange(db, who, act, detail) { // 현장경비 앱의 변경기록(매일 드롭박스 저장)에 같이 남긴다 — 표가 없으면 건너뜀
@@ -229,7 +229,7 @@ export async function onRequest(ctx) {
     if (!okPhone(phone)) return J({ ok: false, err: "휴대폰 번호를 정확히 넣어 주세요 (예: 010-1234-5678)" }, 400);
     if (A.ceoOnly && phone !== ceoPhone) {
       await new Promise((r) => setTimeout(r, 600));
-      return J({ ok: false, err: "수퍼앱은 대표 전용입니다" }, 403);
+      return J({ ok: false, err: "슈퍼앱은 대표 전용입니다" }, 403);
     }
     let staff = null;
     if (app === "jeongsan") { // Rev02: 등록된 직원 번호만(문자 안 보냄)
@@ -310,7 +310,7 @@ export async function onRequest(ctx) {
       return J({ ok: true, list: rs.results.map((r) => ({ ...r, phone: showPhone(r.phone), appName: (APPS[r.app] || {}).name || r.app })), sent: out.results.map((r) => ({ ...r, text: r.text.replace(/\d{6}/, "******") })) });
     }
     if (path[1] === "staff" && m === "GET") { // Rev02: 정산앱 허용 번호(직원명단 + 휴대폰)
-      const rs = await db.prepare("SELECT no,name,role,phone FROM staff WHERE active=1 ORDER BY no").all();
+      const rs = await db.prepare("SELECT no,name,role,phone,title FROM staff WHERE active=1 ORDER BY no").all();
       return J({ ok: true, ceoNo: ceoStaffNo(env), list: rs.results.map((r) => ({ ...r, phone: r.phone ? showPhone(r.phone) : "" })) });
     }
     if (path[1] === "phone" && m === "POST") { // Rev02: 직원 휴대폰 번호 등록·변경·지우기(빈칸)
@@ -319,8 +319,32 @@ export async function onRequest(ctx) {
       if (!s) return J({ ok: false, err: "없는 직원번호" }, 404);
       if (ph && !okPhone(ph)) return J({ ok: false, err: "휴대폰 번호 형식이 맞지 않습니다" }, 400);
       if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, no).first(); if (dup) return J({ ok: false, err: `이미 ${dup.no} ${dup.name}에게 등록된 번호입니다` }, 409); }
-      await db.prepare("UPDATE staff SET phone=? WHERE no=?").bind(ph || null, no).run();
-      await logChange(db, "대표", "휴대폰등록", `${s.no} ${s.name} ${ph ? showPhone(ph) : "(지움)"}`);
+      const sets = [], vals = [], notes = [];
+      if (ph !== (s.phone || "")) { sets.push("phone=?"); vals.push(ph || null); notes.push(ph ? showPhone(ph) : "휴대폰(지움)"); }
+      if (b.title != null) { const t = String(b.title).replace(/[<>"]/g, "").trim().slice(0, 20); if (t !== (s.title || "")) { sets.push("title=?"); vals.push(t || null); notes.push("직함 " + (t || "(지움)")); } }
+      if (b.role != null && b.role !== s.role) {
+        if (!["full", "staff"].includes(b.role)) return J({ ok: false, err: "권한 값이 잘못됐습니다" }, 400);
+        if (s.no === ceoStaffNo(env) || /대표/.test(s.name || "")) return J({ ok: false, err: "대표님 계정 권한은 바꿀 수 없습니다" }, 400);
+        if (b.role === "staff") { const c = await db.prepare("SELECT COUNT(*) n FROM staff WHERE role='full' AND active=1 AND no<>?").bind(no).first(); if (!c || !c.n) return J({ ok: false, err: "전권 직원이 한 명은 남아야 합니다" }, 400); }
+        sets.push("role=?"); vals.push(b.role); notes.push("권한 " + (b.role === "full" ? "전권" : "일반"));
+      }
+      if (!sets.length) return J({ ok: true, same: true });
+      await db.prepare(`UPDATE staff SET ${sets.join(",")} WHERE no=?`).bind(...vals, no).run();
+      await logChange(db, "대표", "직원수정", `${s.no} ${s.name} · ${notes.join(" · ")}`);
+      return J({ ok: true });
+    }
+    if (path[1] === "add" && m === "POST") { // 2026-12-07: 입장관리에서 바로 직원 추가 (직함·권한·휴대폰)
+      const no = String(b.no || "").trim(), name = String(b.name || "").replace(/[<>"]/g, "").trim().slice(0, 20), ph = normPhone(b.phone);
+      const title = String(b.title || "").replace(/[<>"]/g, "").trim().slice(0, 20), role = b.role === "full" ? "full" : "staff";
+      if (!/^\d{3,6}$/.test(no) || !name) return J({ ok: false, err: "직원번호(숫자 3~6자리)와 이름을 넣어 주세요" }, 400);
+      if (/대표/.test(name) && no !== ceoStaffNo(env)) return J({ ok: false, err: "이름에 '대표'는 대표님 계정만 쓸 수 있습니다" }, 400);
+      if (ph && !okPhone(ph)) return J({ ok: false, err: "휴대폰 번호 형식이 맞지 않습니다" }, 400);
+      const old = await db.prepare("SELECT * FROM staff WHERE no=?").bind(no).first();
+      if (old && old.active) return J({ ok: false, err: "이미 쓰는 직원번호입니다" }, 409);
+      if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND active=1").bind(ph).first(); if (dup) return J({ ok: false, err: `이미 ${dup.no} ${dup.name}에게 등록된 번호입니다` }, 409); }
+      await db.prepare("INSERT INTO staff(no,name,role,active,created,phone,title) VALUES(?,?,?,1,datetime('now','+9 hours'),?,?) ON CONFLICT(no) DO UPDATE SET name=excluded.name, role=excluded.role, active=1, phone=excluded.phone, title=excluded.title, pin_salt=NULL, pin_hash=NULL, fails=0, lock_until=NULL")
+        .bind(no, name, role, ph || null, title || null).run();
+      await logChange(db, "대표", old ? "직원재등록" : "직원추가", `${no} ${name}${title ? " " + title : ""} (${role === "full" ? "전권" : "일반"})${ph ? " " + showPhone(ph) : ""}`);
       return J({ ok: true });
     }
     if (path[1] === "revoke" && m === "POST") {

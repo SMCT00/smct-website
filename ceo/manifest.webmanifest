@@ -1,7 +1,7 @@
 {
   "id": "/ceo/",
-  "name": "SMCT 수퍼앱 (대표 전용)",
-  "short_name": "SMCT수퍼앱",
+  "name": "SMCT 슈퍼앱 (대표 전용)",
+  "short_name": "SMCT슈퍼앱",
   "description": "에스엠씨티건설 AI팀 팀방 — 대표 전용, 비밀번호 접속",
   "start_url": "/ceo/",
   "scope": "/ceo/",

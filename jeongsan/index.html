@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SMCT 현장경비</title>
+<title>3_현장경비앱 | SMCT</title>
 <link rel="manifest" href="/jeongsan/manifest.webmanifest">
 <meta name="theme-color" content="#0E1B33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SMCT 현장경비">
+<meta name="apple-mobile-web-app-title" content="현장경비앱">
 <link rel="apple-touch-icon" href="/jeongsan/icon-192.png">
 <link rel="icon" href="/jeongsan/icon-192.png">
 <style>
@@ -132,14 +132,14 @@ function render() {
   const root = $("#root");
   if (S.token && !S.me) { S.token = ""; localStorage.removeItem("js_token"); }
   if (!S.token) {
-    root.innerHTML = `<div class="login"><div class="brand"><img class="mk" src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><h1>1_정산현장방앱</h1><p>에스엠씨티건설 직원 전용</p></div>
+    root.innerHTML = `<div class="login"><div class="brand"><img class="mk" src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><h1>3_현장경비앱</h1><p>에스엠씨티건설 직원 전용</p></div>
     <div class="box" style="text-align:center"><b>휴대폰 인증 확인 중…</b><p class="muted" style="margin:10px 0 0">문자인증된 휴대폰은 직원번호·비번 없이 바로 들어갑니다.</p></div>
     <div style="max-width:420px;margin:14px auto 0;width:100%">${installCard()}</div></div>`;
     autoLogin();
     return;
   }
   const full = S.me && S.me.role === "full";
-  root.innerHTML = `<header><img class="logo" src="/gate/smct-logo.png" alt="SMCT"><h1>현장경비</h1><nav class="go"><a href="/">홈페이지</a>${S.me.ceo ? '<a href="/ceo/">수퍼앱</a>' : ""}</nav><div class="who">${esc(S.me.name)}<br><span style="font-size:11px;color:#AEB8CC">${esc(S.me.no)} · ${full ? "전권" : "직원"}</span></div></header>
+  root.innerHTML = `<header><img class="logo" src="/gate/smct-logo.png" alt="SMCT"><h1>현장경비앱</h1><nav class="go"><a href="/">홈페이지</a>${S.me.ceo ? '<a href="/ceo/">슈퍼앱</a>' : ""}</nav><div class="who">${esc(S.me.name)}<br><span style="font-size:11px;color:#AEB8CC">${esc(S.me.no)} · ${full ? "전권" : "직원"}</span></div></header>
   <main id="pg"></main>
   <nav class="tabs">${[["home","⌂","홈"],["up","＋","올리기"],["list","☰","내역"],["rep","▤","월보고"]].concat(full ? [["adm","⚙","관리"]] : [["set","⚙","설정"]])
     .map(([k, i, t]) => `<button class="${S.tab === k ? "on" : ""}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join("")}</nav>`;
