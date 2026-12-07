@@ -80,11 +80,11 @@ async function sendSMS(env, db, text) {
   if (smsRelay(env)) { // Rev04: 대기열에 넣으면 대표님 PC(문자중계)가 몇 초 안에 가져가 보낸다
     const last = await db.prepare("SELECT v FROM gate_meta WHERE k='relay_seen'").first();
     if (!last || Date.now() - Number(last.v) > RELAY_DEAD_SEC * 1000) {
-      await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,0)").bind(kstStr(), to, text.replace(/d{6}/, "******"), "PC중계 꺼짐").run();
+      await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,0)").bind(kstStr(), to, text.replace(/\d{6}/, "******"), "PC중계 꺼짐").run();
       return { ok: false, err: "문자중계 PC가 꺼져 있습니다" };
     }
     await db.prepare("INSERT INTO gate_relay(created,to_phone,text) VALUES(?,?,?)").bind(Date.now(), to, text).run();
-    await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,1)").bind(kstStr(), to, text.replace(/d{6}/, "******"), "PC중계(대기열)").run();
+    await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,1)").bind(kstStr(), to, text.replace(/\d{6}/, "******"), "PC중계(대기열)").run();
     return { ok: true };
   }
   if (!env.SOLAPI_KEY || !env.SOLAPI_SECRET || !env.SMS_FROM) return { ok: false, err: "문자 발송 설정(SOLAPI_KEY·SOLAPI_SECRET·SMS_FROM)이 없습니다" };

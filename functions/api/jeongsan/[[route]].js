@@ -169,7 +169,10 @@ async function meta(db, k, v) {
   if (v === undefined) { const r = await db.prepare("SELECT v FROM meta WHERE k=?").bind(k).first(); return r ? JSON.parse(r.v) : null; }
   await db.prepare("INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(v)).run();
 }
-const pubStaff = (s) => ({ no: s.no, name: s.name, role: s.role, active: !!s.active });
+const pubStaff = (s) => ({ no: s.no, name: s.name, role: s.role, active: !!s.active, phone: s.phone || "" });
+// 2026-12-07: 직원 휴대폰(입장 문자인증용) — 직원 추가 화면에서 바로 등록
+const normPh = (p) => String(p || "").replace(/[^0-9]/g, "");
+const okPh = (p) => /^01[016789][0-9]{7,8}$/.test(p);
 
 export async function onRequest(ctx) {
   const { request: req, env, params } = ctx;
@@ -433,10 +436,24 @@ export async function onRequest(ctx) {
       if (!/^\d{4,6}$/.test(String(b.pin || ""))) return ERR("비번은 숫자 4~6자리");
       const old = await db.prepare("SELECT * FROM staff WHERE no=?").bind(no).first();
       if (old && old.active && !b.reset) return ERR("이미 쓰는 번호입니다");
+      const ph = normPh(b.phone);
+      if (ph && !okPh(ph)) return ERR("휴대폰 번호 형식이 맞지 않습니다 (예: 010-1234-5678)");
+      if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, no).first(); if (dup) return ERR(`이미 ${dup.no} ${dup.name}에게 등록된 휴대폰입니다`); }
       const h = await pinHash(b.pin), role = b.role === "full" ? "full" : "staff";
       await db.prepare("INSERT INTO staff(no,name,role,pin_salt,pin_hash,active,created) VALUES(?,?,?,?,?,1,?) ON CONFLICT(no) DO UPDATE SET name=excluded.name, role=excluded.role, pin_salt=excluded.pin_salt, pin_hash=excluded.pin_hash, active=1, fails=0, lock_until=NULL")
         .bind(no, name, role, h.salt, h.hash, nowStr()).run();
-      await log(db, who, old ? (b.reset ? "비번초기화" : "직원재등록") : "직원추가", `${no} ${name} (${role === "full" ? "전권" : "일반"})`);
+      if (ph) await db.prepare("UPDATE staff SET phone=? WHERE no=?").bind(ph, no).run();
+      await log(db, who, old ? (b.reset ? "비번초기화" : "직원재등록") : "직원추가", `${no} ${name} (${role === "full" ? "전권" : "일반"})${ph ? " 휴대폰 등록" : ""}`);
+      return J({ ok: true });
+    }
+    if (r0 === "staff" && m === "PATCH" && path[1]) { // 휴대폰 번호 등록·변경·지우기(빈칸)
+      const s = await db.prepare("SELECT * FROM staff WHERE no=? AND active=1").bind(path[1]).first();
+      if (!s) return ERR("없는 직원", 404);
+      const b = await req.json(); const ph = normPh(b.phone);
+      if (ph && !okPh(ph)) return ERR("휴대폰 번호 형식이 맞지 않습니다 (예: 010-1234-5678)");
+      if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, s.no).first(); if (dup) return ERR(`이미 ${dup.no} ${dup.name}에게 등록된 휴대폰입니다`); }
+      await db.prepare("UPDATE staff SET phone=? WHERE no=?").bind(ph || null, s.no).run();
+      await log(db, who, "휴대폰등록", `${s.no} ${s.name} ${ph ? ph.slice(0, 3) + "-****-" + ph.slice(-4) : "(지움)"}`);
       return J({ ok: true });
     }
     if (r0 === "staff" && m === "DELETE" && path[1]) {
