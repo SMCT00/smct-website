@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SMCT 입장 승인 휴대폰 관리 (Rev03)</title>
+<link rel="icon" href="/gate/smct-logo.png">
+<style>
+  body{margin:0;font-family:"Pretendard","Malgun Gothic",sans-serif;background:#f3f4f8;color:#1c2333}
+  header{background:#0d1b3d;color:#c9a961;padding:16px 18px;font-weight:800;font-size:18px;border-bottom:3px solid #c9a961}
+  header{display:flex;align-items:center;gap:12px}
+  header img{width:44px;height:auto;flex:none}
+  header small{display:block;color:#e9e3d3;font-weight:400;font-size:13px;margin-top:4px}
+  main{padding:14px;max-width:720px;margin:auto}
+  .row{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 6px rgba(13,27,61,.08)}
+  .row.off{opacity:.45}
+  .info{flex:1;font-size:15px;line-height:1.5}
+  .info b{color:#0d1b3d}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f4efe2;color:#8a6d2f;margin-left:4px}
+  button{border:0;border-radius:8px;padding:9px 12px;font-weight:800;background:#0d1b3d;color:#fff;font-size:14px}
+  h3{color:#0d1b3d;margin:18px 4px 8px;font-size:16px}
+  .err{background:#fdecec;color:#9b1c1c;padding:12px;border-radius:10px}
+  .st{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}
+  .st td,.st th{padding:8px 10px;border-bottom:1px solid #eef0f5;text-align:left}
+  .st th{background:#0d1b3d;color:#c9a961;font-size:13px}
+  .st input{width:140px;font-size:15px;padding:6px 8px;border:1.5px solid #cfd5e2;border-radius:8px}
+  .full{color:#8a6d2f;font-weight:800}
+  .s{font-size:13px;color:#4a5368;background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header><img src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><div>입장 승인 휴대폰 관리 · Rev03<small>대표님 휴대폰에서만 열립니다 · 정산앱은 아래 명단에 번호가 있는 직원만 문자코드를 받을 수 있습니다</small></div></header>
+<main id="m">불러오는 중…</main>
+<script>
+const m = document.getElementById("m");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function load() {
+  const r = await fetch("/api/gate/admin/list", { credentials: "same-origin" }); const d = await r.json();
+  if (!d.ok) { m.innerHTML = `<div class="err">${esc(d.err)}<br><a href="/gate/?app=ceo&next=/ceo/">대표님 휴대폰 인증하기</a></div>`; return; }
+  const st = await (await fetch("/api/gate/admin/staff", { credentials: "same-origin" })).json();
+  const staffHtml = st.ok ? `<h3>1_정산현장방앱 입장 허용 번호 (직원명단)</h3><table class="st"><tr><th>번호</th><th>이름</th><th>휴대폰</th><th></th></tr>` + st.list.map((s) => `<tr><td>${esc(s.no)}</td><td class="${s.role === "full" ? "full" : ""}">${esc(s.name)}${s.role === "full" ? " · 전권" : ""}${s.no === st.ceoNo ? "<br><small>대표 번호는 비워도 자동</small>" : ""}</td><td><input data-no="${esc(s.no)}" value="${esc(s.phone)}" placeholder="010-0000-0000" inputmode="numeric"></td><td><button data-save="${esc(s.no)}">저장</button></td></tr>`).join("") + "</table>" : "";
+  m.innerHTML = staffHtml + `<h3>승인된 휴대폰 ${d.list.filter((x) => !x.revoked).length}대</h3>` + d.list.map((x) => `
+    <div class="row ${x.revoked ? "off" : ""}"><div class="info"><b>${esc(x.name || "-")}</b> ${esc(x.phone)}<span class="tag">${esc(x.appName)}</span><br>
+    <small>승인 ${esc(x.created)} · 마지막 ${esc(x.last_seen || "-")}${x.revoked ? " · 차단됨" : ""}</small></div>
+    ${x.revoked ? "" : `<button data-id="${esc(x.id)}">차단</button>`}</div>`).join("")
+    + `<h3>최근 보낸 코드 문자</h3>` + d.sent.map((s) => `<div class="s">${esc(s.at)} · ${esc(s.text)} · ${s.ok ? "보냄" : "실패"}</div>`).join("");
+  m.querySelectorAll("button[data-save]").forEach((b) => b.onclick = async () => {
+    const no = b.dataset.save, ph = m.querySelector(`input[data-no="${no}"]`).value;
+    const r = await fetch("/api/gate/admin/phone", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ no, phone: ph }), credentials: "same-origin" });
+    const d = await r.json(); alert(d.ok ? "저장했습니다" : d.err); load();
+  });
+  m.querySelectorAll("button[data-id]").forEach((b) => b.onclick = async () => {
+    if (!confirm("이 휴대폰을 차단할까요?")) return;
+    await fetch("/api/gate/admin/revoke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.dataset.id }), credentials: "same-origin" });
+    load();
+  });
+}
+load();
+</script>
+</body>
+</html>

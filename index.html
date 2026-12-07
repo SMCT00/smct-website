@@ -317,6 +317,34 @@
   .float-ai:hover{border-color:#E8CC7A;color:#E8CC7A}
   .float-ai .fa-s{display:none}
   @media(max-width:600px){.btn-ai-hero{display:none}.float-ai .fa-l{display:none}.float-ai .fa-s{display:inline}.float-ai{height:50px;padding:0 12px 0 6px;font-size:12px}.float-ai b{width:36px;height:36px}}
+
+/* ── 직원·대표 숨은 입구 배너 (2026-12-07) ── 왼쪽 가장자리 금색 실선을 누르면 배너가 열린다 */
+.sx-tab{position:fixed;left:0;top:calc(50% + 70px);z-index:901;writing-mode:vertical-rl;cursor:pointer;border:1px solid rgba(201,162,74,.55);border-left:0;font:600 10.5px 'Noto Sans KR',sans-serif;letter-spacing:4px;color:#E6CD8A;background:linear-gradient(180deg,#1a1710,#0b0a07);padding:14px 8px;border-radius:0 8px 8px 0;box-shadow:4px 0 18px -6px rgba(0,0,0,.6);transition:padding .2s,color .2s}
+.sx-tab i{font-style:normal;font-size:13px;letter-spacing:0}
+.sx-tab:hover,.sx-tab:focus-visible{padding-left:12px;color:#F1DC9A;outline:none}
+/* PARTNERS 탭(위, 금색) 바로 아래에 같은 모양의 검정 탭 — 대표님 12-07 "파트너 밑으로" */
+body:has(.pside:not(.closed)) .sx-tab{display:none}  /* PARTNERS 패널이 열려 있으면 STAFF 탭은 숨김(패널 가림 방지) */
+.sx-wrap{position:fixed;inset:0;z-index:99990;background:rgba(5,5,5,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+.sx-wrap.on{opacity:1;pointer-events:auto}
+.sx-panel{position:absolute;left:0;top:0;bottom:0;width:min(340px,86vw);background:linear-gradient(170deg,#101010 0%,#16130b 100%);border-right:1px solid rgba(184,149,42,.45);box-shadow:8px 0 40px rgba(0,0,0,.5);transform:translateX(-100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:34px 24px 24px;overflow-y:auto}
+.sx-wrap.on .sx-panel{transform:none}
+.sx-x{position:absolute;right:8px;top:6px;width:44px;height:44px;background:none;border:0;color:rgba(247,244,238,.5);font-size:22px;cursor:pointer;line-height:1}
+.sx-x:hover{color:#B8952A}
+.sx-eye{font-family:'Cormorant Garamond',serif;font-size:11px;letter-spacing:5px;color:#B8952A;text-transform:uppercase}
+.sx-h{font-family:'Noto Serif KR',serif;font-size:21px;font-weight:400;color:#F7F4EE;margin:8px 0 4px}
+.sx-sub{font-size:12px;color:rgba(247,244,238,.45);margin-bottom:22px;line-height:1.6}
+.sx-ban{position:relative;display:block;text-decoration:none;margin-bottom:14px;padding:25px 20px 24px;border:1px solid rgba(184,149,42,.35);background:linear-gradient(135deg,rgba(184,149,42,.14),rgba(184,149,42,.03) 60%);overflow:hidden;transition:border-color .25s,transform .25s}
+.sx-ban::before{content:'';position:absolute;inset:4px;border:1px solid rgba(184,149,42,.15);pointer-events:none}
+.sx-ban:hover{border-color:#B8952A;transform:translateX(3px)}
+.sx-ban.ceo{background:linear-gradient(135deg,#B8952A,#8a6d17)}
+.sx-ban.ceo .sx-k,.sx-ban.ceo .sx-t,.sx-ban.ceo .sx-d{color:#111}.sx-ban.ceo .sx-d{font-weight:600}  /* 박대리 평가: 금색 위 글자 대비 */
+.sx-k{font-family:'Cormorant Garamond',serif;font-size:13px;font-weight:600;letter-spacing:4px;color:#E5C158;text-transform:uppercase}
+.sx-t{display:block;font-family:'Noto Serif KR',serif;font-size:18px;font-weight:600;color:#F7F4EE;margin:8px 0 10px}
+.sx-d{display:block;font-size:12px;line-height:1.6;color:rgba(247,244,238,.6)}
+.sx-go{position:absolute;right:16px;bottom:14px;font-size:18px;color:#B8952A}
+.sx-ban.ceo .sx-go{color:#0A0A0A}
+.sx-foot{margin-top:auto;padding-top:16px;font-size:11px;line-height:1.7;color:rgba(247,244,238,.35);border-top:1px solid rgba(184,149,42,.15)}
+
 </style>
 <script>
 if('serviceWorker' in navigator){
@@ -331,6 +359,41 @@ if('serviceWorker' in navigator){
 <meta http-equiv="expires" content="0">
 </head>
 <body>
+
+<!-- 직원·대표 숨은 입구 배너 (2026-12-07): 왼쪽 가장자리 금색 실선. 입장 확인은 /jeongsan/·/ceo/ 서버(문자인증)가 한다 -->
+<button type="button" class="sx-tab" id="sxTab" aria-label="임직원 입구 열기" title="임직원 전용">STAFF <i>›</i></button>
+<div class="sx-wrap" id="sxWrap" aria-hidden="true">
+  <div class="sx-panel" role="dialog" aria-label="임직원 전용 입구">
+    <button type="button" class="sx-x" id="sxX" aria-label="닫기">×</button>
+    <div class="sx-eye">SMCT · Members Only</div>
+    <div class="sx-h">임직원 전용 입구</div>
+    <div class="sx-sub">등록된 직원 휴대폰만 문자 인증 후 들어갈 수 있습니다.</div>
+    <a class="sx-ban" href="/jeongsan/" rel="nofollow">
+      <span class="sx-k">Staff</span>
+      <span class="sx-t">현장정산 · 경비</span>
+      <span class="sx-d">현장 경비 사진 올리기 · 내 경비 내역<br>직원 전용 (휴대폰 문자 인증)</span>
+      <span class="sx-go">→</span>
+    </a>
+    <a class="sx-ban ceo" href="/ceo/" rel="nofollow">
+      <span class="sx-k">CEO Only</span>
+      <span class="sx-t">Super SMCT 팀방</span>
+      <span class="sx-d">AI팀 지시 · 보고<br>대표 전용 (번호 · 인증 · 비밀번호)</span>
+      <span class="sx-go">→</span>
+    </a>
+    <div class="sx-foot">(주)에스엠씨티건설 내부 시스템입니다.<br>권한이 없는 분은 들어갈 수 없습니다.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var w=document.getElementById('sxWrap'),t=document.getElementById('sxTab');
+  function op(){w.classList.add('on');w.setAttribute('aria-hidden','false');setTimeout(function(){var a=w.querySelector('.sx-ban');if(a)a.focus()},50)}
+  function cl(){w.classList.remove('on');w.setAttribute('aria-hidden','true');t.focus()}
+  t.addEventListener('click',op);
+  document.getElementById('sxX').addEventListener('click',cl);
+  w.addEventListener('click',function(e){if(e.target===w)cl()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&w.classList.contains('on'))cl()});
+})();
+</script>
 
 <!-- 팝업 포스터 -->
 <div class="popup-overlay" id="popupOverlay">

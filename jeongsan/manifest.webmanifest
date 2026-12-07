@@ -1,0 +1,19 @@
+{
+  "id": "/jeongsan/",
+  "name": "SMCT 현장경비",
+  "short_name": "SMCT경비",
+  "description": "에스엠씨티건설 직원 전용 — 현장 영수증·카드내역 올리기와 월 경비 보고",
+  "start_url": "/jeongsan/",
+  "scope": "/jeongsan/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E1B33",
+  "theme_color": "#0E1B33",
+  "lang": "ko",
+  "categories": ["business", "productivity", "finance"],
+  "icons": [
+    { "src": "/jeongsan/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/jeongsan/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/jeongsan/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

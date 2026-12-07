@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2_수퍼앱 | 대표 전용</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/ceo/manifest.webmanifest">
+<meta name="theme-color" content="#0E1B33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SMCT수퍼앱">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/ceo/icon-192.png">
+<link rel="icon" href="/ceo/icon-192.png">
+<style>
+:root{--navy:#0E1B33;--navy2:#16284A;--gold:#C9A44C;--gold2:#E6CD8A;--cream:#F4EEE2}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;background:radial-gradient(circle at 25% 0%,#24407A,var(--navy) 58%);color:#fff;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 22px 40px}
+.top{text-align:center}
+.icon{width:104px;height:104px;border-radius:24px;box-shadow:0 12px 32px rgba(0,0,0,.45);border:1.5px solid rgba(201,164,76,.6)}
+h1{font-size:26px;margin:18px 0 4px;letter-spacing:.5px}
+h1 b{color:var(--gold2)}
+.sub{color:var(--gold2);font-size:14.5px;margin:0}
+.co{color:#AEB8CC;font-size:12.5px;margin-top:6px;letter-spacing:3px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(201,164,76,.4);border-radius:18px;padding:22px;margin-top:26px}
+label{display:block;font-size:13.5px;color:var(--gold2);margin-bottom:8px;letter-spacing:1px}
+input{width:100%;padding:16px;border-radius:12px;border:1.5px solid rgba(201,164,76,.55);background:#0A1426;color:#fff;font-size:20px;letter-spacing:4px;font-family:inherit;outline:none}
+input:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,164,76,.25)}
+.btn{display:block;width:100%;margin-top:16px;padding:18px;border:0;border-radius:14px;font-size:19px;font-weight:900;color:var(--navy);background:linear-gradient(135deg,#B8923A,var(--gold),#E6CD8A);text-decoration:none;text-align:center;font-family:inherit;box-shadow:0 6px 18px rgba(201,164,76,.35);cursor:pointer}
+.btn:disabled{opacity:.6}
+.btn.line{background:none;border:1.5px solid var(--gold);color:var(--gold2);box-shadow:none;font-size:16px;padding:14px;margin-top:12px}
+.btn.small{font-size:14px;padding:10px;margin-top:18px;border-color:rgba(174,184,204,.4);color:#AEB8CC}
+.msg{min-height:22px;margin-top:12px;font-size:14px;color:#FFB4A8;text-align:center}
+.ok{color:var(--gold2);text-align:center;font-weight:800;font-size:15px;margin:0 0 4px}
+.hide{display:none!important}
+.box{background:#fff;color:#1B2433;border-radius:16px;padding:18px 20px;margin-top:20px;border-top:4px solid var(--gold)}
+.box h2{margin:0 0 8px;font-size:16px;color:var(--navy)}
+ol{margin:0;padding-left:20px;line-height:1.8;font-size:15px}
+.tag{display:inline-block;background:var(--navy);color:var(--gold2);border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:800}
+.foot{text-align:center;color:#8794AD;font-size:12px;margin-top:28px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img class="icon" src="/ceo/icon-512.png" alt="SMCT 수퍼앱">
+    <h1>SMCT <b>수퍼앱</b></h1>
+    <p class="sub">AI팀 팀방 · 대표 전용</p>
+    <div class="co">SMCT CONSTRUCTION · CEO ONLY</div>
+  </div>
+
+  <!-- 1) 비밀번호 -->
+  <form class="card" id="login" onsubmit="return doLogin(event)">
+    <label for="pw">🔒 대표 비밀번호</label>
+    <input id="pw" type="password" inputmode="text" autocomplete="current-password" required>
+    <button class="btn" id="go" type="submit">접속</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <!-- 2) 로그인 후 -->
+  <div class="card hide" id="home">
+    <p class="ok">대표님, 접속되었습니다</p>
+    <a class="btn" href="/api/ceo/go">👑 수퍼앱 열기</a>
+    <a class="btn line" href="/jeongsan/">📋 1_정산현장방앱 열기</a>
+    <button class="btn line small" type="button" onclick="doLogout()">로그아웃</button>
+  </div>
+
+  <!-- 3) 휴대폰 설치 (설치된 앱 안에서는 숨김) -->
+  <div id="installArea">
+    <button class="btn line" id="inst" type="button">📲 휴대폰에 앱 설치</button>
+    <div class="box">
+      <h2><span class="tag">안드로이드 · 삼성</span> 설치</h2>
+      <ol>
+        <li><b>크롬</b> 또는 <b>삼성 인터넷</b>으로 이 페이지를 엽니다.</li>
+        <li>위 <b>「휴대폰에 앱 설치」</b> → <b>설치</b>.</li>
+        <li>반응이 없으면 오른쪽 위 <b>⋮ → 앱 설치(홈 화면에 추가)</b>.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h2><span class="tag">아이폰</span> 설치</h2>
+      <ol>
+        <li><b>사파리</b>로 엽니다(카톡 안이면 <b>사파리로 열기</b>).</li>
+        <li>아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b> → <b>추가</b>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="foot">에스엠씨티건설 대표 전용 · 1차 대표님 휴대폰 문자인증 + 2차 비밀번호<br>비밀번호 5번 틀리면 15분 잠김 · 로그인은 이 기기에 30일 유지됩니다</div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function show(on){$('login').classList.toggle('hide',on);$('home').classList.toggle('hide',!on);}
+fetch('/api/ceo/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(o){show(!!o.ok);if(!o.ok&&o.err)$('msg').textContent=o.err}).catch(function(){});
+function doLogin(e){
+  e.preventDefault();var b=$('go');b.disabled=true;$('msg').textContent='';
+  fetch('/api/ceo/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({pw:$('pw').value})})
+   .then(function(r){return r.json()}).then(function(o){b.disabled=false;$('pw').value='';if(o.ok)show(true);else $('msg').textContent=o.err||'접속 실패';})
+   .catch(function(){b.disabled=false;$('msg').textContent='인터넷 연결을 확인하세요';});
+  return false;
+}
+function doLogout(){fetch('/api/ceo/logout',{method:'POST',credentials:'same-origin'}).then(function(){show(false)});}
+// 설치
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone)$('installArea').classList.add('hide');
+var deferred=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+$('inst').onclick=function(){
+  if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null});}
+  else alert(/iPhone|iPad/.test(navigator.userAgent)?'사파리 아래 공유(□↑) → 「홈 화면에 추가」를 누르세요.':'브라우저 오른쪽 위 ⋮ 메뉴 → 「앱 설치」 또는 「홈 화면에 추가」를 누르세요.');
+};
+window.addEventListener('appinstalled',function(){$('installArea').classList.add('hide')});
+// 홈페이지 규칙: 서비스 워커는 쓰지 않는다(크롬은 manifest만으로 설치 가능)
+</script>
+</body>
+</html>

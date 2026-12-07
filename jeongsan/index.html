@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SMCT 현장경비</title>
+<link rel="manifest" href="/jeongsan/manifest.webmanifest">
+<meta name="theme-color" content="#0E1B33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SMCT 현장경비">
+<link rel="apple-touch-icon" href="/jeongsan/icon-192.png">
+<link rel="icon" href="/jeongsan/icon-192.png">
+<style>
+:root{--navy:#0E1B33;--navy2:#16284A;--gold:#C9A44C;--gold2:#E6CD8A;--ink:#1B2433;--line:#D9DEE7;--bg:#F3F5F9;--red:#B3261E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;border-bottom:2px solid var(--gold)}
+header .logo{width:34px;height:37px;object-fit:contain;flex:none}
+header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.3px}
+header .who{margin-left:auto;font-size:13px;color:var(--gold2);text-align:right}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(14,27,51,.08);border:1px solid #E6E9F0}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--navy);font-weight:800}
+label{display:block;font-size:14px;font-weight:700;color:#334;margin:12px 0 6px}
+input,select,textarea{width:100%;font-size:17px;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-size:17px;font-weight:800;margin-top:14px;font-family:inherit}
+.btn.gold{background:linear-gradient(135deg,#B8923A,var(--gold));color:var(--navy)}
+.btn.line{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin:0}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px}.row>*{flex:1}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--navy);display:flex;padding-bottom:env(safe-area-inset-bottom);border-top:2px solid var(--gold);z-index:5}
+nav.tabs button{flex:1;background:none;border:0;color:#AEB8CC;padding:10px 0 9px;font-size:12.5px;font-weight:700;font-family:inherit}
+nav.tabs button b{display:block;font-size:21px;line-height:1.2}
+nav.tabs button.on{color:var(--gold)}
+.big{font-size:28px;font-weight:900;color:var(--navy)}
+.muted{color:#5B6577;font-size:14px}
+.kind{display:flex;gap:8px;margin-bottom:4px}
+.kind button{flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:800;color:#445;font-family:inherit}
+.kind button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.shot{border:2px dashed #B9C2D3;border-radius:12px;padding:18px;text-align:center;color:#556;font-weight:700;background:#FAFBFD}
+.shot img{max-width:100%;max-height:260px;border-radius:8px;display:block;margin:0 auto}
+.item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #EEF0F4;align-items:center}
+.item:last-child{border-bottom:0}
+.item .th{width:52px;height:52px;border-radius:8px;background:#E9EDF4 center/cover;flex:none;display:grid;place-items:center;font-size:11px;color:#556;font-weight:800}
+.item .t{flex:1;min-width:0}.item .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .a{font-weight:900;color:var(--navy);text-align:right}
+.x{background:none;border:0;color:var(--red);font-size:13px;font-weight:700;padding:4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid #EEF0F4;text-align:left}
+th{color:#fff;background:var(--navy);font-weight:700}td.n,th.n{text-align:right}
+tr.sum td{font-weight:900;background:#FBF6E8;color:var(--navy)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;display:none;z-index:9;border:1px solid var(--gold);max-width:90%}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px;background:radial-gradient(circle at 30% 0%,#22396A,var(--navy) 60%)}
+.login .box{background:#fff;border-radius:18px;padding:26px 22px;max-width:420px;width:100%;margin:0 auto;border-top:4px solid var(--gold)}
+.login .brand{text-align:center;color:#fff;margin-bottom:22px}
+.login .brand .mk{display:block;width:76px;height:auto;margin:0 auto 12px}
+.login .brand h1{margin:0;font-size:22px}.login .brand p{margin:6px 0 0;color:var(--gold2);font-size:14px}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:800;background:#EEF1F7;color:#334}
+.pill.full{background:#FBF1D6;color:#7A5B12}
+.hide{display:none!important}
+.install{background:#FBF6E8;border:1px solid var(--gold);color:#5C4511}
+.tag{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11.5px;font-weight:800;margin-right:4px;vertical-align:1px}
+.tag.auto{background:#FBF1D6;color:#7A5B12;border:1px solid #E6CD8A}.tag.uns{background:#FDECEA;color:var(--red);border:1px solid #F3B8B3}.tag.ceo{background:#E9EDF8;color:var(--navy);border:1px solid #B9C4DE}.tag.fix{background:#E8F3EA;color:#2E6B3A;border:1px solid #B5D6BC}
+.where{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.5}.where.auto{background:#FBF6E8;border:1px solid var(--gold)}.where.uns{background:#FDF3F2;border:1px solid #F3B8B3}.where.ceo{background:#EEF1F8;border:1px solid #B9C4DE}
+.alert{background:#FDF3F2;border:1.5px solid #F3B8B3}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast" id="toast"></div>
+<script>
+const API = "/api/jeongsan/";
+const S = { token: localStorage.getItem("js_token") || "", me: JSON.parse(localStorage.getItem("js_me") || "null"), sites: [], cats: [], closed: {}, tab: (["home","up","list","rep","adm","set"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "home"), kind: "receipt", photo: null, ym: new Date(Date.now()+9*3600e3).toISOString().slice(0,7) };
+const $ = (s) => document.querySelector(s);
+const won = (n) => (Math.round(n || 0)).toLocaleString("ko-KR");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const todayStr = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), ms); }
+async function api(p, o = {}) {
+  o.headers = Object.assign({}, o.headers || {}, S.token ? { authorization: "Bearer " + S.token } : {});
+  if (o.json) { o.body = JSON.stringify(o.json); o.headers["content-type"] = "application/json"; delete o.json; }
+  let r;
+  try { r = await fetch(API + p, o); } catch (e) { throw new Error("인터넷 연결을 확인해 주세요"); }
+  const d = await r.json().catch(() => ({ ok: false, err: "서버 응답 오류" }));
+  if (r.status === 401) { if (d.gate) { toGate(); throw new Error(d.err || "휴대폰 인증이 필요합니다"); } logout(); throw new Error(d.err || "다시 로그인해 주세요"); }
+  if (!r.ok || d.ok === false) throw new Error(d.err || "오류");
+  return d;
+}
+function logout() { S.token = ""; S.me = null; localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); render(); }
+// Rev04(문자인증 Rev02): 직원번호·비번 없음 — 이 휴대폰이 문자인증돼 있으면 등록된 직원 계정으로 자동 로그인
+function toGate() { location.replace("/gate/?app=jeongsan&next=" + encodeURIComponent("/jeongsan/" + location.hash)); }
+let autoTries = 0;
+async function autoLogin() {
+  if (autoTries++ >= 2) { $("#root").innerHTML = `<div class="login"><div class="box"><b>자동 로그인이 되지 않습니다.</b><p class="muted">인터넷 연결을 확인하고 다시 열어 주세요.</p><button class="btn" onclick="location.reload()">다시 열기</button><button class="btn line" onclick="leavePhone()">휴대폰 인증 다시 하기</button></div></div>`; return; }
+  try {
+    const r = await fetch("/api/gate/apptoken?app=jeongsan", { credentials: "same-origin", cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 || r.status === 403) return toGate();
+    if (!d.ok) throw new Error(d.err || "오류");
+    S.token = d.token; S.me = d.me; localStorage.setItem("js_token", d.token); localStorage.setItem("js_me", JSON.stringify(d.me));
+    await loadMe(); render();
+  } catch (e) { toast(e.message || "인터넷 연결을 확인해 주세요"); setTimeout(autoLogin, 1500); }
+}
+async function leavePhone() {
+  if (!confirm("이 휴대폰의 입장 인증을 지울까요? 다시 들어오려면 대표님께 문자코드를 받아야 합니다.")) return;
+  try { await fetch("/api/gate/leave", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ app: "jeongsan" }) }); } catch (e) {}
+  localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); toGate();
+}
+
+// ───── 설치 버튼(안드로이드 크롬)
+let deferred = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; render(); });
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installCard() {
+  if (standalone()) return "";
+  if (deferred) return `<div class="card install"><b>휴대폰에 앱으로 설치하기</b><div class="muted" style="color:#5C4511">설치하면 바탕화면 아이콘으로 바로 열립니다.</div><button class="btn gold" onclick="doInstall()">앱 설치</button></div>`;
+  if (isIOS) return `<div class="card install"><b>아이폰 설치:</b> 사파리 아래쪽 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.</div>`;
+  return "";
+}
+async function doInstall() { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; render(); }
+
+// ───── 화면
+function render() {
+  const root = $("#root");
+  if (S.token && !S.me) { S.token = ""; localStorage.removeItem("js_token"); }
+  if (!S.token) {
+    root.innerHTML = `<div class="login"><div class="brand"><img class="mk" src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><h1>1_정산현장방앱</h1><p>에스엠씨티건설 직원 전용</p></div>
+    <div class="box" style="text-align:center"><b>휴대폰 인증 확인 중…</b><p class="muted" style="margin:10px 0 0">문자인증된 휴대폰은 직원번호·비번 없이 바로 들어갑니다.</p></div>
+    <div style="max-width:420px;margin:14px auto 0;width:100%">${installCard()}</div></div>`;
+    autoLogin();
+    return;
+  }
+  const full = S.me && S.me.role === "full";
+  root.innerHTML = `<header><img class="logo" src="/gate/smct-logo.png" alt="SMCT"><h1>현장경비</h1><div class="who">${esc(S.me.name)}<br><span style="font-size:11px;color:#AEB8CC">${esc(S.me.no)} · ${full ? "전권" : "직원"}</span></div></header>
+  <main id="pg"></main>
+  <nav class="tabs">${[["home","⌂","홈"],["up","＋","올리기"],["list","☰","내역"],["rep","▤","월보고"]].concat(full ? [["adm","⚙","관리"]] : [["set","⚙","설정"]])
+    .map(([k, i, t]) => `<button class="${S.tab === k ? "on" : ""}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join("")}</nav>`;
+  ({ home: pgHome, up: pgUp, list: pgList, rep: pgRep, adm: pgAdm, set: pgSet })[S.tab]();
+}
+function go(t) { S.tab = t; render(); scrollTo(0, 0); }
+async function login() {
+  try {
+    const d = await api("login", { method: "POST", json: { no: $("#no").value.trim(), pin: $("#pin").value.trim() } });
+    S.token = d.token; S.me = d.me; localStorage.setItem("js_token", d.token); localStorage.setItem("js_me", JSON.stringify(d.me));
+    await loadMe(); S.tab = "home"; render();
+  } catch (e) { toast(e.message); }
+}
+async function loadMe() { const d = await api("me"); S.me = d.me; localStorage.setItem("js_me", JSON.stringify(d.me)); S.sites = d.sites || []; S.cats = d.cats || []; S.closed = d.closed || {}; S.rule = d.rule || { ceoSales: "pick", ceoKm: 10, staffSales: true, scope: "active" }; S.unsorted = d.unsorted || 0; }
+const ymSel = (id) => { const o = []; const d = new Date(Date.now()+9*3600e3); for (let i = 0; i < 12; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); const v = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); o.push(`<option ${v === S.ym ? "selected" : ""}>${v}</option>`); } return `<select id="${id}">${o.join("")}</select>`; };
+
+async function pgHome() {
+  const pg = $("#pg");
+  pg.innerHTML = `${installCard()}<div id="uns"></div><div class="card"><h2>이번 달 내가 올린 경비</h2><div class="big" id="tot">…</div><div class="muted" id="cnt"></div>
+  <button class="btn gold" onclick="go('up')">＋ 영수증 사진 올리기</button><button class="btn line" onclick="S.kind='card';go('up')">카드 사용내역 올리기</button></div>
+  <div class="card"><h2>현장별</h2><div id="bysite" class="muted">불러오는 중…</div></div>`;
+  loadMe().then(() => { if (S.unsorted && $("#uns")) $("#uns").innerHTML = `<div class="card alert"><h2 style="color:var(--red)">미분류 ${S.unsorted}건 — 현장을 골라 주세요</h2><div class="muted">영수증 주소를 못 읽은 경비입니다. 내역에서 [현장 고르기]를 누르세요.</div><button class="btn line" onclick="go('list')">내역에서 고르기</button></div>`; }).catch(() => {});
+  try {
+    S.ym = todayStr().slice(0, 7);
+    const d = await api("report?ym=" + S.ym);
+    const rows = d.rows.filter((r) => r.no === S.me.no);
+    const tot = rows.reduce((a, r) => a + r.amt, 0), n = rows.reduce((a, r) => a + r.n, 0);
+    $("#tot").textContent = won(tot) + "원"; $("#cnt").textContent = `${S.ym} · ${n}건${d.closed ? " · 마감됨" : ""}`;
+    const bs = {}; rows.forEach((r) => (bs[r.site] = (bs[r.site] || 0) + r.amt));
+    $("#bysite").innerHTML = Object.keys(bs).length ? `<table>${Object.entries(bs).sort((a, b) => b[1] - a[1]).map(([s, a]) => `<tr><td>${esc(s)}</td><td class="n">${won(a)}</td></tr>`).join("")}</table>` : "아직 올린 경비가 없습니다.";
+  } catch (e) { $("#bysite").textContent = e.message; }
+}
+
+function siteOptions(first) {
+  const act = S.sites.filter((s) => s.status !== "완료"), done = S.sites.filter((s) => s.status === "완료");
+  const o = (s) => `<option value="${esc(s.name)}" data-no="${esc(s.no)}">${esc(s.no)} ${esc(s.name)}</option>`;
+  return `<option value="">${first || "— 현장 고르기 (영수증 주소로 자동 배정) —"}</option><optgroup label="진행 현장">${act.map(o).join("")}</optgroup><option value="본사·공통">본사·공통</option>${S.me && (S.me.ceo || (S.rule && S.rule.staffSales)) ? `<option value="영업비">영업비 (현장과 무관한 경비)</option>` : ""}<optgroup label="완료 현장">${done.map(o).join("")}</optgroup>`;
+}
+// Rev02: 사진 찍기 / 앨범에서 고르기 (영수증·카드내역 둘 다)
+function pgUp() {
+  const card = S.kind === "card";
+  S.loc = null; S.auto = "";
+  $("#pg").innerHTML = `<div class="card"><div class="kind"><button class="${card ? "" : "on"}" onclick="S.kind='receipt';S.photo=null;pgUp()">영수증 사진</button><button class="${card ? "on" : ""}" onclick="S.kind='card';S.photo=null;pgUp()">카드 사용내역</button></div>
+  <label>${card ? "카드내역 (사진·캡처·엑셀·CSV·PDF)" : "영수증 사진"}</label>
+  <div class="shot" id="shot">${card ? "카드 사용내역 화면을 찍거나 파일을 고르세요" : "영수증을 찍거나 앨범에서 고르세요"}</div>
+  <div class="row" style="margin-top:8px"><button class="btn gold" style="margin:0" onclick="$('#fc').click()">📷 사진 찍기</button><button class="btn line" style="margin:0" onclick="$('#fg').click()">${card ? "📁 파일·앨범" : "🖼 앨범에서"}</button></div>
+  <input type="file" id="fc" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="fg" accept="${card ? ".xlsx,.xls,.csv,.pdf,image/*" : "image/*"}" class="hide">
+  ${card ? "" : `<label>가게 주소 <span class="muted" style="font-weight:400">(사진에서 자동 · 고쳐도 됨)</span></label><input id="addr" placeholder="예: 전남 영광군 대마면 …">`}
+  <label>현장</label><select id="site">${siteOptions()}</select>
+  <div id="where" class="muted" style="margin-top:6px">${S.me && S.me.ceo && S.rule && S.rule.ceoSales === "all" ? '<div class="where ceo">대표님 계정 경비는 <b>영업비</b>로 정리됩니다.</div>' : S.me && S.me.ceo && !card && S.rule && S.rule.ceoSales === "both" ? `<div class="where ceo">영수증 주소가 현장 근처(<b>${S.rule.ceoKm || 10}km</b> 안)면 그 <b>현장</b>, 어느 현장 근처도 아니면 <b>영업비</b>로 자동 정리됩니다. 현장 근처라도 영업 경비면 위 현장 칸에서 <b>영업비</b>를 고르세요.</div>` : S.me && S.me.ceo && !card ? '<div class="where ceo">현장 경비면 위 <b>현장</b>을 고르세요. 현장과 무관한 경비는 고르지 않으면 <b>영업비</b>로 정리됩니다.</div>' : card ? "" : "사진을 올리면 영수증 주소로 가장 가까운 현장을 자동 배정합니다." + (S.rule && S.rule.staffSales ? " 현장과 무관한 영업 경비는 현장 칸에서 '영업비'를 고르세요." : "")}</div>
+  <div class="row"><div><label>날짜</label><input type="date" id="date" value="${todayStr()}"></div>
+  ${card ? `<div><label>카드 이름</label><input id="pay" placeholder="예: 법인 국민"></div>` : `<div><label>구분</label><select id="cat">${S.cats.map((c) => `<option>${c}</option>`).join("")}</select></div>`}</div>
+  <label>${card ? "합계 금액 (원, 모르면 비움)" : "금액 (원)"}</label><input id="amt" inputmode="numeric" placeholder="예: 45000">
+  ${card ? "" : `<label>결제</label><select id="pay"><option>법인카드</option><option>개인카드</option><option>현금</option><option>계좌이체</option></select>`}
+  <label>메모</label><input id="memo" placeholder="예: 작업자 5명 점심">
+  <button class="btn gold" id="send">올리기</button></div>`;
+  const pick = async (inp) => {
+    const x = inp.files[0]; if (!x) return;
+    const img = x.type.startsWith("image/");
+    S.photo = img ? await shrink(x) : x;
+    const kb = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB";
+    $("#shot").innerHTML = img ? `<img src="${URL.createObjectURL(S.photo)}"><div class="muted" id="sz" style="margin-top:6px">사진 용량 ${kb(x.size)} → <b>${kb(S.photo.size)}</b>${S.photo.size < x.size ? " (줄여서 올림)" : ""}</div>` : `📄 ${esc(x.name)}`;
+    if (!card && img) autoFill(inp.id === "fc");
+  };
+  $("#fc").onchange = () => pick($("#fc")); $("#fg").onchange = () => pick($("#fg"));
+  $("#amt").oninput = (e) => { const v = e.target.value.replace(/[^\d]/g, ""); e.target.value = v ? Number(v).toLocaleString("ko-KR") : ""; };
+  if ($("#addr")) $("#addr").onchange = () => findSite();
+  $("#site").onchange = () => { S.auto = ""; if ($("#site").value) $("#where").innerHTML = '<div class="where">직접 고른 현장으로 올립니다.</div>'; };
+  $("#send").onclick = send;
+}
+// 휴대폰 위치(허락한 경우만, 8초 안에)
+function getPos() {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 });
+  });
+}
+// 사진 → (자동 읽기) 날짜·금액·주소 → 가장 가까운 현장
+async function autoFill(justTaken) {
+  const w = $("#where"); w.textContent = "📍 주소·위치 확인 중…";
+  const posP = justTaken ? getPos() : Promise.resolve(null); // 앨범 사진은 지금 위치가 영수증 위치가 아닐 수 있어 쓰지 않음
+  let rd = null;
+  try { const fd = new FormData(); fd.append("file", S.photo); rd = await api("read", { method: "POST", body: fd }); } catch (e) {}
+  if (rd && rd.ai) {
+    if (rd.amount && !$("#amt").value) $("#amt").value = Number(rd.amount).toLocaleString("ko-KR");
+    if (rd.date) $("#date").value = rd.date;
+    if (rd.addr && !$("#addr").value) $("#addr").value = rd.addr;
+    S.store = rd.store || "";
+  }
+  S.loc = await posP;
+  await findSite();
+}
+async function findSite() {
+  const w = $("#where"), addr = ($("#addr") && $("#addr").value.trim()) || "";
+  try {
+    const d = await api("where", { method: "POST", json: Object.assign({ addr }, S.loc || {}) });
+    const sel = $("#site");
+    if (!d.site) { // 미분류
+      sel.value = ""; S.auto = "";
+      w.innerHTML = `<div class="where uns"><span class="tag uns">미분류</span>${esc(d.why || "현장을 직접 골라 주세요")}${d.hint ? `<br><span style="font-size:13px">참고: 휴대폰 위치로는 <b>${esc(d.hint.site)}</b> (${d.hint.km}km) <button class="btn sm line" style="margin-left:6px" onclick="pickSite('${esc(d.hint.site)}')">이 현장으로</button></span>` : ""}<br><span style="font-size:12px">현장을 안 고르고 올리면 '미분류'로 저장되고, 나중에 내역에서 고를 수 있습니다.</span></div>`;
+      return;
+    }
+    sel.value = d.site;
+    if (sel.value !== d.site) { w.textContent = "📍 추천 현장이 목록에 없습니다: " + d.site; return; }
+    S.auto = d.rule;
+    const src = d.pt ? `${d.pt.src}${d.pt.hit ? " · " + d.pt.hit : ""}` : "";
+    const ceo = d.site === "영업비";
+    w.innerHTML = `<div class="where ${ceo ? "ceo" : "auto"}"><span class="tag ${ceo ? "ceo" : "auto"}">${ceo ? "대표 영업비" : "자동 배정"}</span><b>${esc(d.site)}</b>${!ceo && d.km != null ? ` · 거리 <b>${d.km}km</b>` : ""}<br><span style="font-size:12px">${esc(d.rule)}${src ? " · " + esc(src) : ""}</span>${!ceo && d.top && d.top.length > 1 ? `<br><span style="font-size:12px">다음 후보: ${d.top.slice(1).map((t) => esc(t.name) + " " + t.km + "km").join(" · ")}</span>` : ""}${ceo && d.top && d.top.length ? `<br><span style="font-size:13px">현장 경비면: 가장 가까운 <b>${esc(d.top[0].name)}</b> (${d.top[0].km}km) <button class="btn sm line" style="margin-left:6px" onclick="pickSite('${esc(d.top[0].name)}')">이 현장으로</button></span>` : ""}${!ceo && S.me && (S.me.ceo || (S.rule && S.rule.staffSales)) ? `<br><span style="font-size:13px">현장과 무관한 영업 경비면 <button class="btn sm line" style="margin-left:6px" onclick="pickSite('영업비')">영업비로</button></span>` : ""}<br><span style="font-size:12px">다르면 위 현장 칸에서 바꾸세요(올린 뒤에도 내역에서 고칠 수 있음)</span></div>`;
+  } catch (e) { w.textContent = e.message; }
+}
+function pickSite(n) { const sel = $("#site"); sel.value = n; S.auto = ""; $("#where").innerHTML = '<div class="where">' + esc(n) + ' (직접 고름)</div>'; }
+// 사진 줄이기(긴 변 1600px, JPEG 82%) — 데이터 절약. 원본보다 커지면 원본 그대로
+async function loadImg(file) {
+  try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) {}
+  return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+}
+async function shrink(file) {
+  try {
+    const img = await loadImg(file);
+    const W = img.width || img.naturalWidth, H = img.height || img.naturalHeight;
+    const k = Math.min(1, 1600 / Math.max(W, H));
+    const c = document.createElement("canvas"); c.width = Math.round(W * k); c.height = Math.round(H * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+    if (!b || (b.size >= file.size && /jpe?g/i.test(file.type))) return file;
+    return new File([b], (file.name || "receipt").replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch (e) { return file; }
+}
+async function send() {
+  const card = S.kind === "card", site = $("#site");
+  if (!S.photo) return toast(card ? "카드내역을 찍거나 파일을 골라 주세요" : "영수증 사진을 찍어 주세요");
+  const addr = ($("#addr") && $("#addr").value.trim()) || "";
+  const amt = $("#amt").value.replace(/[^\d]/g, "");
+  if (!card && !amt) return toast("금액을 넣어 주세요");
+  const fd = new FormData();
+  fd.append("kind", S.kind); fd.append("file", S.photo);
+  fd.append("site", site.value || "__auto"); fd.append("site_no", (site.selectedOptions[0] && site.selectedOptions[0].dataset.no) || "");
+  fd.append("date", $("#date").value); fd.append("amount", amt || "0"); fd.append("memo", $("#memo").value);
+  fd.append("pay", $("#pay").value); if (!card) fd.append("cat", $("#cat").value);
+  fd.append("addr", addr); fd.append("store", S.store || ""); fd.append("auto", site.value ? S.auto || "" : "");
+  if (S.loc) { fd.append("lat", S.loc.lat); fd.append("lng", S.loc.lng); }
+  const b = $("#send"); b.disabled = true; b.textContent = "올리는 중…";
+  try { const d = await api("upload", { method: "POST", body: fd }); toast("올렸습니다 ✓ " + (d.site || "") + (d.how === "auto" && d.km != null ? " (자동 배정 " + d.km + "km)" : d.how === "unsorted" ? " — 내역에서 현장을 골라 주세요" : ""), 3500); S.photo = null; S.store = ""; pgUp(); }
+  catch (e) { toast(e.message); b.disabled = false; b.textContent = "올리기"; }
+}
+
+async function pgList() {
+  const full = S.me.role === "full";
+  $("#pg").innerHTML = `<div class="card"><div class="row">${ymSel("ym")}${full ? `<select id="all"><option value="0">내 것만</option><option value="1">전체 직원</option></select>` : ""}</div><div id="lst" class="muted" style="margin-top:10px">불러오는 중…</div></div>`;
+  const load = async () => {
+    S.ym = $("#ym").value;
+    try {
+      const d = await api(`recs?ym=${S.ym}${full && $("#all").value === "1" ? "&all=1" : ""}`);
+      $("#lst").innerHTML = d.list.length ? d.list.map((r) => `<div class="item"><div class="th" data-id="${r.file_key ? r.id : ""}">${r.kind === "card" ? "카드" : r.file_key ? "" : "없음"}</div>
+        <div class="t"><div>${tagOf(r)}<b>${esc(r.site)}</b></div><div class="muted">${r.date} · ${esc(r.cat)}${r.no !== S.me.no ? " · " + esc(r.name) : ""}${r.memo ? " · " + esc(r.memo) : ""}</div>${r.auto || r.addr ? `<div class="muted" style="font-size:12px">📍 ${esc(r.auto || "")}${r.addr ? " · " + esc(r.addr) : ""}</div>` : ""}</div>
+        <div class="a">${won(r.amount)}<br>${S.closed[r.ym] ? "" : `<button class="x" style="color:var(--navy)" onclick="fixSite('${r.id}','${r.site === "미분류" ? "" : esc(r.site)}')">${r.site === "미분류" ? "현장 고르기" : "현장 바꾸기"}</button><br>`}<button class="x" onclick="del('${r.id}')">지우기</button></div></div><div id="fx_${r.id}"></div>`).join("") : "이 달 기록이 없습니다.";
+      document.querySelectorAll(".th[data-id]").forEach(async (el) => {
+        if (!el.dataset.id || el.textContent.trim()) return;
+        try { const r = await fetch(API + "file/" + el.dataset.id, { headers: { authorization: "Bearer " + S.token } }); const b = await r.blob(); const u = URL.createObjectURL(b); el.style.backgroundImage = `url(${u})`; el.onclick = () => open(u); } catch (e) {}
+      });
+    } catch (e) { $("#lst").textContent = e.message; }
+  };
+  $("#ym").onchange = load; if ($("#all")) $("#all").onchange = load; load();
+}
+function tagOf(r) {
+  if (r.site === "미분류") return '<span class="tag uns">미분류</span>';
+  if (r.how === "auto") return `<span class="tag auto">자동 배정${r.km != null ? " · " + r.km + "km" : ""}</span>`;
+  if (r.how === "sales") return '<span class="tag ceo">영업 표시</span>';
+  if (r.how === "ceo" || r.site === "영업비") return '<span class="tag ceo">영업비</span>';
+  if (r.how === "fix") return '<span class="tag fix">고침</span>';
+  return "";
+}
+function fixSite(id, cur) {
+  const box = $("#fx_" + id); if (!box) return;
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div style="padding:4px 0 12px"><select id="fs_${id}">${siteOptions("— 현장을 고르세요 —")}</select><div class="row" style="margin-top:6px"><button class="btn sm" onclick="saveSite('${id}')">이 현장으로 저장</button><button class="btn sm line" onclick="$('#fx_${id}').innerHTML=''">취소</button></div></div>`;
+  if (cur) $("#fs_" + id).value = cur;
+}
+async function saveSite(id) {
+  const v = $("#fs_" + id).value; if (!v) return toast("현장을 골라 주세요");
+  try { const d = await api("recs/" + id, { method: "PATCH", json: { site: v } }); toast("현장을 바꿨습니다 ✓ " + d.site); pgList(); } catch (e) { toast(e.message); }
+}
+async function del(id) { if (!confirm("이 기록을 지울까요?")) return; try { await api("recs/" + id, { method: "DELETE" }); toast("지웠습니다"); pgList(); } catch (e) { toast(e.message); } }
+
+async function pgRep() {
+  const full = S.me.role === "full";
+  $("#pg").innerHTML = `<div class="card"><h2>월 경비 보고 (직원 · 현장 · 구분)</h2>${ymSel("ym")}<div id="rep" style="margin-top:12px" class="muted">불러오는 중…</div>
+  ${full ? `<div id="cl"></div>` : ""}</div>`;
+  const load = async () => {
+    S.ym = $("#ym").value;
+    try {
+      const d = await api("report?ym=" + S.ym);
+      const by = {}; d.rows.forEach((r) => { const k = r.no + " " + r.name; (by[k] = by[k] || []).push(r); });
+      let all = 0;
+      $("#rep").innerHTML = Object.keys(by).length ? Object.entries(by).map(([k, rs]) => {
+        const sites = {}; rs.forEach((r) => { (sites[r.site] = sites[r.site] || {})[r.cat] = ((sites[r.site] || {})[r.cat] || 0) + r.amt; });
+        const t = rs.reduce((a, r) => a + r.amt, 0); all += t;
+        return `<table style="margin-bottom:14px"><tr><th colspan="2">${esc(k)}</th><th class="n">${won(t)}</th></tr>${Object.entries(sites).map(([s, c]) => Object.entries(c).map(([cat, a], i) => `<tr><td>${i ? "" : esc(s)}</td><td>${esc(cat)}</td><td class="n">${won(a)}</td></tr>`).join("")).join("")}</table>`;
+      }).join("") + `<table><tr class="sum"><td>${S.ym} 합계</td><td class="n">${won(all)}원</td></tr></table>` : "이 달 기록이 없습니다.";
+      if (full) $("#cl").innerHTML = d.closed ? `<p class="muted">마감: ${esc(d.closed.at)} · ${esc(d.closed.by)}</p><button class="btn line" onclick="closeYm(1)">마감 풀기</button>`
+        : `<button class="btn" onclick="closeYm(0)">${S.ym} 월마감 (이후 직원 수정 불가)</button><p class="muted">마감하면 대표님 PC가 직원별·현장별 경비 보고 엑셀을 드롭박스에 만듭니다.</p>`;
+    } catch (e) { $("#rep").textContent = e.message; }
+  };
+  $("#ym").onchange = load; load();
+}
+async function closeYm(open) { if (!confirm(open ? "마감을 풀까요?" : S.ym + " 월마감 할까요?")) return; try { await api("close", { method: "POST", json: { ym: S.ym, open: !!open } }); toast(open ? "마감 풀림" : "마감했습니다"); pgRep(); } catch (e) { toast(e.message); } }
+
+function pinCard() { // Rev04: 비번 없음 → '이 휴대폰에서 나가기'
+  return `<div class="card"><h2>입장 인증</h2><p class="muted" style="margin-top:0">이 휴대폰은 <b>문자인증</b>으로 ${esc(S.me ? S.me.name : "")} 계정에 연결돼 있습니다. 휴대폰을 바꾸거나 다른 사람에게 줄 때는 아래를 누르세요.</p>
+  <button class="btn line" onclick="leavePhone()">이 휴대폰에서 나가기</button><p class="muted">앱 버전 경비 Rev05 · 문자인증 Rev03(로고) · 통합 Rev04 · 2026.12.07 (검수본)</p></div>`;
+}
+function pinCardOld() {
+  return `<div class="card"><h2>내 비번 바꾸기</h2><label>지금 비번</label><input id="p0" type="password" inputmode="numeric"><label>새 비번 (숫자 4~6자리)</label><input id="p1" type="password" inputmode="numeric">
+  <button class="btn" onclick="chPin()">바꾸기</button></div><div class="card"><button class="btn line" onclick="logout()">로그아웃</button><p class="muted">앱 버전 Rev03 · 2026.12.06 (검수본)</p></div>`;
+}
+async function chPin() { try { await api("pin", { method: "POST", json: { old: $("#p0").value, pin: $("#p1").value } }); toast("비번을 바꿨습니다"); $("#p0").value = $("#p1").value = ""; } catch (e) { toast(e.message); } }
+function pgSet() { $("#pg").innerHTML = installCard() + pinCard(); }
+async function pgAdm() {
+  $("#pg").innerHTML = `<div class="card"><h2>직원 관리 (전권)</h2><div id="sl" class="muted">불러오는 중…</div></div>
+  <div class="card"><h2>직원 추가 · 비번 초기화</h2><div class="row"><div><label>직원번호</label><input id="nno" inputmode="numeric" placeholder="예: 1006"></div><div><label>이름</label><input id="nnm"></div></div>
+  <div class="row"><div><label>권한</label><select id="nrl"><option value="staff">일반 직원</option><option value="full">전권</option></select></div><div></div></div>
+  <button class="btn" onclick="addStaff(0)">추가</button>
+  <p class="muted">추가한 직원의 <b>휴대폰 번호는 대표님이</b> www.smct00.co.kr/gate/admin 에서 등록해야 입장할 수 있습니다(비번 없음).</p></div>
+  <div class="card"><h2>분류 규칙</h2><div id="rule"></div></div>
+  <div class="card"><h2>현장 위치 (영수증 주소 → 가장 가까운 현장)</h2><p class="muted" style="margin-top:0">영수증 주소가 읽히면 거리상 <b>가장 가까운 현장</b>으로 자동 배정하고 거리를 남깁니다. 주소를 못 읽으면 <b>미분류</b>로 두고 직원이 고릅니다. 현장에 서서 <b>지금 위치</b>를 누르면 가장 정확합니다.</p><div id="locs" class="muted">불러오는 중…</div></div>
+  <div class="card"><h2>변경 기록 (최근)</h2><div id="lg" class="muted">…</div><p class="muted">매일 대표님 PC가 이 기록을 드롭박스에 저장해 보고합니다.</p></div>` + pinCard();
+  drawLocs().then(drawRule);
+  try {
+    const d = await api("staff");
+    $("#sl").innerHTML = `<table><tr><th>번호</th><th>이름</th><th>권한</th><th></th></tr>${d.list.filter((s) => s.active).map((s) => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td><td><span class="pill ${s.role}">${s.role === "full" ? "전권" : "직원"}</span></td><td class="n">${s.no === S.me.no ? "" : `<button class="x" onclick="rmStaff('${s.no}','${esc(s.name)}')">삭제</button>`}</td></tr>`).join("")}</table>`;
+    const l = await api("logs");
+    $("#lg").innerHTML = l.list.length ? `<table>${l.list.slice(0, 30).map((x) => `<tr><td style="white-space:nowrap">${esc(x.at.slice(5, 16))}</td><td>${esc(x.who)}<br><b>${esc(x.act)}</b> ${esc(x.detail)}</td></tr>`).join("")}</table>` : "기록 없음";
+  } catch (e) { $("#sl").textContent = e.message; }
+}
+async function drawLocs() {
+  try { await loadMe(); } catch (e) {}
+  const act = S.sites.filter((s) => s.status !== "완료" || (S.rule && S.rule.scope === "all"));
+  $("#locs").innerHTML = act.length ? `<table>${act.map((s) => `<tr><td><b>${esc(s.no)}</b> ${esc(s.name)}<br><span style="font-size:12px;color:${typeof s.lat === "number" ? "#2E6B3A" : "var(--red)"}">${typeof s.lat === "number" ? "✓ " + esc(s.addr || s.lat.toFixed(3) + ", " + s.lng.toFixed(3)) + " · " + esc(s.locSrc || "") : "위치 미등록"}</span></td>
+    <td class="n" style="white-space:nowrap"><button class="x" style="color:var(--navy)" onclick="setLoc('${esc(s.no)}',1)">지금 위치</button><br><button class="x" style="color:var(--navy)" onclick="setLoc('${esc(s.no)}',0)">주소로</button></td></tr>`).join("")}</table>` : "진행 현장이 없습니다(대표님 PC 동기화 필요).";
+}
+function drawRule() {
+  const r = S.rule || {}, ceo = S.me && S.me.ceo;
+  const opt = (k, v, t) => `<label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="radio" name="${k}" value="${v}" style="width:auto" ${r[k] === v ? "checked" : ""} ${ceo ? "" : "disabled"}> ${t}</label>`;
+  $("#rule").innerHTML = `<div class="muted" style="margin-bottom:4px"><b>대표님 계정 경비</b></div>${opt("ceoSales", "all", "전부 영업비 (현장을 골라도 영업비)")}${opt("ceoSales", "both", `<span>현장 근처(거리)로 자동 판단<br><span style="font-weight:400;font-size:13px">주소가 현장 <input type="number" id="ceoKm" min="1" max="200" value="${r.ceoKm || 10}" style="width:56px;padding:4px 6px;display:inline-block" ${ceo ? "" : "disabled"}> km 밖이거나 '영업비'로 직접 표시한 경비</span></span>`)}${opt("ceoSales", "pick", "현장 안 고른 것 + '영업비'로 표시한 것만 영업비 · 기본 (Rev04 방식)")}
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="checkbox" id="staffSales" style="width:auto" ${r.staffSales ? "checked" : ""} ${ceo ? "" : "disabled"}> 직원도 '영업비'로 직접 표시할 수 있음 · 기본</label>
+  <div class="muted" style="margin:10px 0 4px"><b>자동 배정에 비교할 현장</b></div>${opt("scope", "active", `진행 현장만 (${S.sites.filter((s) => s.status !== "완료").length}곳)`)}${opt("scope", "all", `${S.sites.length}곳 전체 (완료 현장 포함, 위치 등록된 곳)`)}
+  <div class="muted" style="margin:10px 0 4px"><b>가장 가까운 현장이 멀 때</b></div><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="radio" name="far" value="0" style="width:auto" ${!(r.maxKm > 0) ? "checked" : ""} ${ceo ? "" : "disabled"}> 무조건 가장 가까운 현장 (거리 표시) · 기본</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0"><input type="radio" name="far" value="1" style="width:auto" ${r.maxKm > 0 ? "checked" : ""} ${ceo ? "" : "disabled"}> <input type="number" id="maxKm" min="1" max="1000" value="${r.maxKm > 0 ? r.maxKm : 30}" style="width:70px" ${ceo ? "" : "disabled"}> km 넘으면 미분류 (직원이 고름)</label>
+  ${ceo ? '<button class="btn" onclick="saveRule()">규칙 저장 (대표님)</button>' : '<p class="muted">규칙은 대표님만 바꿀 수 있습니다.</p>'}`;
+}
+async function saveRule() {
+  const g = (k) => (document.querySelector(`input[name=${k}]:checked`) || {}).value;
+  try { const d = await api("rule", { method: "POST", json: { ceoSales: g("ceoSales"), ceoKm: Number($("#ceoKm").value) || 10, staffSales: $("#staffSales").checked, scope: g("scope"), maxKm: g("far") === "1" ? Number($("#maxKm").value) || 30 : 0 } }); S.rule = d.rule; toast("분류 규칙 저장 ✓"); drawRule(); } catch (e) { toast(e.message); }
+}
+async function setLoc(no, here) {
+  let body = { no };
+  if (here) { toast("위치 확인 중…"); const p = await getPos(); if (!p) return toast("위치를 못 받았습니다(위치 권한 허용 필요)"); Object.assign(body, p); }
+  else { const a = prompt("현장 주소 (시·군·구 포함)"); if (!a) return; body.addr = a; }
+  try { await api("siteloc", { method: "POST", json: body }); toast("현장 위치 저장 ✓"); drawLocs(); } catch (e) { toast(e.message); }
+}
+// Rev04: 비번은 쓰지 않으므로 서버 형식용 임의 숫자만 넣는다(입장은 휴대폰 문자인증)
+async function addStaff(reset) { const rp = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); try { await api("staff", { method: "POST", json: { no: $("#nno").value.trim(), name: $("#nnm").value.trim(), pin: rp, role: $("#nrl").value, reset: !!reset } }); toast("직원 추가 완료 — 휴대폰 번호 등록은 대표님 관리 화면에서"); pgAdm(); } catch (e) { toast(e.message); } }
+async function rmStaff(no, nm) { if (!confirm(nm + " 직원을 삭제할까요? (올린 기록은 남습니다)")) return; try { await api("staff/" + no, { method: "DELETE" }); toast("삭제했습니다"); pgAdm(); } catch (e) { toast(e.message); } }
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/jeongsan/sw.js", { scope: "/jeongsan/" }).catch(() => {});
+// 저장된 로그인으로 화면부터 바로 그리고(현장 약한 신호 대비), 서버 자료가 오면 다시 그림
+const SC = JSON.parse(localStorage.getItem("js_cache") || "null"); if (SC) { S.sites = SC.sites || []; S.cats = SC.cats || []; }
+render();
+if (S.token) loadMe().then(() => { localStorage.setItem("js_cache", JSON.stringify({ sites: S.sites, cats: S.cats })); if (S.tab === "up" && !S.photo) render(); }).catch(() => {});
+</script>
+</body>
+</html>
