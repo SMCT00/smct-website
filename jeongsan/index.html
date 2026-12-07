@@ -18,8 +18,11 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px}
 header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;border-bottom:2px solid var(--gold)}
 header .logo{width:34px;height:37px;object-fit:contain;flex:none}
-header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.3px}
+header h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.3px;white-space:nowrap}
 header .who{margin-left:auto;font-size:13px;color:var(--gold2);text-align:right}
+header .go{display:flex;gap:6px;margin-left:6px}header .go a{color:var(--gold2);border:1px solid rgba(230,205,138,.55);border-radius:14px;padding:3px 9px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:380px){header{padding-left:12px;padding-right:12px;gap:6px}header .go{margin-left:0;gap:4px}header .go a{padding:2px 6px;font-size:11px}header h1{font-size:15px}}
+.ed input,.ed select{padding:6px;font-size:14px;margin:2px 0}
 main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(14,27,51,.08);border:1px solid #E6E9F0}
 .card h2{font-size:16px;margin:0 0 12px;color:var(--navy);font-weight:800}
@@ -136,7 +139,7 @@ function render() {
     return;
   }
   const full = S.me && S.me.role === "full";
-  root.innerHTML = `<header><img class="logo" src="/gate/smct-logo.png" alt="SMCT"><h1>현장경비</h1><div class="who">${esc(S.me.name)}<br><span style="font-size:11px;color:#AEB8CC">${esc(S.me.no)} · ${full ? "전권" : "직원"}</span></div></header>
+  root.innerHTML = `<header><img class="logo" src="/gate/smct-logo.png" alt="SMCT"><h1>현장경비</h1><nav class="go"><a href="/">홈페이지</a>${S.me.ceo ? '<a href="/ceo/">수퍼앱</a>' : ""}</nav><div class="who">${esc(S.me.name)}<br><span style="font-size:11px;color:#AEB8CC">${esc(S.me.no)} · ${full ? "전권" : "직원"}</span></div></header>
   <main id="pg"></main>
   <nav class="tabs">${[["home","⌂","홈"],["up","＋","올리기"],["list","☰","내역"],["rep","▤","월보고"]].concat(full ? [["adm","⚙","관리"]] : [["set","⚙","설정"]])
     .map(([k, i, t]) => `<button class="${S.tab === k ? "on" : ""}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join("")}</nav>`;
@@ -358,16 +361,17 @@ function pgSet() { $("#pg").innerHTML = installCard() + pinCard(); }
 async function pgAdm() {
   $("#pg").innerHTML = `<div class="card"><h2>직원 관리 (전권)</h2><div id="sl" class="muted">불러오는 중…</div></div>
   <div class="card"><h2>직원 추가 · 비번 초기화</h2><div class="row"><div><label>직원번호</label><input id="nno" inputmode="numeric" placeholder="예: 1006"></div><div><label>이름</label><input id="nnm"></div></div>
+  <div class="row"><div><label>직함</label><input id="ntt" maxlength="20" placeholder="예: 과장, 현장소장"></div><div></div></div>
   <div class="row"><div><label>휴대폰 번호</label><input id="nph" inputmode="tel" placeholder="010-1234-5678"></div><div><label>권한</label><select id="nrl"><option value="staff">일반 직원</option><option value="full">전권</option></select></div></div>
   <button class="btn" onclick="addStaff(0)">추가</button>
-  <p class="muted">등록한 <b>휴대폰 번호로 문자 인증</b>하면 그 직원 계정으로 바로 들어옵니다(비번 없음). 번호는 위 명단의 <b>번호</b> 버튼으로 바꿀 수 있습니다.</p></div>
+  <p class="muted">등록한 <b>휴대폰 번호로 문자 인증</b>하면 그 직원 계정으로 바로 들어옵니다(비번 없음). 직함·휴대폰·권한은 위 명단의 <b>수정</b> 버튼으로 바꿉니다.</p></div>
   <div class="card"><h2>분류 규칙</h2><div id="rule"></div></div>
   <div class="card"><h2>현장 위치 (영수증 주소 → 가장 가까운 현장)</h2><p class="muted" style="margin-top:0">영수증 주소가 읽히면 거리상 <b>가장 가까운 현장</b>으로 자동 배정하고 거리를 남깁니다. 주소를 못 읽으면 <b>미분류</b>로 두고 직원이 고릅니다. 현장에 서서 <b>지금 위치</b>를 누르면 가장 정확합니다.</p><div id="locs" class="muted">불러오는 중…</div></div>
   <div class="card"><h2>변경 기록 (최근)</h2><div id="lg" class="muted">…</div><p class="muted">매일 대표님 PC가 이 기록을 드롭박스에 저장해 보고합니다.</p></div>` + pinCard();
   drawLocs().then(drawRule);
   try {
     const d = await api("staff");
-    $("#sl").innerHTML = `<table><tr><th>번호</th><th>이름</th><th>휴대폰</th><th>권한</th><th></th></tr>${d.list.filter((s) => s.active).map((s) => `<tr><td>${esc(s.no)}</td><td>${esc(s.name)}</td><td style="white-space:nowrap">${s.phone ? esc(s.phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")) : '<span style="color:#c0392b">미등록</span>'} <button class="x" data-no="${esc(s.no)}" data-nm="${esc(s.name)}" data-ph="${esc(s.phone || "")}" onclick="setPhone(this.dataset.no,this.dataset.nm,this.dataset.ph)">번호</button></td><td><span class="pill ${s.role}">${s.role === "full" ? "전권" : "직원"}</span></td><td class="n">${s.no === S.me.no ? "" : `<button class="x" data-no="${esc(s.no)}" data-nm="${esc(s.name)}" onclick="rmStaff(this.dataset.no,this.dataset.nm)">삭제</button>`}</td></tr>`).join("")}</table>`;
+    S.staff = d.list.filter((s) => s.active); drawStaff();
     const l = await api("logs");
     $("#lg").innerHTML = l.list.length ? `<table>${l.list.slice(0, 30).map((x) => `<tr><td style="white-space:nowrap">${esc(x.at.slice(5, 16))}</td><td>${esc(x.who)}<br><b>${esc(x.act)}</b> ${esc(x.detail)}</td></tr>`).join("")}</table>` : "기록 없음";
   } catch (e) { $("#sl").textContent = e.message; }
@@ -398,8 +402,23 @@ async function setLoc(no, here) {
   try { await api("siteloc", { method: "POST", json: body }); toast("현장 위치 저장 ✓"); drawLocs(); } catch (e) { toast(e.message); }
 }
 // Rev04: 비번은 쓰지 않으므로 서버 형식용 임의 숫자만 넣는다(입장은 휴대폰 문자인증)
-async function addStaff(reset) { const rp = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); try { await api("staff", { method: "POST", json: { no: $("#nno").value.trim(), name: $("#nnm").value.trim(), phone: $("#nph").value.trim(), pin: rp, role: $("#nrl").value, reset: !!reset } }); toast("직원 추가 완료"); pgAdm(); } catch (e) { toast(e.message); } }
-async function setPhone(no, nm, cur) { const v = prompt(nm + " 휴대폰 번호 (지우려면 빈칸)", cur || ""); if (v === null) return; try { await api("staff/" + no, { method: "PATCH", json: { phone: v.trim() } }); toast("휴대폰 번호를 저장했습니다"); pgAdm(); } catch (e) { toast(e.message); } }
+async function addStaff(reset) { const rp = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); try { await api("staff", { method: "POST", json: { no: $("#nno").value.trim(), name: $("#nnm").value.trim(), phone: $("#nph").value.trim(), title: $("#ntt").value.trim(), pin: rp, role: $("#nrl").value, reset: !!reset } }); toast("직원 추가 완료"); pgAdm(); } catch (e) { toast(e.message); } }
+const fmtPh = (p) => String(p || "").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+function drawStaff(edit) {
+  const rows = (S.staff || []).map((s) => {
+    const self = s.no === S.me.no;
+    if (s.no === edit) return `<tr class="ed"><td>${esc(s.no)}</td><td><b>${esc(s.name)}</b><br><input id="et" maxlength="20" placeholder="직함" value="${esc(s.title || "")}"></td><td><input id="ep" inputmode="tel" placeholder="010-1234-5678" value="${esc(fmtPh(s.phone))}"></td><td><select id="er" ${self || s.ceo ? "disabled" : ""}><option value="staff" ${s.role !== "full" ? "selected" : ""}>일반</option><option value="full" ${s.role === "full" ? "selected" : ""}>전권</option></select></td><td class="n" style="white-space:nowrap"><button class="x" style="color:var(--navy)" data-no="${esc(s.no)}" onclick="saveStaff(this.dataset.no)">저장</button><br><button class="x" style="color:#778" onclick="drawStaff()">취소</button></td></tr>`;
+    return `<tr><td>${esc(s.no)}</td><td><b>${esc(s.name)}</b>${s.title ? `<br><span style="font-size:12px;color:#667">${esc(s.title)}</span>` : ""}</td><td style="white-space:nowrap">${s.phone ? esc(fmtPh(s.phone)) : '<span style="color:#c0392b">미등록</span>'}</td><td><span class="pill ${s.role === "full" ? "full" : ""}">${s.role === "full" ? "전권" : "직원"}</span></td><td class="n" style="white-space:nowrap"><button class="x" style="color:var(--navy)" data-no="${esc(s.no)}" onclick="drawStaff(this.dataset.no)">수정</button>${self || s.ceo ? "" : `<br><button class="x" data-no="${esc(s.no)}" data-nm="${esc(s.name)}" onclick="rmStaff(this.dataset.no,this.dataset.nm)">삭제</button>`}</td></tr>`;
+  }).join("");
+  $("#sl").innerHTML = `<table><tr><th>번호</th><th>이름·직함</th><th>휴대폰</th><th>권한</th><th></th></tr>${rows}</table><p class="muted" style="margin:6px 0 0">본인·대표님 계정 권한은 바꿀 수 없습니다.</p>`;
+}
+async function saveStaff(no) {
+  const s = (S.staff || []).find((x) => x.no === no); if (!s) return;
+  const j = { title: $("#et").value.trim(), phone: $("#ep").value.trim() };
+  if (!$("#er").disabled) j.role = $("#er").value;
+  if (j.role && j.role !== s.role && !confirm(`${s.name} 권한을 '${j.role === "full" ? "전권" : "일반 직원"}'(으)로 바꿀까요?`)) return;
+  try { const r = await api("staff/" + no, { method: "PATCH", json: j }); toast(r.same ? "바뀐 내용이 없습니다" : "저장했습니다"); pgAdm(); } catch (e) { toast(e.message); }
+}
 async function rmStaff(no, nm) { if (!confirm(nm + " 직원을 삭제할까요? (올린 기록은 남습니다)")) return; try { await api("staff/" + no, { method: "DELETE" }); toast("삭제했습니다"); pgAdm(); } catch (e) { toast(e.message); } }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/jeongsan/sw.js", { scope: "/jeongsan/" }).catch(() => {});

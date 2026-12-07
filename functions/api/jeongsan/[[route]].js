@@ -32,6 +32,7 @@ async function init(db) {
   if (ready) return;
   for (const s of SCHEMA) await db.prepare(s).run();
   for (const c of ADD_COLS) { try { await db.prepare(`ALTER TABLE recs ADD COLUMN ${c}`).run(); } catch (e) { /* 이미 있음 */ } }
+  for (const c of ["phone TEXT", "title TEXT"]) { try { await db.prepare(`ALTER TABLE staff ADD COLUMN ${c}`).run(); } catch (e) { /* 이미 있음 */ } } // Rev05: 직함
   ready = true;
 }
 
@@ -169,7 +170,8 @@ async function meta(db, k, v) {
   if (v === undefined) { const r = await db.prepare("SELECT v FROM meta WHERE k=?").bind(k).first(); return r ? JSON.parse(r.v) : null; }
   await db.prepare("INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(k, JSON.stringify(v)).run();
 }
-const pubStaff = (s) => ({ no: s.no, name: s.name, role: s.role, active: !!s.active, phone: s.phone || "" });
+const pubStaff = (s) => ({ no: s.no, name: s.name, role: s.role, active: !!s.active, phone: s.phone || "", title: s.title || "", ceo: isCeo(s) });
+const normTitle = (t) => String(t || "").replace(/[<>"]/g, "").trim().slice(0, 20);
 // 2026-12-07: 직원 휴대폰(입장 문자인증용) — 직원 추가 화면에서 바로 등록
 const normPh = (p) => String(p || "").replace(/[^0-9]/g, "");
 const okPh = (p) => /^01[016789][0-9]{7,8}$/.test(p);
@@ -436,6 +438,8 @@ export async function onRequest(ctx) {
       if (!/^\d{4,6}$/.test(String(b.pin || ""))) return ERR("비번은 숫자 4~6자리");
       const old = await db.prepare("SELECT * FROM staff WHERE no=?").bind(no).first();
       if (old && old.active && !b.reset) return ERR("이미 쓰는 번호입니다");
+      if (old && isCeo(old) && !isCeo(me)) return ERR("대표님 계정은 여기서 바꿀 수 없습니다");
+      if (/대표/.test(name) && !isCeo(me) && !(old && isCeo(old))) return ERR("이름에 '대표'는 대표님 계정만 쓸 수 있습니다");
       const ph = normPh(b.phone);
       if (ph && !okPh(ph)) return ERR("휴대폰 번호 형식이 맞지 않습니다 (예: 010-1234-5678)");
       if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, no).first(); if (dup) return ERR(`이미 ${dup.no} ${dup.name}에게 등록된 휴대폰입니다`); }
@@ -443,23 +447,44 @@ export async function onRequest(ctx) {
       await db.prepare("INSERT INTO staff(no,name,role,pin_salt,pin_hash,active,created) VALUES(?,?,?,?,?,1,?) ON CONFLICT(no) DO UPDATE SET name=excluded.name, role=excluded.role, pin_salt=excluded.pin_salt, pin_hash=excluded.pin_hash, active=1, fails=0, lock_until=NULL")
         .bind(no, name, role, h.salt, h.hash, nowStr()).run();
       if (ph) await db.prepare("UPDATE staff SET phone=? WHERE no=?").bind(ph, no).run();
+      if (normTitle(b.title)) await db.prepare("UPDATE staff SET title=? WHERE no=?").bind(normTitle(b.title), no).run();
       await log(db, who, old ? (b.reset ? "비번초기화" : "직원재등록") : "직원추가", `${no} ${name} (${role === "full" ? "전권" : "일반"})${ph ? " 휴대폰 등록" : ""}`);
       return J({ ok: true });
     }
-    if (r0 === "staff" && m === "PATCH" && path[1]) { // 휴대폰 번호 등록·변경·지우기(빈칸)
+    if (r0 === "staff" && m === "PATCH" && path[1]) { // 직함·휴대폰·권한 바꾸기 (보낸 칸만 바꿈, 휴대폰 빈칸=지움)
       const s = await db.prepare("SELECT * FROM staff WHERE no=? AND active=1").bind(path[1]).first();
       if (!s) return ERR("없는 직원", 404);
-      const b = await req.json(); const ph = normPh(b.phone);
-      if (ph && !okPh(ph)) return ERR("휴대폰 번호 형식이 맞지 않습니다 (예: 010-1234-5678)");
-      if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, s.no).first(); if (dup) return ERR(`이미 ${dup.no} ${dup.name}에게 등록된 휴대폰입니다`); }
-      await db.prepare("UPDATE staff SET phone=? WHERE no=?").bind(ph || null, s.no).run();
-      await log(db, who, "휴대폰등록", `${s.no} ${s.name} ${ph ? ph.slice(0, 3) + "-****-" + ph.slice(-4) : "(지움)"}`);
+      const b = await req.json(); const sets = [], vals = [], notes = [];
+      if (b.phone != null) {
+        const ph = normPh(b.phone);
+        if (ph && !okPh(ph)) return ERR("휴대폰 번호 형식이 맞지 않습니다 (예: 010-1234-5678)");
+        if (ph) { const dup = await db.prepare("SELECT no,name FROM staff WHERE phone=? AND no<>? AND active=1").bind(ph, s.no).first(); if (dup) return ERR(`이미 ${dup.no} ${dup.name}에게 등록된 휴대폰입니다`); }
+        if (ph !== (s.phone || "")) { sets.push("phone=?"); vals.push(ph || null); notes.push("휴대폰 " + (ph ? ph.slice(0, 3) + "-****-" + ph.slice(-4) : "(지움)")); }
+      }
+      if (b.title != null) {
+        const t = normTitle(b.title);
+        if (t !== (s.title || "")) { sets.push("title=?"); vals.push(t || null); notes.push("직함 " + (t || "(지움)")); }
+      }
+      if (b.role != null) {
+        if (!["full", "staff"].includes(b.role)) return ERR("권한 값이 잘못됐습니다");
+        const role = b.role;
+        if (role !== s.role) {
+          if (s.no === me.no) return ERR("본인 권한은 바꿀 수 없습니다");
+          if (isCeo(s)) return ERR("대표님 계정 권한은 바꿀 수 없습니다");
+          if (role === "staff") { const c = await db.prepare("SELECT COUNT(*) n FROM staff WHERE role='full' AND active=1 AND no<>?").bind(s.no).first(); if (!c || !c.n) return ERR("전권 직원이 한 명은 남아야 합니다"); }
+          sets.push("role=?"); vals.push(role); notes.push("권한 " + (role === "full" ? "전권" : "일반"));
+        }
+      }
+      if (!sets.length) return J({ ok: true, same: true });
+      await db.prepare(`UPDATE staff SET ${sets.join(",")} WHERE no=?`).bind(...vals, s.no).run();
+      await log(db, who, "직원수정", `${s.no} ${s.name} · ${notes.join(" · ")}`);
       return J({ ok: true });
     }
     if (r0 === "staff" && m === "DELETE" && path[1]) {
       if (path[1] === me.no) return ERR("본인은 지울 수 없습니다");
       const s = await db.prepare("SELECT * FROM staff WHERE no=?").bind(path[1]).first();
       if (!s) return ERR("없는 직원", 404);
+      if (isCeo(s)) return ERR("대표님 계정은 지울 수 없습니다");
       await db.prepare("UPDATE staff SET active=0 WHERE no=?").bind(s.no).run(); // 기록 보존 위해 비활성만
       await log(db, who, "직원삭제", `${s.no} ${s.name}`);
       return J({ ok: true });
