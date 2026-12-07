@@ -53,6 +53,9 @@ async function init(db) {
     `CREATE INDEX IF NOT EXISTS gate_codes_p ON gate_codes(phone, app, created)`,
     `CREATE TABLE IF NOT EXISTS gate_devices(id TEXT PRIMARY KEY, phone TEXT NOT NULL, name TEXT, app TEXT NOT NULL, created TEXT, last_seen TEXT, revoked INTEGER NOT NULL DEFAULT 0, ua TEXT)`,
     `CREATE TABLE IF NOT EXISTS gate_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, to_phone TEXT, text TEXT, via TEXT, ok INTEGER)`,
+    // Rev04: 대표님 PC 문자중계 대기열(솔라피 문자 키는 고정 IP에서만 쓸 수 있어 Cloudflare가 직접 못 보냄)
+    `CREATE TABLE IF NOT EXISTS gate_relay(id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL, to_phone TEXT, text TEXT, status TEXT NOT NULL DEFAULT 'wait', tries INTEGER NOT NULL DEFAULT 0, done_at TEXT, err TEXT)`,
+    `CREATE TABLE IF NOT EXISTS gate_meta(k TEXT PRIMARY KEY, v TEXT)`,
     // 경비앱과 같은 직원표(없을 때만 만듦 — 경비앱 서버와 같은 정의)
     `CREATE TABLE IF NOT EXISTS staff(no TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'staff', pin_salt TEXT, pin_hash TEXT, active INTEGER NOT NULL DEFAULT 1, created TEXT, fails INTEGER NOT NULL DEFAULT 0, lock_until TEXT)`,
   ]) await db.prepare(q).run();
@@ -65,12 +68,24 @@ async function logChange(db, who, act, detail) { // 현장경비 앱의 변경�
 }
 
 // ───── 문자 보내기(솔라피). 실패해도 코드는 저장되지 않게 호출한 쪽에서 처리
-export const smsLive = (env) => String(env.GATE_SMS_LIVE || "") === "1";
+export const smsRelay = (env) => String(env.GATE_SMS_RELAY || "") === "1"; // Rev04: 대표님 PC가 솔라피로 대신 보냄
+export const smsLive = (env) => String(env.GATE_SMS_LIVE || "") === "1" || smsRelay(env);
+const RELAY_DEAD_SEC = 120; // PC가 2분 넘게 안 오면 꺼진 것으로 본다
 async function sendSMS(env, db, text) {
   const to = normPhone(env.CEO_PHONE);
   if (!smsLive(env)) { // 시험 모드(기본) — 실제 문자는 안 보낸다
     await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,1)").bind(kstStr(), to, text.replace(/\d{6}/, "******"), "시험(발송 안 함)").run();
     return { ok: true, test: true };
+  }
+  if (smsRelay(env)) { // Rev04: 대기열에 넣으면 대표님 PC(문자중계)가 몇 초 안에 가져가 보낸다
+    const last = await db.prepare("SELECT v FROM gate_meta WHERE k='relay_seen'").first();
+    if (!last || Date.now() - Number(last.v) > RELAY_DEAD_SEC * 1000) {
+      await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,0)").bind(kstStr(), to, text.replace(/d{6}/, "******"), "PC중계 꺼짐").run();
+      return { ok: false, err: "문자중계 PC가 꺼져 있습니다" };
+    }
+    await db.prepare("INSERT INTO gate_relay(created,to_phone,text) VALUES(?,?,?)").bind(Date.now(), to, text).run();
+    await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,1)").bind(kstStr(), to, text.replace(/d{6}/, "******"), "PC중계(대기열)").run();
+    return { ok: true };
   }
   if (!env.SOLAPI_KEY || !env.SOLAPI_SECRET || !env.SMS_FROM) return { ok: false, err: "문자 발송 설정(SOLAPI_KEY·SOLAPI_SECRET·SMS_FROM)이 없습니다" };
   const date = new Date().toISOString();
@@ -180,6 +195,25 @@ export async function onRequest(ctx) {
   const A = APPS[app];
   const ceoPhone = normPhone(env.CEO_PHONE);
   const ip = req.headers.get("cf-connecting-ip") || "";
+
+  // Rev04: 대표님 PC 문자중계 — x-sync-key(JS_SYNC_KEY)로만. GET=보낼 것 가져가기, POST=결과 알리기
+  if (r0 === "relay") {
+    if (!env.JS_SYNC_KEY || !sameStr(req.headers.get("x-sync-key") || "", env.JS_SYNC_KEY)) return J({ ok: false, err: "동기화 키가 맞지 않습니다" }, 403);
+    await db.prepare("INSERT INTO gate_meta(k,v) VALUES('relay_seen',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(Date.now())).run();
+    if (m === "GET") {
+      await db.prepare("UPDATE gate_relay SET status='expired', text=NULL WHERE status='wait' AND created<?").bind(Date.now() - CODE_MIN * 60e3).run();
+      const rs = await db.prepare("SELECT id,to_phone,text FROM gate_relay WHERE status='wait' AND tries<3 ORDER BY id LIMIT 10").all();
+      return J({ ok: true, list: rs.results });
+    }
+    if (m === "POST") {
+      const id = Number(b.id) || 0;
+      if (b.ok) await db.prepare("UPDATE gate_relay SET status='sent', text=NULL, done_at=? WHERE id=?").bind(kstStr(), id).run();
+      else await db.prepare("UPDATE gate_relay SET tries=tries+1, err=?, status=CASE WHEN tries+1>=3 THEN 'fail' ELSE status END WHERE id=?").bind(String(b.err || "").slice(0, 200), id).run();
+      if (!b.ok) await logChange(db, "문자중계PC", "문자실패", String(b.err || "").slice(0, 120));
+      return J({ ok: true });
+    }
+    return J({ ok: false, err: "없는 주소" }, 404);
+  }
 
   // 이미 입장된 휴대폰인지
   if (r0 === "status" && m === "GET") {
