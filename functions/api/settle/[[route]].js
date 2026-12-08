@@ -5,6 +5,7 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 function same(a, b) { a = String(a || ""); b = String(b || ""); if (!a || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 export async function onRequest({ request: req, env, params }) {
   const path = [].concat(params.route || []);
+  if (path.length !== 1) return J({ ok: false, err: "없는 주소" }, 404);   // 박상무 검토: 뒤에 붙은 경로 허용 안 함
   if (!env.JSR2 || !env.JS_SYNC_KEY) return J({ ok: false, err: "서버 설정 없음" }, 503);
   if (!same(req.headers.get("x-sync-key"), env.JS_SYNC_KEY)) return J({ ok: false, err: "키가 맞지 않습니다" }, 403);
   // 2026-12-08: 휴대폰에서 누른 고치기·확인·결재 우체통(/ceo/settle-req) — PC가 가져가고(queue) 결과를 돌려준다(done)
