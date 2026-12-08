@@ -4,7 +4,7 @@
 // GET ?id=<id>       → 처리 결과 {done, code, res}
 // GET ?ver=1         → 지금 올라와 있는 화면의 올린 시각(새 화면이 왔는지 확인용)
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-const PATHS = new Set(["/api/fix", "/api/fix/undo", "/api/fix/repin", "/api/works/ack", "/api/works/alert", "/api/approve", "/api/refresh", "/api/vendor/meta"]);
+const PATHS = new Set(["/api/fix", "/api/fix/undo", "/api/fix/repin", "/api/works/ack", "/api/works/alert", "/api/approve", "/api/refresh", "/api/vendor/meta", "/api/upload", "/api/card/site"]);
 const ID = /^[0-9a-z]{8,40}$/;
 
 export async function onRequestGet({ request: req, env }) {
@@ -27,8 +27,9 @@ export async function onRequestPost({ request: req, env }) {
   if (org && org !== new URL(req.url).origin) return J({ ok: false, err: "이 화면에서만" }, 403);
   if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return J({ ok: false, err: "JSON 요청만" }, 415);
   const t = await req.text();
-  if (t.length > 200000) return J({ ok: false, err: "요청이 너무 큽니다" }, 413);
+  if (t.length > 14e6) return J({ ok: false, err: "파일이 너무 큽니다(10MB까지)" }, 413);
   let d; try { d = JSON.parse(t); } catch { return J({ ok: false, err: "형식 오류" }, 400); }
+  if (t.length > 200000 && d && d.path !== "/api/upload") return J({ ok: false, err: "요청이 너무 큽니다" }, 413);
   if (!d || !PATHS.has(d.path) || typeof d.body !== "object" || !d.body) return J({ ok: false, err: "휴대폰에서 할 수 없는 기능입니다" }, 400);
   const id = Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(2)).reduce((a, x) => a + x.toString(36), "");
   await env.JSR2.put(`settle/req/${id}.json`, JSON.stringify({ id, path: d.path, body: d.body, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });

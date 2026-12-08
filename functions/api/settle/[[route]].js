@@ -12,7 +12,8 @@ export async function onRequest({ request: req, env, params }) {
   if (path[0] === "queue" && req.method === "GET") {
     const l = await env.JSR2.list({ prefix: "settle/req/", limit: 20 });
     const out = [];
-    for (const o of l.objects) { const b = await env.JSR2.get(o.key); if (b) out.push(await b.json()); }
+    let size = 0;   // 올린 파일이 큰 요청은 한 번에 조금씩(작업 메모리 한도)
+    for (const o of l.objects) { if (out.length && size + o.size > 15e6) break; const b = await env.JSR2.get(o.key); if (b) { out.push(await b.json()); size += o.size; } }
     return J({ ok: true, list: out });
   }
   if (path[0] === "done" && req.method === "POST") {
