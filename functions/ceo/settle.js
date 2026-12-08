@@ -5,10 +5,10 @@ export async function onRequestGet({ env }) {
   let html = await o.text();
   const at = (o.customMetadata || {}).builtAt || "";
   // 휴대폰 보기는 읽기 전용: PC 서버 기능(새로고침·지품 올리기·적용 버튼)을 끈다
-  html = html.replace("const SRV=location.protocol.startsWith('http');", "const SRV=false;")
+  html = html.replace("const SRV=location.protocol.startsWith('http');", "const SRV=false;window.__REMOTE=1;")
     .replace("if(!SRV){SE.err=", "if(!SRV&&window.__SE){SE.d=window.__SE;SE.err='';return}if(!SRV){SE.err=")
     .replace("if(!SRV){VN.err=", "if(!SRV&&window.__VN){VN.d=window.__VN;VN.err='';return}if(!SRV){VN.err=");
-  const bar = `<div style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기(읽기 전용) · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기는 사무실 PC에서 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
+  const bar = `<div style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
   html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
 }

@@ -5,9 +5,23 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 function same(a, b) { a = String(a || ""); b = String(b || ""); if (!a || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 export async function onRequest({ request: req, env, params }) {
   const path = [].concat(params.route || []);
-  if (path[0] !== "upload" || req.method !== "POST") return J({ ok: false, err: "없는 주소" }, 404);
   if (!env.JSR2 || !env.JS_SYNC_KEY) return J({ ok: false, err: "서버 설정 없음" }, 503);
   if (!same(req.headers.get("x-sync-key"), env.JS_SYNC_KEY)) return J({ ok: false, err: "키가 맞지 않습니다" }, 403);
+  // 2026-12-08: 휴대폰에서 누른 고치기·확인·결재 우체통(/ceo/settle-req) — PC가 가져가고(queue) 결과를 돌려준다(done)
+  if (path[0] === "queue" && req.method === "GET") {
+    const l = await env.JSR2.list({ prefix: "settle/req/", limit: 20 });
+    const out = [];
+    for (const o of l.objects) { const b = await env.JSR2.get(o.key); if (b) out.push(await b.json()); }
+    return J({ ok: true, list: out });
+  }
+  if (path[0] === "done" && req.method === "POST") {
+    const d = await req.json().catch(() => ({}));
+    if (!/^[0-9a-z]{8,40}$/.test(d.id || "")) return J({ ok: false, err: "번호 오류" }, 400);
+    await env.JSR2.put(`settle/res/${d.id}.json`, JSON.stringify({ code: d.code | 0, res: d.res || {}, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
+    await env.JSR2.delete(`settle/req/${d.id}.json`);
+    return J({ ok: true });
+  }
+  if (path[0] !== "upload" || req.method !== "POST") return J({ ok: false, err: "없는 주소" }, 404);
   const html = await req.text();
   if (html.length < 1000 || html.length > 20e6 || !/2_정산서앱/.test(html)) return J({ ok: false, err: "정산서앱 화면이 아닙니다" }, 400);
   const at = req.headers.get("x-built-at") || "";
