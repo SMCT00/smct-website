@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>SMCT 입장 승인 휴대폰 관리 (Rev03)</title>
+<title>SMCT 입장 승인 휴대폰 관리 (Rev05)</title>
 <link rel="icon" href="/gate/smct-logo.png">
 <style>
   body{margin:0;font-family:"Pretendard","Malgun Gothic",sans-serif;background:#f3f4f8;color:#1c2333}
@@ -27,11 +27,14 @@
   .st select{font-size:15px;padding:6px;border:1.5px solid #cfd5e2;border-radius:8px}.add{background:#fff;border-radius:12px;padding:12px;margin:10px 0 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.add input,.add select{font-size:15px;padding:8px;border:1.5px solid #cfd5e2;border-radius:8px;width:130px}.add button{font-size:15px;padding:8px 16px}
   .st input{width:140px;font-size:15px;padding:6px 8px;border:1.5px solid #cfd5e2;border-radius:8px}
   .full{color:#8a6d2f;font-weight:800}
+  .pend{border-left:5px solid #c9a961}
+  .pend button{background:#c9a961;color:#0d1b3d}
+  .none{font-size:14px;color:#4a5368;background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px}
   .s{font-size:13px;color:#4a5368;background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header><img src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><div>입장 승인 휴대폰 관리 · Rev03<small>대표님 휴대폰에서만 열립니다 · 현장경비앱은 아래 명단에 번호가 있는 직원만 문자코드를 받을 수 있습니다</small></div></header>
+<header><img src="/gate/smct-logo.png" alt="에스엠씨티건설 로고"><div>입장 승인 휴대폰 관리 · Rev05<small>대표님 휴대폰에서만 열립니다 · 현장경비앱은 아래 명단에 번호가 있는 직원만 문자코드를 받을 수 있습니다</small></div></header>
 <main id="m">불러오는 중…</main>
 <script>
 const m = document.getElementById("m");
@@ -40,10 +43,13 @@ async function load() {
   const r = await fetch("/api/gate/admin/list", { credentials: "same-origin" }); const d = await r.json();
   if (!d.ok) { m.innerHTML = `<div class="err">${esc(d.err)}<br><a href="/gate/?app=ceo&next=/ceo/">대표님 휴대폰 인증하기</a></div>`; return; }
   const st = await (await fetch("/api/gate/admin/staff", { credentials: "same-origin" })).json();
+  const pd = await (await fetch("/api/gate/admin/pending", { credentials: "same-origin" })).json(); // Rev05: 손님 입장 요청
+  const pendHtml = `<h3>손님 입장 요청 (AI 인테리어·외벽 색상·자재마당) ${pd.ok ? pd.list.length : 0}건</h3>`
+    + (pd.ok && pd.list.length ? pd.list.map((x) => `<div class="row pend"><div class="info"><b>${esc(x.name || "-")}</b> ${esc(x.phone)}<span class="tag">${esc(x.appName)}</span><br><small>요청 ${esc(x.at)} · 남은 시간 ${esc(x.left)}분 · 대표님 휴대폰으로 온 코드를 직접 보내셔도 됩니다</small></div><button data-send="${esc(x.id)}" data-who="${esc((x.name || "") + " " + x.phone)}">코드 문자<br>보내기</button></div>`).join("") : `<div class="none">지금 기다리는 손님 요청이 없습니다.</div>`);
   const role = (s) => (s.no === st.ceoNo || /대표/.test(s.name || "")) ? `<b class="full">대표 · 전권</b>` : `<select data-rl="${esc(s.no)}" data-cur="${esc(s.role)}"><option value="staff" ${s.role !== "full" ? "selected" : ""}>일반</option><option value="full" ${s.role === "full" ? "selected" : ""}>전권</option></select>`;
   const staffHtml = st.ok ? `<h3>3_현장경비앱 직원명단 (입장 허용 번호)</h3><table class="st"><tr><th>번호</th><th>이름</th><th>직함</th><th>휴대폰</th><th>권한</th><th></th></tr>` + st.list.map((s) => `<tr><td>${esc(s.no)}</td><td class="${s.role === "full" ? "full" : ""}">${esc(s.name)}${s.no === st.ceoNo ? "<br><small>대표 번호는 비워도 자동</small>" : ""}</td><td><input data-tt="${esc(s.no)}" value="${esc(s.title || "")}" placeholder="예: 과장" maxlength="20" style="width:100px"></td><td><input data-no="${esc(s.no)}" value="${esc(s.phone)}" placeholder="010-0000-0000" inputmode="numeric"></td><td>${role(s)}</td><td><button data-save="${esc(s.no)}">저장</button></td></tr>`).join("") + "</table>"
     + `<h3>직원 추가</h3><div class="add"><input id="ano" placeholder="직원번호 예:1005" inputmode="numeric"><input id="anm" placeholder="이름"><input id="att" placeholder="직함 예:과장" maxlength="20"><input id="aph" placeholder="휴대폰" inputmode="numeric"><select id="arl"><option value="staff">일반</option><option value="full">전권</option></select><button id="addBtn">추가</button></div>` : "";
-  m.innerHTML = staffHtml + `<h3>승인된 휴대폰 ${d.list.filter((x) => !x.revoked).length}대</h3>` + d.list.map((x) => `
+  m.innerHTML = pendHtml + staffHtml + `<h3>승인된 휴대폰 ${d.list.filter((x) => !x.revoked).length}대</h3>` + d.list.map((x) => `
     <div class="row ${x.revoked ? "off" : ""}"><div class="info"><b>${esc(x.name || "-")}</b> ${esc(x.phone)}<span class="tag">${esc(x.appName)}</span><br>
     <small>승인 ${esc(x.created)} · 마지막 ${esc(x.last_seen || "-")}${x.revoked ? " · 차단됨" : ""}</small></div>
     ${x.revoked ? "" : `<button data-id="${esc(x.id)}">차단</button>`}</div>`).join("")
@@ -61,6 +67,12 @@ async function load() {
     const r = await fetch("/api/gate/admin/add", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ no: v("ano"), name: v("anm"), title: v("att"), phone: v("aph"), role: v("arl") }), credentials: "same-origin" });
     const d = await r.json(); alert(d.ok ? "직원을 추가했습니다" : d.err); if (d.ok) load();
   };
+  m.querySelectorAll("button[data-send]").forEach((b) => b.onclick = async () => {
+    if (!confirm(b.dataset.who + " 님께 새 입장코드를 문자로 보낼까요?\n(회사 번호로 보내고, 먼저 받으신 코드는 무효가 됩니다)")) return;
+    b.disabled = true;
+    const r = await fetch("/api/gate/admin/sendcode", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.dataset.send }), credentials: "same-origin" });
+    const d = await r.json(); alert(d.ok ? (d.test ? "시험 모드라 실제 문자는 안 갔습니다. 시험 코드: " + d.testCode : "손님 휴대폰으로 입장코드를 보냈습니다") : d.err); load();
+  });
   m.querySelectorAll("button[data-id]").forEach((b) => b.onclick = async () => {
     if (!confirm("이 휴대폰을 차단할까요?")) return;
     await fetch("/api/gate/admin/revoke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: b.dataset.id }), credentials: "same-origin" });

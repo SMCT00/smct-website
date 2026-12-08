@@ -1,4 +1,4 @@
-// SMCT 앱 입장 문자인증(Rev02, 2026-12-06) — 홈페이지(Cloudflare Pages) 안에서 돈다
+// SMCT 앱 입장 문자인증(Rev05, 2026-12-08 손님용 AI인테리어·외벽색상·자재마당 추가 / Rev02, 2026-12-06) — 홈페이지(Cloudflare Pages) 안에서 돈다
 // 흐름: 휴대폰 번호 입력 → 대표님 휴대폰으로 6자리 코드 문자 → 대표님께 코드를 받아 입력 → 그 휴대폰만 입장(180일)
 // 대상: 3_현장경비앱(현장경비앱 /jeongsan/·/api/jeongsan/) · 1_슈퍼앱(/ceo/·/api/ceo/, 대표님 번호만 + 대표 비번)
 // Rev02 바뀐 점(대표님 답 2026-12-06):
@@ -25,14 +25,30 @@ const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const kstStr = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
 
+// Rev05(2026-12-08 대표님 지시): 손님용 입장 3곳 추가 — AI 인테리어·외벽 색상 시뮬레이터·DMI 자재마당 가입
+//   손님이 이름+휴대폰 번호를 넣으면 → 코드는 대표님 휴대폰으로 → 대표님이 손님에게 코드를 보내 줌
+//   (대표님이 직접 전달하거나, /gate/admin 의 [손님에게 코드 문자 보내기] 한 번 누르면 회사 번호로 손님에게 문자)
+//   pub: 아무 번호나 요청 가능(직원명단 확인 없음) · days: 입장 유지 일수 · ext: 다른 사이트(자재마당 서버)가 연동 키로만 부름
 export const APPS = {
   jeongsan: { name: "현장경비앱", short: "현장경비앱", home: "/jeongsan/install.html", prefix: ["/jeongsan/"] },
   ceo: { name: "슈퍼앱(대표 전용)", short: "슈퍼앱", home: "/ceo/", prefix: ["/ceo/"], ceoOnly: true },
+  ai: { name: "AI 인테리어", short: "AI인테리어", home: "/interior", pub: true, days: 3 },
+  color: { name: "외벽 색상 시뮬레이터", short: "외벽색상", home: "/color", pub: true, days: 30 },
+  jajae: { name: "DMI 자재마당 가입", short: "자재마당", home: "", pub: true, ext: true },
 };
 const CODE_MIN = 10, MAX_TRY = 5, DAYS = 180;
+const PUB_CODE_MIN = 60;                 // 손님용: 대표님이 확인하고 보내 줄 시간까지 60분
 const PHONE_LIMIT = 3, PHONE_WIN = 30;   // 같은 번호: 30분에 3번
 const IP_LIMIT = 6, IP_WIN = 30;         // 같은 인터넷 주소: 30분에 6번
-const ALL_LIMIT = 30;                    // 전체: 1시간에 30통(문자비 폭탄 방지)
+const ALL_LIMIT = 30;                    // 전체: 1시간에 30통(문자비 폭탄 방지) — 직원용·손님용 따로 센다(손님이 몰려도 직원 입장은 안 막힘)
+const ADMIN_SEND_LIMIT = 5;              // 대표님 [코드 보내기]: 같은 번호 30분에 5번까지
+const codeMin = (A) => (A && A.pub ? PUB_CODE_MIN : CODE_MIN);
+const passDays = (A) => (A && A.days) || DAYS;
+const PUB_APPS = Object.keys(APPS).filter((k) => APPS[k].pub);
+const STAFF_APPS = Object.keys(APPS).filter((k) => !APPS[k].pub);
+const inList = (arr) => arr.map((a) => `'${a}'`).join(",");
+// 이름에는 숫자를 받지 않는다(문자 기록에서 6자리 코드를 가릴 때 이름 숫자가 대신 가려지는 것 방지)
+const cleanName = (s) => String(s || "").replace(/[^가-힣a-zA-Z ]/g, "").replace(/\s+/g, " ").trim().slice(0, 8);
 
 export const normPhone = (p) => String(p || "").replace(/[^0-9]/g, "");
 const okPhone = (p) => /^01[016789][0-9]{7,8}$/.test(p);
@@ -71,8 +87,8 @@ async function logChange(db, who, act, detail) { // 현장경비 앱의 변경�
 export const smsRelay = (env) => String(env.GATE_SMS_RELAY || "") === "1"; // Rev04: 대표님 PC가 솔라피로 대신 보냄
 export const smsLive = (env) => String(env.GATE_SMS_LIVE || "") === "1" || smsRelay(env);
 const RELAY_DEAD_SEC = 120; // PC가 2분 넘게 안 오면 꺼진 것으로 본다
-async function sendSMS(env, db, text) {
-  const to = normPhone(env.CEO_PHONE);
+async function sendSMS(env, db, text, toPhone) { // Rev05: toPhone 없으면 대표님 휴대폰(기존과 같음), 있으면 그 번호(손님에게 코드 보내기)
+  const to = normPhone(toPhone || env.CEO_PHONE);
   if (!smsLive(env)) { // 시험 모드(기본) — 실제 문자는 안 보낸다
     await db.prepare("INSERT INTO gate_outbox(at,to_phone,text,via,ok) VALUES(?,?,?,?,1)").bind(kstStr(), to, text.replace(/\d{6}/, "******"), "시험(발송 안 함)").run();
     return { ok: true, test: true };
@@ -108,7 +124,7 @@ async function sendSMS(env, db, text) {
 const cookieName = (app) => "smct_gate_" + app;
 const setCookie = (app, v, age) => `${cookieName(app)}=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
 async function makePass(env, app, dev) {
-  const p = b64u(enc.encode(JSON.stringify({ d: dev, a: app, exp: Date.now() + DAYS * 86400e3 })));
+  const p = b64u(enc.encode(JSON.stringify({ d: dev, a: app, exp: Date.now() + passDays(APPS[app]) * 86400e3 })));
   return p + "." + (await hmac(env.GATE_SECRET, "gate:" + p));
 }
 // ───── 정산앱 직원 찾기·경비앱 토큰(경비앱 서버와 같은 형식: {no,exp} + HMAC(JS_SECRET), 30일)
@@ -138,7 +154,7 @@ export async function checkPass(env, req, app, touch = false) {
   const [p, s] = m[1].split(".");
   if (!p || !s || !sameStr(await hmac(env.GATE_SECRET, "gate:" + p), s)) return null;
   let o; try { o = JSON.parse(new TextDecoder().decode(fromB64u(p))); } catch { return null; }
-  if (o.a !== app || !(o.exp > Date.now())) return null;
+  if (!APPS[app] || APPS[app].ext || o.a !== app || !(o.exp > Date.now())) return null;
   await init(env.JSDB);
   const d = await env.JSDB.prepare("SELECT * FROM gate_devices WHERE id=?").bind(o.d).first();
   if (!d || d.revoked || d.app !== app) return null;
@@ -181,6 +197,65 @@ export function gateFor(app, { api = false, skip = [], block = [], ownToken = fa
 }
 const PAGE_503 = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SMCT</title><body style="font-family:sans-serif;background:#0d1b3d;color:#fff;text-align:center;padding:60px 20px"><h2 style="color:#c9a961">SMCT</h2><p>앱 입장 인증 준비 중입니다.<br>대표님께 문의하세요.</p></body>`;
 
+// ───── Rev05: 코드 요청·확인 공통(직원용·손님용·자재마당 연동이 같이 씀)
+async function doRequest(env, db, app, b, ip) {
+  const A = APPS[app];
+  if (!A) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
+  const phone = normPhone(b.phone), ceoPhone = normPhone(env.CEO_PHONE);
+  if (!okPhone(phone)) return J({ ok: false, err: "휴대폰 번호를 정확히 넣어 주세요 (예: 010-1234-5678)" }, 400);
+  if (A.ceoOnly && phone !== ceoPhone) {
+    await new Promise((r) => setTimeout(r, 600));
+    return J({ ok: false, err: "슈퍼앱은 대표 전용입니다" }, 403);
+  }
+  let staff = null, who = "";
+  if (app === "jeongsan") { // Rev02: 등록된 직원 번호만(문자 안 보냄)
+    staff = await staffByPhone(env, db, phone);
+    if (!staff) {
+      await new Promise((r) => setTimeout(r, 600));
+      await logChange(db, "미등록번호", "입장거절", `${A.name} ${showPhone(phone)}`);
+      return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다. 대표님께 번호 등록을 요청해 주세요" }, 403);
+    }
+    who = staff.name;
+  } else if (A.ceoOnly) who = "대표님";
+  else { // 손님용: 대표님이 누군지 알 수 있게 이름(8자까지) 필수
+    who = cleanName(b.name) || (A.ext ? "가입자" : "");
+    if (!who) return J({ ok: false, err: "성함(또는 상호)을 넣어 주세요" }, 400);
+  }
+  const now = Date.now(), min = codeMin(A);
+  const c1 = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE phone=? AND created>?").bind(phone, now - PHONE_WIN * 60e3).first();
+  if (c1.n >= PHONE_LIMIT) return J({ ok: false, err: `요청이 너무 많습니다. ${PHONE_WIN}분 뒤 다시 해 주세요` }, 429);
+  if (ip) { const c2 = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE ip=? AND created>?").bind(ip, now - IP_WIN * 60e3).first(); if (c2.n >= IP_LIMIT) return J({ ok: false, err: "요청이 너무 많습니다. 잠시 뒤 다시 해 주세요" }, 429); }
+  const group = A.pub ? PUB_APPS : STAFF_APPS;
+  const c3 = await db.prepare(`SELECT COUNT(*) n FROM gate_codes WHERE created>? AND app IN (${inList(group)})`).bind(now - 3600e3).first();
+  if (c3.n >= ALL_LIMIT) return J({ ok: false, err: "지금은 요청이 몰렸습니다. SMCT건설(062-522-1212)로 연락해 주세요" }, 429);
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  const text = `[SMCT]${A.short} ${who} ${showPhone(phone)} 입장코드 ${code} (${min}분)`;
+  const sent = await sendSMS(env, db, text);
+  if (!sent.ok) return J({ ok: false, err: (A.pub ? "요청을 보내지 못했습니다. SMCT건설(062-522-1212)로 연락해 주세요" : "문자를 보내지 못했습니다. 대표님께 직접 연락해 주세요") + (sent.err ? ` (${sent.err})` : "") }, 502);
+  // 새 코드를 만들면 그 번호의 이전 코드는 무효
+  await db.prepare("UPDATE gate_codes SET used=1 WHERE phone=? AND app=? AND used=0").bind(phone, app).run();
+  await db.prepare("INSERT INTO gate_codes(phone,app,name,code_hash,exp,ip,created) VALUES(?,?,?,?,?,?,?)")
+    .bind(phone, app, who, await hmac(env.GATE_SECRET, `code:${phone}:${app}:${code}`), now + min * 60e3, ip, now).run();
+  await logChange(db, who, "입장코드요청", `${A.name} ${showPhone(phone)}${sent.test ? " (시험 모드)" : ""}`);
+  // 시험 모드에서만 코드를 화면에 돌려준다(실제 발송 모드에서는 절대 안 줌)
+  return J(sent.test ? { ok: true, min, test: true, testCode: code } : { ok: true, min });
+}
+// 코드 확인 — 맞으면 { phone, row }, 아니면 { res: 오류응답 }
+async function useCode(env, db, app, b) {
+  const phone = normPhone(b.phone), code = String(b.code || "").replace(/[^0-9]/g, "");
+  const row = await db.prepare("SELECT * FROM gate_codes WHERE phone=? AND app=? AND used=0 ORDER BY id DESC LIMIT 1").bind(phone, app).first();
+  if (!row || row.exp < Date.now()) return { res: J({ ok: false, err: "코드가 없거나 시간이 지났습니다. 코드를 다시 요청해 주세요" }, 400) };
+  const good = code.length === 6 && sameStr(await hmac(env.GATE_SECRET, `code:${phone}:${app}:${code}`), row.code_hash);
+  if (!good) {
+    const tries = row.tries + 1;
+    await db.prepare("UPDATE gate_codes SET tries=?, used=? WHERE id=?").bind(tries, tries >= MAX_TRY ? 1 : 0, row.id).run();
+    await new Promise((r) => setTimeout(r, 700));
+    return { res: J({ ok: false, err: tries >= MAX_TRY ? `${MAX_TRY}번 틀려 코드가 무효가 됐습니다. 다시 요청해 주세요` : `코드가 맞지 않습니다 (남은 기회 ${MAX_TRY - tries}번)` }, 401) };
+  }
+  await db.prepare("UPDATE gate_codes SET used=1 WHERE id=?").bind(row.id).run();
+  return { phone, row };
+}
+
 // ───── /api/gate/*
 export async function onRequest(ctx) {
   const { request: req, env, params } = ctx;
@@ -217,72 +292,47 @@ export async function onRequest(ctx) {
 
   // 이미 입장된 휴대폰인지
   if (r0 === "status" && m === "GET") {
-    if (!A) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
+    if (!A || A.ext) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
     const d = await checkPass(env, req, app);
-    return J({ ok: true, pass: !!d, name: d ? d.name : null, home: A.home, appName: A.name, ceoOnly: !!A.ceoOnly, smsTest: !smsLive(env) });
+    return J({ ok: true, pass: !!d, name: d ? d.name : null, home: A.home, appName: A.name, ceoOnly: !!A.ceoOnly, pub: !!A.pub, min: codeMin(A), days: passDays(A), smsTest: !smsLive(env) });
+  }
+
+  // Rev05: 자재마당 서버 연동(연동 키 GATE_EXT_KEY로만) — 코드 요청·확인만 하고 입장표(쿠키)는 주지 않는다(자재마당이 자기 로그인을 만든다)
+  if (r0 === "ext") {
+    if (!env.GATE_EXT_KEY || !sameStr(req.headers.get("x-ext-key") || "", env.GATE_EXT_KEY)) { await new Promise((r) => setTimeout(r, 600)); return J({ ok: false, err: "연동 키가 맞지 않습니다" }, 403); }
+    if (!A || !A.ext) return J({ ok: false, err: "연동 앱 이름이 없습니다" }, 400);
+    const xip = String(b.ip || "").slice(0, 64); // 자재마당 서버가 넘겨준 가입자 인터넷 주소(요청 제한용)
+    if (path[1] === "request" && m === "POST") return doRequest(env, db, app, b, xip);
+    if (path[1] === "verify" && m === "POST") {
+      const v = await useCode(env, db, app, b);
+      if (v.res) return v.res;
+      await logChange(db, v.row.name || "", "입장승인", `${A.name} ${showPhone(v.phone)} (연동)`);
+      return J({ ok: true, phone: v.phone, name: v.row.name || "" });
+    }
+    return J({ ok: false, err: "없는 주소" }, 404);
   }
 
   // 1단계: 코드 요청 → 대표님께 문자
   if (r0 === "request" && m === "POST") {
-    if (!A) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
-    const phone = normPhone(b.phone);
-    if (!okPhone(phone)) return J({ ok: false, err: "휴대폰 번호를 정확히 넣어 주세요 (예: 010-1234-5678)" }, 400);
-    if (A.ceoOnly && phone !== ceoPhone) {
-      await new Promise((r) => setTimeout(r, 600));
-      return J({ ok: false, err: "슈퍼앱은 대표 전용입니다" }, 403);
-    }
-    let staff = null;
-    if (app === "jeongsan") { // Rev02: 등록된 직원 번호만(문자 안 보냄)
-      staff = await staffByPhone(env, db, phone);
-      if (!staff) {
-        await new Promise((r) => setTimeout(r, 600));
-        await logChange(db, "미등록번호", "입장거절", `${A.name} ${showPhone(phone)}`);
-        return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다. 대표님께 번호 등록을 요청해 주세요" }, 403);
-      }
-    }
-    const now = Date.now();
-    const c1 = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE phone=? AND created>?").bind(phone, now - PHONE_WIN * 60e3).first();
-    if (c1.n >= PHONE_LIMIT) return J({ ok: false, err: `요청이 너무 많습니다. ${PHONE_WIN}분 뒤 다시 해 주세요` }, 429);
-    if (ip) { const c2 = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE ip=? AND created>?").bind(ip, now - IP_WIN * 60e3).first(); if (c2.n >= IP_LIMIT) return J({ ok: false, err: "요청이 너무 많습니다. 잠시 뒤 다시 해 주세요" }, 429); }
-    const c3 = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE created>?").bind(now - 3600e3).first();
-    if (c3.n >= ALL_LIMIT) return J({ ok: false, err: "지금은 요청이 몰렸습니다. 대표님께 직접 연락해 주세요" }, 429);
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-    const who = A.ceoOnly ? "대표님" : staff.name;
-    const text = `[SMCT]${A.short} ${who} ${showPhone(phone)} 입장코드 ${code} (${CODE_MIN}분)`;
-    const sent = await sendSMS(env, db, text);
-    if (!sent.ok) return J({ ok: false, err: "문자를 보내지 못했습니다. 대표님께 직접 연락해 주세요" + (sent.err ? ` (${sent.err})` : "") }, 502);
-    // 새 코드를 만들면 그 번호의 이전 코드는 무효
-    await db.prepare("UPDATE gate_codes SET used=1 WHERE phone=? AND app=? AND used=0").bind(phone, app).run();
-    await db.prepare("INSERT INTO gate_codes(phone,app,name,code_hash,exp,ip,created) VALUES(?,?,?,?,?,?,?)")
-      .bind(phone, app, who, await hmac(env.GATE_SECRET, `code:${phone}:${app}:${code}`), now + CODE_MIN * 60e3, ip, now).run();
-    await logChange(db, who, "입장코드요청", `${A.name} ${showPhone(phone)}${sent.test ? " (시험 모드)" : ""}`);
-    // 시험 모드에서만 코드를 화면에 돌려준다(실제 발송 모드에서는 절대 안 줌)
-    return J(sent.test ? { ok: true, min: CODE_MIN, test: true, testCode: code } : { ok: true, min: CODE_MIN });
+    if (A && A.ext) return J({ ok: false, err: `${A.name}은(는) 자재마당 화면에서 요청해 주세요` }, 400);
+    return doRequest(env, db, app, b, ip);
   }
 
   // 2단계: 코드 확인 → 입장표(쿠키) 발급
   if (r0 === "verify" && m === "POST") {
-    if (!A) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
-    const phone = normPhone(b.phone), code = String(b.code || "").replace(/[^0-9]/g, "");
-    const row = await db.prepare("SELECT * FROM gate_codes WHERE phone=? AND app=? AND used=0 ORDER BY id DESC LIMIT 1").bind(phone, app).first();
-    if (!row || row.exp < Date.now()) return J({ ok: false, err: "코드가 없거나 시간이 지났습니다. 코드를 다시 요청해 주세요" }, 400);
-    const good = code.length === 6 && sameStr(await hmac(env.GATE_SECRET, `code:${phone}:${app}:${code}`), row.code_hash);
-    if (!good) {
-      const tries = row.tries + 1;
-      await db.prepare("UPDATE gate_codes SET tries=?, used=? WHERE id=?").bind(tries, tries >= MAX_TRY ? 1 : 0, row.id).run();
-      await new Promise((r) => setTimeout(r, 700));
-      return J({ ok: false, err: tries >= MAX_TRY ? `${MAX_TRY}번 틀려 코드가 무효가 됐습니다. 다시 요청해 주세요` : `코드가 맞지 않습니다 (남은 기회 ${MAX_TRY - tries}번)` }, 401);
-    }
-    await db.prepare("UPDATE gate_codes SET used=1 WHERE id=?").bind(row.id).run();
+    if (!A || A.ext) return J({ ok: false, err: "앱 이름이 없습니다" }, 400);
+    const v = await useCode(env, db, app, b);
+    if (v.res) return v.res;
+    const { phone, row } = v;
     let staff = null;
     if (app === "jeongsan") { staff = await staffByPhone(env, db, phone); if (!staff) return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다" }, 403); }
     const dev = b64u(crypto.getRandomValues(new Uint8Array(12)));
     await db.prepare("INSERT INTO gate_devices(id,phone,name,app,created,last_seen,revoked,ua,staff_no) VALUES(?,?,?,?,?,?,0,?,?)")
       .bind(dev, phone, staff ? staff.name : row.name, app, kstStr(), kstStr(), (req.headers.get("user-agent") || "").slice(0, 160), staff ? staff.no : null).run();
     await logChange(db, staff ? `${staff.no} ${staff.name}` : row.name || "", "입장승인", `${A.name} ${showPhone(phone)} (기기 ${dev.slice(0, 6)})`);
-    const out = { ok: true, home: A.home };
+    const out = { ok: true, home: A.home, days: passDays(A) };
     if (staff) { out.token = await appToken(env, staff.no); out.me = pubStaff(staff); } // 정산앱 자동 로그인(직원번호·비번 없음)
-    return J(out, 200, { "set-cookie": setCookie(app, await makePass(env, app, dev), DAYS * 86400) });
+    return J(out, 200, { "set-cookie": setCookie(app, await makePass(env, app, dev), passDays(A) * 86400) });
   }
 
   // Rev02: 정산앱 토큰 다시 받기(30일 지나거나 앱 저장이 지워졌을 때) — 입장 인증된 휴대폰이면 그 직원 계정으로
@@ -308,6 +358,28 @@ export async function onRequest(ctx) {
       const rs = await db.prepare("SELECT id,phone,name,app,created,last_seen,revoked FROM gate_devices ORDER BY revoked, created DESC LIMIT 300").all();
       const out = await db.prepare("SELECT at,to_phone,text,via,ok FROM gate_outbox ORDER BY id DESC LIMIT 30").all();
       return J({ ok: true, list: rs.results.map((r) => ({ ...r, phone: showPhone(r.phone), appName: (APPS[r.app] || {}).name || r.app })), sent: out.results.map((r) => ({ ...r, text: r.text.replace(/\d{6}/, "******") })) });
+    }
+    if (path[1] === "pending" && m === "GET") { // Rev05: 손님 입장 요청(아직 코드를 안 넣은 것, 60분 안)
+      const rs = await db.prepare(`SELECT id,phone,app,name,created,exp FROM gate_codes WHERE used=0 AND exp>? AND app IN (${inList(PUB_APPS)}) ORDER BY id DESC LIMIT 50`).bind(Date.now()).all();
+      return J({ ok: true, list: rs.results.map((r) => ({ id: r.id, phone: showPhone(r.phone), name: r.name, app: r.app, appName: (APPS[r.app] || {}).name || r.app, at: kstStr(r.created).slice(5, 16), left: Math.max(0, Math.round((r.exp - Date.now()) / 60e3)) })) });
+    }
+    if (path[1] === "sendcode" && m === "POST") { // Rev05: [손님에게 코드 문자 보내기] — 새 코드를 만들어 손님 휴대폰으로 바로 보냄(이전 코드는 무효)
+      const row = await db.prepare("SELECT * FROM gate_codes WHERE id=?").bind(Number(b.id) || 0).first();
+      const A2 = row && APPS[row.app];
+      if (!row || !A2 || !A2.pub) return J({ ok: false, err: "없는 요청입니다" }, 404);
+      if (row.used || row.exp < Date.now()) return J({ ok: false, err: "이미 입장했거나 시간이 지난 요청입니다" }, 400);
+      const now = Date.now(), min = codeMin(A2);
+      const c = await db.prepare("SELECT COUNT(*) n FROM gate_codes WHERE phone=? AND created>?").bind(row.phone, now - PHONE_WIN * 60e3).first();
+      if (c.n >= ADMIN_SEND_LIMIT) return J({ ok: false, err: `같은 번호로 ${PHONE_WIN}분에 ${ADMIN_SEND_LIMIT}번까지만 보낼 수 있습니다` }, 429);
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+      const text = `[SMCT건설] ${A2.short} 입장코드 ${code} (${min}분 안에 입력) smct00.co.kr`;
+      const sent = await sendSMS(env, db, text, row.phone);
+      if (!sent.ok) return J({ ok: false, err: "문자를 보내지 못했습니다" + (sent.err ? ` (${sent.err})` : "") }, 502);
+      await db.prepare("UPDATE gate_codes SET used=1 WHERE phone=? AND app=? AND used=0").bind(row.phone, row.app).run();
+      await db.prepare("INSERT INTO gate_codes(phone,app,name,code_hash,exp,ip,created) VALUES(?,?,?,?,?,?,?)")
+        .bind(row.phone, row.app, row.name, await hmac(env.GATE_SECRET, `code:${row.phone}:${row.app}:${code}`), now + min * 60e3, "admin", now).run();
+      await logChange(db, "대표", "손님코드발송", `${A2.name} ${row.name || ""} ${showPhone(row.phone)}${sent.test ? " (시험 모드)" : ""}`);
+      return J(sent.test ? { ok: true, test: true, testCode: code } : { ok: true });
     }
     if (path[1] === "staff" && m === "GET") { // Rev02: 정산앱 허용 번호(직원명단 + 휴대폰)
       const rs = await db.prepare("SELECT no,name,role,phone,title FROM staff WHERE active=1 ORDER BY no").all();

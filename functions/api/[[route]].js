@@ -2,6 +2,7 @@
    Cloudflare Pages 환경변수(비밀):
      AI_CODE_SECRET : 이용코드 서명용 비밀 문자열 (길고 무작위로)
      AI_ADMIN_PW    : 관리자 비밀번호 */
+import { checkPass } from "./gate/[[route]].js"; // Rev05(2026-12-08): 휴대폰 문자인증(대표님 코드)으로도 입장
 const enc = new TextEncoder();
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const EPOCH = Date.UTC(2026, 0, 1), DAY = 864e5;
@@ -108,8 +109,13 @@ async function handleApi(request, env) {
   if (!configured(env)) return json({ ok: false, why: '서버 설정이 아직 끝나지 않았습니다. 관리자에게 문의해 주세요. (062-522-1212)' }, 503);
   const sess = await readSession(env, request);
 
-  if (action === 'me') return json({ ok: true, role: sess ? sess.role : null, exp: sess ? sess.exp : null });
+  if (action === 'me') {
+    if (sess) return json({ ok: true, role: sess.role, exp: sess.exp });
+    const g = await checkPass(env, request, 'ai').catch(() => null); // Rev05: 휴대폰 인증 손님
+    return json({ ok: true, role: g ? 'phone' : null, name: g ? g.name : null, exp: null });
+  }
 
+  if (action === 'code' && !(sess && sess.role === 'admin')) { await sleep(500); return json({ ok: false, why: '이용코드 방식은 끝났습니다. 휴대폰 번호로 입장 코드를 요청해 주세요.' }, 200); }
   if (action === 'code') {
     const r = await checkCode(env, body.code);
     if (!r.ok) { await sleep(500); return json(r, 200); }
@@ -144,7 +150,8 @@ async function handleApi(request, env) {
 }
 
 async function handleApp(request, env) {
-  const sess = await readSession(env, request);
+  let sess = await readSession(env, request);
+  if (!sess) { const g = await checkPass(env, request, 'ai', true).catch(() => null); if (g) sess = { role: 'code', exp: 0 }; } // Rev05: 휴대폰 인증 손님은 일반 이용자와 같은 권한
   const h = { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
   if (!sess) return new Response('/* 이용 권한이 없습니다 */', { status: 403, headers: h });
   const res = await env.ASSETS.fetch(new URL('/ai-private/studio.js', request.url));

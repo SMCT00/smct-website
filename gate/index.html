@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d1b3d">
-<title>SMCT 앱 입장 인증 (Rev03)</title>
+<title>SMCT 입장 인증 (Rev05)</title>
 <link rel="icon" href="/gate/smct-logo.png">
 <style>
   *{box-sizing:border-box;word-break:keep-all}
@@ -34,6 +34,8 @@
   .note{font-size:13px;color:#4a5368;line-height:1.6;margin-top:16px;border-top:1px solid #e6e9f0;padding-top:12px}
   .hide{display:none}
   .test{display:none;margin:0 0 14px;padding:12px;border:2px dashed #c9a961;border-radius:10px;background:#fffaf0;color:#5b4718;font-size:14px;line-height:1.5}
+  .agree{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4a5368;line-height:1.5;margin-top:12px}
+  .agree input{width:auto;margin-top:3px}
   .test b{font-size:24px;letter-spacing:6px;color:#0d1b3d}
 </style>
 </head>
@@ -50,10 +52,16 @@
     <!-- 1단계 -->
     <div id="s1">
       <div class="step">1단계 · 휴대폰 번호</div>
-      <h2>본인 휴대폰 번호를 넣어 주세요</h2>
+      <h2 id="s1t">본인 휴대폰 번호를 넣어 주세요</h2>
+      <div id="pubBox" class="hide">
+        <label for="name">성함 또는 상호</label>
+        <input id="name" type="text" autocomplete="name" placeholder="홍길동" maxlength="8">
+      </div>
       <label for="phone">휴대폰 번호</label>
       <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-1234-5678" maxlength="13">
+      <label class="agree hide" id="agreeBox"><input type="checkbox" id="agree"> <span>개인정보 수집·이용 동의(필수): 성함·휴대폰 번호를 입장코드 발송과 상담 안내에만 쓰고, 1년 뒤 지웁니다. 동의하지 않으시면 입장코드를 받으실 수 없습니다.</span></label>
       <button id="b1">인증코드 요청</button>
+      <button class="link hide" id="have">문자로 코드를 이미 받았어요 → 코드 넣기</button>
     </div>
     <!-- 2단계 -->
     <div id="s2" class="hide">
@@ -70,10 +78,17 @@
 </div>
 <script>
 const q = new URLSearchParams(location.search);
-const APP = q.get("app") === "ceo" ? "ceo" : "jeongsan";
-const HOME = { jeongsan: "/jeongsan/install.html", ceo: "/ceo/" }[APP];
+// Rev05(2026-12-08): 손님용 ai(AI 인테리어)·color(외벽 색상 시뮬레이터) 추가 — 코드는 대표님께 가고 대표님이 손님에게 보내 줌
+const APPS = {
+  jeongsan: { home: "/jeongsan/install.html", pre: ["/jeongsan/"], label: "3_현장경비앱" },
+  ceo: { home: "/ceo/", pre: ["/ceo/"], label: "1_슈퍼앱 · 대표 전용" },
+  ai: { home: "/interior", pre: ["/interior"], label: "AI 인테리어 스튜디오", pub: true, days: 3 },
+  color: { home: "/color", pre: ["/color"], label: "외벽 색상 시뮬레이터", pub: true, days: 30 },
+};
+const APP = APPS[q.get("app")] ? q.get("app") : "jeongsan";
+const AP = APPS[APP], HOME = AP.home;
 let next = q.get("next") || HOME;
-if (!next.startsWith(APP === "ceo" ? "/ceo/" : "/jeongsan/")) next = HOME; // 다른 곳으로 보내기 막기
+if (!AP.pre.some((p) => next.startsWith(p)) || next.startsWith("//")) next = HOME; // 다른 곳으로 보내기 막기
 const $ = (id) => document.getElementById(id);
 const say = (t, ok) => { const m = $("msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "err"); };
 const fmt = (v) => { const d = v.replace(/\D/g, "").slice(0, 11); return d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + "-" + d.slice(3) : d.slice(0, 3) + "-" + d.slice(3, d.length - 4) + "-" + d.slice(-4); };
@@ -83,7 +98,17 @@ async function api(p, body) {
   if (!r.ok || d.ok === false) throw new Error(d.err || "잠시 뒤 다시 해 주세요");
   return d;
 }
-$("appName").textContent = APP === "ceo" ? "1_슈퍼앱 · 대표 전용" : "3_현장경비앱";
+$("appName").textContent = AP.label;
+if (AP.pub) {
+  document.title = AP.label + " 입장 · SMCT건설";
+  $("s1t").textContent = "성함과 휴대폰 번호를 넣어 주세요";
+  $("pubBox").classList.remove("hide"); $("agreeBox").classList.remove("hide");
+  $("b1").textContent = "입장코드 요청하기";
+  $("s2t").textContent = "SMCT건설에서 문자로 보내 드린 6자리 코드를 넣어 주세요";
+  $("note").innerHTML = "요청하시면 <b>SMCT건설 대표가 확인한 뒤</b> 입장코드를 <b>문자로 보내 드립니다</b>. 코드는 <b>60분</b> 동안 쓸 수 있고, 한 번 입장하면 이 기기에서 <b>" + AP.days + "일</b> 동안 바로 열립니다.<br>급하시면 <a href='tel:0625221212'>☎ 062-522-1212</a>로 전화 주세요.";
+  $("name").value = localStorage.getItem("smct_gate_name") || "";
+  $("have").classList.remove("hide");
+}
 if (APP === "ceo") { $("note").innerHTML = "슈퍼앱은 <b>대표님 휴대폰 번호</b>로만 들어갑니다. 코드 확인 뒤 <b>대표 비밀번호</b>를 한 번 더 넣습니다(2중 잠금)."; }
 $("phone").value = localStorage.getItem("smct_gate_phone") || "";
 $("phone").addEventListener("input", (e) => (e.target.value = fmt(e.target.value)));
@@ -93,13 +118,16 @@ $("b1").onclick = async () => {
   const phone = $("phone").value;
   $("b1").disabled = true; say("문자를 보내는 중…", true);
   try {
-    const d = await api("request", { app: APP, phone });
-    localStorage.setItem("smct_gate_phone", phone);
+    if (AP.pub && !$("agree").checked) throw new Error("개인정보 수집·이용에 동의해 주세요");
+    const name = AP.pub ? $("name").value.trim() : "";
+    const d = await api("request", { app: APP, phone, name });
+    localStorage.setItem("smct_gate_phone", phone); if (AP.pub) localStorage.setItem("smct_gate_name", name);
     $("s1").classList.add("hide"); $("s2").classList.remove("hide");
     const tb = $("testBox");
     if (d.test && d.testCode) { tb.style.display = "block"; tb.innerHTML = "⚠ <b style='font-size:14px;letter-spacing:0'>시험 모드</b> — 실제 문자는 보내지 않았습니다(문자업체 가입 전).<br>시험 코드: <b>" + d.testCode + "</b>"; }
     else { tb.style.display = "none"; tb.textContent = ""; }
-    say(d.test ? "시험 모드입니다. 위 시험 코드를 넣어 주세요(실제 운영 때는 대표님 휴대폰으로 문자가 갑니다)." : "대표님 휴대폰으로 인증코드를 보냈습니다. 대표님께 코드를 받아 10분 안에 넣어 주세요.", true);
+    if (AP.pub && !d.test) say("요청을 보냈습니다. SMCT건설에서 확인한 뒤 " + phone + " 번호로 입장코드를 문자로 보내 드립니다. 받으시면 " + (d.min || 60) + "분 안에 넣어 주세요. (이 화면을 닫으셔도 다시 열어 같은 번호로 넣으시면 됩니다)", true);
+    else say(d.test ? "시험 모드입니다. 위 시험 코드를 넣어 주세요(실제 운영 때는 대표님 휴대폰으로 문자가 갑니다)." : "대표님 휴대폰으로 인증코드를 보냈습니다. 대표님께 코드를 받아 10분 안에 넣어 주세요.", true);
     $("code").focus();
   } catch (e) { say(e.message); }
   $("b1").disabled = false;
@@ -114,6 +142,10 @@ $("b2").onclick = async () => {
     location.replace(next);
   } catch (e) { say(e.message); $("code").value = ""; }
   $("b2").disabled = false;
+};
+$("have").onclick = () => { // 손님: 화면을 닫았다 다시 와도 새로 요청하지 않고 받은 코드를 넣는다(새로 요청하면 받은 코드는 무효)
+  if (!$("phone").value) { say("휴대폰 번호를 먼저 넣어 주세요"); return; }
+  $("s1").classList.add("hide"); $("s2").classList.remove("hide"); $("msg").className = "msg"; $("code").focus();
 };
 $("again").onclick = () => { $("s2").classList.add("hide"); $("s1").classList.remove("hide"); $("msg").className = "msg"; };
 // 이미 인증된 휴대폰이면 바로 앱으로

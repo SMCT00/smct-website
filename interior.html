@@ -668,21 +668,20 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
       </div>
     </div>
     <div class="access">
-      <div class="tabs"><button class="on" data-tab="code">이용코드 입력</button><button data-tab="apply">이용 신청</button></div>
+      <div class="tabs"><button class="on" data-tab="code">휴대폰으로 입장</button><button data-tab="apply">상담 신청</button></div>
       <div id="tab-code">
-        <p class="muted">SMCT건설에서 문자로 받은 이용코드를 입력하세요.</p>
-        <input id="codeInput" class="inp code-inp" placeholder="SMCT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="16">
-        <button class="btn gold full" id="codeBtn">스튜디오 시작하기</button>
+        <p class="muted">성함과 휴대폰 번호를 넣고 입장코드를 요청하세요. <b>SMCT건설 대표가 확인한 뒤</b> 입장코드를 문자로 보내 드립니다. 한 번 입장하면 이 기기에서 3일 동안 바로 열립니다.</p>
+        <button class="btn gold full" id="codeBtn">휴대폰 번호로 입장코드 받기</button>
         <div class="msg" id="codeMsg"></div>
         <button class="btn line full" id="adminStart" hidden>관리자 모드로 바로 시작</button>
-        <p class="tiny">코드가 없으신가요? <a href="#" data-tab-link="apply">이용 신청</a>을 남기시면 확인 후 문자로 보내드립니다.</p>
+        <p class="tiny">코드를 이미 받으셨으면 같은 버튼을 누르고 [코드를 이미 받았어요]를 고르세요. 단지·평형 상담은 <a href="#" data-tab-link="apply">상담 신청</a>으로 남겨 주세요.</p>
       </div>
       <div id="tab-apply" hidden>
         <div class="f2"><label>성함<input class="inp" id="apName" placeholder="홍길동"></label><label>연락처<input class="inp" id="apPhone" placeholder="010-0000-0000" inputmode="tel"></label></div>
         <label>단지명<input class="inp" id="apComplex" placeholder="예) 상무지구 ○○아파트"></label>
         <div class="f2"><label>평형<select class="inp" id="apSize"></select></label><label>지역<input class="inp" id="apRegion" placeholder="예) 광주 서구"></label></div>
         <label class="chk"><input type="checkbox" id="apAgree"> 개인정보 수집·이용 동의 (성함·연락처·단지, 상담 목적) <a href="#" data-priv style="color:#D4AF55">보기</a></label>
-        <button class="btn gold full" id="applyBtn">이용 신청 보내기</button>
+        <button class="btn gold full" id="applyBtn">상담 신청 보내기</button>
         <div class="msg" id="applyMsg"></div>
       </div>
     </div>
@@ -690,8 +689,8 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
   <div class="flow wrap">
     <h3>이용 절차</h3>
     <ol class="flow-list">
-      <li><b>이용 신청</b><span>성함·연락처·단지 입력</span></li>
-      <li><b>코드 발급</b><span>SMCT 확인 후 문자 발송</span></li>
+      <li><b>입장 요청</b><span>성함·휴대폰 번호 입력</span></li>
+      <li><b>코드 발급</b><span>SMCT 대표 확인 후 문자 발송</span></li>
       <li><b>셀프 설계</b><span>평면 → 마감재 → 3D</span></li>
       <li><b>결과물 요청</b><span>의도·연락처 등 정보 제출</span></li>
       <li><b>상담·실측</b><span>현장 확인 후 확정 견적</span></li>
@@ -889,24 +888,14 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
       sc.onerror = function () { loading = null; rej(new Error('load')); };
       document.body.appendChild(sc);
     });
-    loading.catch(function () { codeMsg('이용 권한을 확인할 수 없습니다. 이용코드를 다시 입력해 주세요.', 1); });
+    loading.catch(function () { codeMsg('이용 권한을 확인할 수 없습니다. 휴대폰 번호로 다시 입장해 주세요.', 1); });
     return loading;
   }
   function codeMsg(h, err) { $('#codeMsg').innerHTML = '<span class="' + (err ? 'err' : 'ok') + '">' + h + '</span>'; }
   function showTab(t) { $$('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); }); $('#tab-code').hidden = t !== 'code'; $('#tab-apply').hidden = t !== 'apply'; }
 
-  function tryCode() {
-    var v = $('#codeInput').value.trim();
-    if (!v) { codeMsg('이용코드를 입력해 주세요.', 1); return; }
-    var btn = $('#codeBtn'); btn.disabled = true; btn.textContent = '확인 중…';
-    api({ action: 'code', code: v }).then(function (d) {
-      btn.disabled = false; btn.textContent = '스튜디오 시작하기';
-      if (!d.ok) { codeMsg(esc(d.why || '유효하지 않은 코드입니다.'), 1); ga('code_fail'); return; }
-      role = role === 'admin' ? 'admin' : 'code';
-      lsSet(LS_ACCESS, { code: d.code || v, exp: d.exp }); ga('code_ok');
-      loadStudio();
-    });
-  }
+  /* Rev05(2026-12-08): 이용코드 입력 대신 휴대폰 문자인증(코드는 대표님이 보내 줌) — 입장 화면 /gate/?app=ai */
+  function goGate() { ga('phone_gate'); location.href = '/gate/?app=ai&next=' + encodeURIComponent('/interior'); }
   function applyMsg(h, err) { $('#applyMsg').innerHTML = '<span class="' + (err ? 'err' : 'ok') + '">' + h + '</span>'; }
   function sendApply() {
     var name = $('#apName').value.trim(), phone = $('#apPhone').value.trim(), complex = $('#apComplex').value.trim();
@@ -919,7 +908,7 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
       .then(function (r) { return r.ok; }).catch(function () { return false; })
       .then(function (ok) {
         btn.disabled = false; btn.textContent = '이용 신청 보내기';
-        if (ok) { applyMsg('✓ 신청이 접수되었습니다. 확인 후 <b>' + esc(phone) + '</b>로 이용코드를 보내드립니다. 급하시면 <a href="tel:' + PHONE + '">' + PHONE + '</a>로 전화 주세요.'); ga('apply_sent'); }
+        if (ok) { applyMsg('✓ 신청이 접수되었습니다. 확인 후 <b>' + esc(phone) + '</b>로 연락드립니다. 급하시면 <a href="tel:' + PHONE + '">' + PHONE + '</a>로 전화 주세요.'); ga('apply_sent'); }
         else applyMsg('전송에 실패했습니다. <a href="tel:' + PHONE + '">' + PHONE + '</a> 또는 <a href="mailto:' + EMAIL + '">' + EMAIL + '</a>로 연락 주세요.', 1);
       });
   }
@@ -951,9 +940,7 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
     $$('[data-priv]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); $('#privModal').hidden = false; }; });
     $$('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('.modal').hidden = true; }; });
     $$('.modal').forEach(function (m) { m.addEventListener('click', function (e) { if (e.target === m) m.hidden = true; }); });
-    $('#codeBtn').onclick = tryCode;
-    $('#codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryCode(); });
-    $('#codeInput').addEventListener('input', function (e) { var v = e.target.value.toUpperCase(); if (v !== e.target.value) e.target.value = v; });
+    $('#codeBtn').onclick = goGate;
     $('#applyBtn').onclick = sendApply;
     $('#adminStart').onclick = function () { loadStudio(); };
     $('#adminBtn').onclick = onAdminBtn;
@@ -962,14 +949,13 @@ body{font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1}
     try { sessionStorage.removeItem('smct_home_admin'); } catch (e) { }
 
     var q = new URLSearchParams(location.search);
-    if (q.get('code')) { $('#codeInput').value = q.get('code'); tryCode(); return; }
     api({ action: 'me' }).then(function (d) {
       if (!d || !d.ok || !d.role) return;
       if (d.role === 'admin') { setAdmin(); return; }
       role = 'code';
-      var acc = lsGet(LS_ACCESS, null), st = lsGet(LS_KEY, {}) || {};
-      if (acc && acc.code) $('#codeInput').value = acc.code;
-      codeMsg('✓ 사용 중인 코드 (' + new Date(d.exp).toLocaleDateString('ko-KR') + '까지)');
+      var st = lsGet(LS_KEY, {}) || {};
+      if (d.role === 'phone') { codeMsg('✓ 휴대폰 인증됨' + (d.name ? ' (' + esc(d.name) + '님)' : '')); $('#codeBtn').textContent = '스튜디오 시작하기'; }
+      else codeMsg('✓ 사용 중인 코드 (' + new Date(d.exp).toLocaleDateString('ko-KR') + '까지)');
       $('#codeBtn').onclick = function () { loadStudio(); };
       if (st.visited > 1) loadStudio();
     });
