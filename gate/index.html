@@ -103,6 +103,7 @@ const fmt = (v) => { const d = v.replace(/\D/g, "").slice(0, 11); return d.lengt
 async function api(p, body) {
   const r = await fetch("/api/gate/" + p, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" } : { credentials: "same-origin" });
   let d = {}; try { d = await r.json(); } catch (e) {}
+  if (d.go && /^\/gate\/\?app=ceo/.test(d.go)) { location.replace(d.go); throw new Error(d.err || "이동합니다"); }  // 2026-12-10 대표님 번호 → 대표 정산앱
   if (!r.ok || d.ok === false) throw new Error(d.err || "잠시 뒤 다시 해 주세요");
   return d;
 }

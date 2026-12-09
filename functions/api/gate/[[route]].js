@@ -215,6 +215,8 @@ async function doRequest(env, db, app, b, ip) {
   if (staffApp(app)) { // Rev02: 등록된 직원 번호만(문자 안 보냄)
     staff = await staffByPhone(env, db, phone);
     if (!staffOk(app, staff)) {
+      // 2026-12-10 대표님 "핸드폰으로 다운 받았는데 안 열린다": 직원 앱 받기의 2_정산서앱은 경리용(/acct). 대표님 번호면 대표 정산앱(/ceo/settle)으로 보낸다
+      if (app === "acct" && phone === ceoPhone) return J({ ok: false, go: "/gate/?app=ceo&next=%2Fceo%2Fsettle", err: "대표님 번호입니다 — 대표님 정산앱으로 이동합니다" }, 409);
       await new Promise((r) => setTimeout(r, 600));
       await logChange(db, "미등록번호", "입장거절", `${A.name} ${showPhone(phone)}`);
       return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다. 대표님께 번호 등록을 요청해 주세요" }, 403);
