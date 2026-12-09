@@ -70,6 +70,38 @@ tr.sum td{font-weight:900;background:#FBF6E8;color:var(--navy)}
 .tag.auto{background:#FBF1D6;color:#7A5B12;border:1px solid #E6CD8A}.tag.uns{background:#FDECEA;color:var(--red);border:1px solid #F3B8B3}.tag.ceo{background:#E9EDF8;color:var(--navy);border:1px solid #B9C4DE}.tag.fix{background:#E8F3EA;color:#2E6B3A;border:1px solid #B5D6BC}
 .where{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.5}.where.auto{background:#FBF6E8;border:1px solid var(--gold)}.where.uns{background:#FDF3F2;border:1px solid #F3B8B3}.where.ceo{background:#EEF1F8;border:1px solid #B9C4DE}
 .alert{background:#FDF3F2;border:1.5px solid #F3B8B3}
+/* 2026-12-09 대표님: 현장경비앱 럭셔리 모션 — 화면 바꿀 때 한 번만, '동작 줄이기' 설정이면 끔 */
+@keyframes lxUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes lxSweep{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(260%) skewX(-18deg)}}
+@keyframes lxLine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes lxGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(230,205,138,0))}50%{filter:drop-shadow(0 0 8px rgba(230,205,138,.55))}}
+@keyframes lxRing{to{transform:rotate(360deg)}}
+@keyframes lxPop{0%{transform:translateX(-50%) translateY(18px);opacity:0}100%{transform:translateX(-50%);opacity:1}}
+@keyframes lxDot{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+header{border-bottom:0!important}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#8A6A22,var(--gold),#F4E3B0,var(--gold),#8A6A22);background-size:200% 100%;animation:lxLine 6s linear infinite}
+header .logo{animation:lxGlow 3.2s ease-in-out infinite}
+.lxIn{animation:lxUp .6s cubic-bezier(.2,.8,.2,1) both}
+.card{transition:transform .2s,box-shadow .2s}
+.card.hero{background:linear-gradient(140deg,#0E1B33 0%,#16284A 55%,#22396A 100%);color:#fff;border:1px solid rgba(201,164,76,.55);position:relative;overflow:hidden;box-shadow:0 14px 34px rgba(14,27,51,.28)}
+.card.hero::before{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;background:url(/gate/smct-logo.png) center/contain no-repeat;opacity:.08;pointer-events:none}
+.card.hero::after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);animation:lxSweep 4.5s 1s ease-in-out infinite;pointer-events:none}
+.card.hero h2{color:var(--gold2);letter-spacing:.5px}
+.card.hero .big{font-size:34px;background:linear-gradient(180deg,#FFF6DC,#E6CD8A 60%,#C9A44C);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.card.hero .muted{color:#AEB8CC}
+.card.hero .gl{height:2px;margin:10px 0 4px;background:linear-gradient(90deg,var(--gold),transparent);transform-origin:left;animation:lxDot 1s .3s cubic-bezier(.6,0,.2,1) both}
+.card.hero .btn.line{background:rgba(255,255,255,.06);color:#fff;border:1.5px solid rgba(230,205,138,.6)}
+.btn{position:relative;overflow:hidden;transition:transform .12s}.btn:active{transform:scale(.98)}
+.btn.gold{background:linear-gradient(135deg,#A9822C,#C9A44C 45%,#EBD28F 70%,#C9A44C);box-shadow:0 6px 16px rgba(169,130,44,.35)}
+.btn.gold::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:lxSweep 3.6s 1.2s ease-in-out infinite}
+nav.tabs{background:linear-gradient(180deg,#132443,var(--navy))}
+nav.tabs button{position:relative;transition:color .25s}
+nav.tabs button.on::before{content:"";position:absolute;top:-2px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--gold2),var(--gold));box-shadow:0 0 10px rgba(230,205,138,.7);transform-origin:center;animation:lxDot .4s cubic-bezier(.2,.8,.2,1) both}
+nav.tabs button.on b{text-shadow:0 0 12px rgba(230,205,138,.6)}
+.toast.show{animation:lxPop .35s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 12px 30px rgba(14,27,51,.35)}
+.login .brand .mk{position:relative;animation:lxUp .8s cubic-bezier(.2,.8,.2,1) both,lxGlow 3.2s 1s ease-in-out infinite}
+.login .brand h1,.login .brand p{animation:lxUp .8s .15s cubic-bezier(.2,.8,.2,1) both}.login .box{animation:lxUp .8s .3s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -82,7 +114,7 @@ const $ = (s) => document.querySelector(s);
 const won = (n) => (Math.round(n || 0)).toLocaleString("ko-KR");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const todayStr = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), ms); }
+function toast(m, ms = 2400) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), ms); }
 async function api(p, o = {}) {
   o.headers = Object.assign({}, o.headers || {}, S.token ? { authorization: "Bearer " + S.token } : {});
   if (o.json) { o.body = JSON.stringify(o.json); o.headers["content-type"] = "application/json"; delete o.json; }
@@ -145,8 +177,13 @@ function render() {
   <nav class="tabs">${[["home","⌂","홈"],["up","＋","올리기"],["list","☰","내역"],["rep","▤","월보고"]].concat(full ? [["adm","⚙","관리"]] : [["set","⚙","설정"]])
     .map(([k, i, t]) => `<button class="${S.tab === k ? "on" : ""}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join("")}</nav>`;
   ({ home: pgHome, up: pgUp, list: pgList, rep: pgRep, adm: pgAdm, set: pgSet })[S.tab]();
+  lxIn();
 }
 function go(t) { S.tab = t; render(); scrollTo(0, 0); }
+// 2026-12-09 럭셔리 모션: 화면이 바뀔 때 카드가 차례로 떠오름 · 금액 0→값
+const lxCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function lxIn() { if (lxCalm()) return; requestAnimationFrame(() => [...document.querySelectorAll("#pg > .card, #pg > div > .card")].slice(0, 12).forEach((e, i) => { e.classList.remove("lxIn"); void e.offsetWidth; e.style.animationDelay = i * 70 + "ms"; e.classList.add("lxIn"); })); }
+function countTo(el, v, suf = "") { if (!el) return; if (lxCalm() || !v) { el.textContent = won(v) + suf; return; } const t0 = performance.now(), D = 1100; const st = (n) => { const p = Math.min(1, (n - t0) / D); el.textContent = won(Math.round(v * (1 - Math.pow(1 - p, 3)))) + suf; if (p < 1 && el.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st); }
 async function login() {
   try {
     const d = await api("login", { method: "POST", json: { no: $("#no").value.trim(), pin: $("#pin").value.trim() } });
@@ -159,7 +196,7 @@ const ymSel = (id) => { const o = []; const d = new Date(Date.now()+9*3600e3); f
 
 async function pgHome() {
   const pg = $("#pg");
-  pg.innerHTML = `${installCard()}<div id="uns"></div><div class="card"><h2>이번 달 내가 올린 경비</h2><div class="big" id="tot">…</div><div class="muted" id="cnt"></div>
+  pg.innerHTML = `${installCard()}<div id="uns"></div><div class="card hero"><h2>이번 달 내가 올린 경비</h2><div class="big" id="tot">…</div><div class="gl"></div><div class="muted" id="cnt"></div>
   <button class="btn gold" onclick="go('up')">＋ 영수증 사진 올리기</button><button class="btn line" onclick="S.kind='card';go('up')">카드 사용내역 올리기</button><button class="btn line" onclick="S.kind='req';go('up')">💸 지품 요청 (돈 보내 달라·돌려 달라)</button></div>
   <div class="card"><h2>현장별</h2><div id="bysite" class="muted">불러오는 중…</div></div>`;
   loadMe().then(() => { if (S.unsorted && $("#uns")) $("#uns").innerHTML = `<div class="card alert"><h2 style="color:var(--red)">미분류 ${S.unsorted}건 — 현장을 골라 주세요</h2><div class="muted">영수증 주소를 못 읽은 경비입니다. 내역에서 [현장 고르기]를 누르세요.</div><button class="btn line" onclick="go('list')">내역에서 고르기</button></div>`; }).catch(() => {});
@@ -168,7 +205,7 @@ async function pgHome() {
     const d = await api("report?ym=" + S.ym);
     const rows = d.rows.filter((r) => r.no === S.me.no);
     const tot = rows.reduce((a, r) => a + r.amt, 0), n = rows.reduce((a, r) => a + r.n, 0);
-    $("#tot").textContent = won(tot) + "원"; $("#cnt").textContent = `${S.ym} · ${n}건${d.closed ? " · 마감됨" : ""}`;
+    countTo($("#tot"), tot, "원"); $("#cnt").textContent = `${S.ym} · ${n}건${d.closed ? " · 마감됨" : ""}`;
     const bs = {}; rows.forEach((r) => (bs[r.site] = (bs[r.site] || 0) + r.amt));
     $("#bysite").innerHTML = Object.keys(bs).length ? `<table>${Object.entries(bs).sort((a, b) => b[1] - a[1]).map(([s, a]) => `<tr><td>${esc(s)}</td><td class="n">${won(a)}</td></tr>`).join("")}</table>` : "아직 올린 경비가 없습니다.";
   } catch (e) { $("#bysite").textContent = e.message; }
