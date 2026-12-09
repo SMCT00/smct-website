@@ -17,7 +17,10 @@ export async function settleView(env, who) {
   const bar = acct
     ? `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">${mgr ? "이민준 부장 보기" : "임지수 과장 보기"} · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
     : `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
-  html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
+  // 2026-12-10 대표님: 위 안내 띠는 한 번 보이고, × 로 지우면 그날은 안 보이고 다음 날 다시 한 번
+  const bar2 = bar.replace('<div class="noprint" style="', '<div id="__topbar" class="noprint" style="padding-right:34px !important;')
+    .replace(/<\/div>$/, `<button onclick="try{localStorage.setItem('__topbarDay',new Date().toLocaleDateString('ko-KR'))}catch(e){};this.parentNode.remove()" title="오늘은 그만 보기" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:inherit;font:700 18px sans-serif;cursor:pointer;line-height:1">×</button></div><script>try{if(localStorage.getItem('__topbarDay')===new Date().toLocaleDateString('ko-KR')){var __tb=document.getElementById('__topbar');if(__tb)__tb.remove()}}catch(e){}</script>`);
+  html = html.replace(/<body([^>]*)>/i, (m) => m + bar2);
   // 2026-12-10 대표님 "휴대폰에 앱으로 저장": 설치 버튼(안드로이드 크롬)·아이폰 안내 + 서비스 워커(연결 없을 때 안내 화면만, 자료 저장 안 함)
   const base = acct ? "/acct/" : "/ceo/";
   // 2026-12-10 고침: 화면 코드 안의 '</body>' 글자(인쇄창)를 건드리면 스크립트가 끊겨 코드가 화면에 나왔음 → 맨 마지막 </body>에만 붙인다
