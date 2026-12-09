@@ -18,6 +18,16 @@ export async function settleView(env, who) {
     ? `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">${mgr ? "이민준 부장 보기" : "임지수 과장 보기"} · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
     : `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
   html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
+  // 2026-12-10 대표님 "휴대폰에 앱으로 저장": 설치 버튼(안드로이드 크롬)·아이폰 안내 + 서비스 워커(연결 없을 때 안내 화면만, 자료 저장 안 함)
+  const base = acct ? "/acct/" : "/ceo/";
+  html = html.replace(/<\/body>/i, `<div id="__inst" class="noprint" style="display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#0b132b;color:#fff;border:1.5px solid #C9A44C;border-radius:14px;padding:12px 14px;font:600 14px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)"><span id="__instT"></span> <button id="__instB" style="display:none;margin-left:6px;padding:8px 14px;border:0;border-radius:10px;background:#C9A44C;color:#0b132b;font-weight:800">앱 설치</button> <button onclick="this.parentNode.style.display='none';localStorage.setItem('__instX','1')" style="float:right;background:none;border:0;color:#AEB8CC;font-size:18px">×</button></div>
+<script>(function(){var sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,box=document.getElementById('__inst'),T=document.getElementById('__instT'),B=document.getElementById('__instB'),d=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('${base}sw.js',{scope:'${base}'}).catch(function(){});
+if(sa||localStorage.getItem('__instX'))return;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();d=e;T.textContent='휴대폰 홈 화면에 앱으로 설치';B.style.display='inline-block';box.style.display='block'});
+B.onclick=function(){if(!d)return;d.prompt();d.userChoice.then(function(){d=null;box.style.display='none'})};
+window.addEventListener('appinstalled',function(){box.style.display='none'});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){T.innerHTML='아이폰 설치: 사파리 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>';box.style.display='block'}})()</script></body>`);
   // 경리 보기: 화면이 저장값(역할)을 읽기 전에 역할·우체통을 정해 둔다 — <head> 맨 앞
   if (acct) html = html.replace(/<head([^>]*)>/i, (m) => m + `<script>window.__ROLE='${mgr ? "mgr" : "acct"}';window.__RQ='/acct/settle-req';</script>`);
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
