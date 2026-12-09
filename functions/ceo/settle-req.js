@@ -4,7 +4,7 @@
 // GET ?id=<id>       → 처리 결과 {done, code, res}
 // GET ?ver=1         → 지금 올라와 있는 화면의 올린 시각(새 화면이 왔는지 확인용)
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-const PATHS = new Set(["/api/fix", "/api/fix/undo", "/api/fix/repin", "/api/works/ack", "/api/works/alert", "/api/approve", "/api/refresh", "/api/vendor/meta", "/api/upload", "/api/card/site", "/api/vendor/req", "/api/payfix", "/api/fix/review", "/api/equip/ack", "/api/close/run"]);
+const PATHS = new Set(["/api/fix", "/api/fix/undo", "/api/fix/repin", "/api/works/ack", "/api/works/alert", "/api/approve", "/api/refresh", "/api/vendor/meta", "/api/upload", "/api/card/site", "/api/vendor/req", "/api/payfix", "/api/fix/review", "/api/equip/ack", "/api/close/run", "/api/draft"]);
 const ID = /^[0-9a-z]{8,40}$/;
 
 export async function onRequestGet({ request: req, env }) {
