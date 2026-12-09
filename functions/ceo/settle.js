@@ -20,14 +20,16 @@ export async function settleView(env, who) {
   html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
   // 2026-12-10 대표님 "휴대폰에 앱으로 저장": 설치 버튼(안드로이드 크롬)·아이폰 안내 + 서비스 워커(연결 없을 때 안내 화면만, 자료 저장 안 함)
   const base = acct ? "/acct/" : "/ceo/";
-  html = html.replace(/<\/body>/i, `<div id="__inst" class="noprint" style="display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#0b132b;color:#fff;border:1.5px solid #C9A44C;border-radius:14px;padding:12px 14px;font:600 14px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)"><span id="__instT"></span> <button id="__instB" style="display:none;margin-left:6px;padding:8px 14px;border:0;border-radius:10px;background:#C9A44C;color:#0b132b;font-weight:800">앱 설치</button> <button onclick="this.parentNode.style.display='none';localStorage.setItem('__instX','1')" style="float:right;background:none;border:0;color:#AEB8CC;font-size:18px">×</button></div>
+  // 2026-12-10 고침: 화면 코드 안의 '</body>' 글자(인쇄창)를 건드리면 스크립트가 끊겨 코드가 화면에 나왔음 → 맨 마지막 </body>에만 붙인다
+  const __i = html.toLowerCase().lastIndexOf("</body>");
+  if (__i >= 0) html = html.slice(0, __i) + `<div id="__inst" class="noprint" style="display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#0b132b;color:#fff;border:1.5px solid #C9A44C;border-radius:14px;padding:12px 14px;font:600 14px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)"><span id="__instT"></span> <button id="__instB" style="display:none;margin-left:6px;padding:8px 14px;border:0;border-radius:10px;background:#C9A44C;color:#0b132b;font-weight:800">앱 설치</button> <button onclick="this.parentNode.style.display='none';localStorage.setItem('__instX','1')" style="float:right;background:none;border:0;color:#AEB8CC;font-size:18px">×</button></div>
 <script>(function(){var sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,box=document.getElementById('__inst'),T=document.getElementById('__instT'),B=document.getElementById('__instB'),d=null;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('${base}sw.js',{scope:'${base}'}).catch(function(){});
 if(sa||localStorage.getItem('__instX'))return;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();d=e;T.textContent='휴대폰 홈 화면에 앱으로 설치';B.style.display='inline-block';box.style.display='block'});
 B.onclick=function(){if(!d)return;d.prompt();d.userChoice.then(function(){d=null;box.style.display='none'})};
 window.addEventListener('appinstalled',function(){box.style.display='none'});
-if(/iphone|ipad|ipod/i.test(navigator.userAgent)){T.innerHTML='아이폰 설치: 사파리 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>';box.style.display='block'}})()</script></body>`);
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){T.innerHTML='아이폰 설치: 사파리 아래 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>';box.style.display='block'}})()</script>` + html.slice(__i);
   // 경리 보기: 화면이 저장값(역할)을 읽기 전에 역할·우체통을 정해 둔다 — <head> 맨 앞
   if (acct) html = html.replace(/<head([^>]*)>/i, (m) => m + `<script>window.__ROLE='${mgr ? "mgr" : "acct"}';window.__RQ='/acct/settle-req';</script>`);
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
