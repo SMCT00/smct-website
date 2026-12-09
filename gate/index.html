@@ -6,7 +6,14 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d1b3d">
 <title>SMCT 입장 인증 (Rev05)</title>
-<link rel="icon" href="/gate/smct-logo.png">
+<link id="gIco" rel="icon" href="/icons/superapp/favicon-32.png" sizes="32x32">
+<link id="gTouch" rel="apple-touch-icon" href="/icons/superapp/apple-touch-icon.png">
+<link id="gMf" rel="manifest" href="/ceo/manifest.webmanifest">
+<script>/* 2026-12-09 로그인 전에 '홈 화면에 추가'해도 앱마다 확정 아이콘이 들어가게: 다음 주소(next)로 앱을 고른다 */
+(function(){var q=new URLSearchParams(location.search),n=q.get('next')||'',a=q.get('app')||'',k,m;
+if(n.indexOf('/acct/')===0){k='settle';m='/icons/settle/acct.webmanifest'}else if(n.indexOf('/ceo/settle')===0){k='settle';m='/icons/settle/ceo.webmanifest'}
+else if(n.indexOf('/jeongsan')===0||a==='jeongsan'){k='expense';m='/jeongsan/manifest.webmanifest'}else{k='superapp';m='/ceo/manifest.webmanifest'}
+document.getElementById('gIco').href='/icons/'+k+'/favicon-32.png';document.getElementById('gTouch').href='/icons/'+k+'/apple-touch-icon.png';document.getElementById('gMf').href=m;})();</script>
 <style>
   *{box-sizing:border-box;word-break:keep-all}
   body{margin:0;min-height:100vh;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:linear-gradient(160deg,#0d1b3d 0%,#14254f 60%,#0d1b3d 100%);color:#1c2333;display:flex;align-items:center;justify-content:center;padding:24px 16px}
