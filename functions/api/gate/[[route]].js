@@ -32,6 +32,8 @@ const kstStr = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(
 export const APPS = {
   jeongsan: { name: "현장경비앱", short: "현장경비앱", home: "/jeongsan/install.html", prefix: ["/jeongsan/"] },
   ceo: { name: "슈퍼앱(대표 전용)", short: "슈퍼앱", home: "/ceo/", prefix: ["/ceo/"], ceoOnly: true },
+  // 2026-12-09 대표님 지시: 경리 전용 정산서앱(/acct/settle) — 직원명단 전권(full) 직원 휴대폰만, 코드는 대표님께
+  acct: { name: "정산서앱(경리)", short: "경리정산", home: "/acct/settle", prefix: ["/acct/"], staffFull: true },
   ai: { name: "AI 인테리어", short: "AI인테리어", home: "/interior", pub: true, days: 3 },
   color: { name: "외벽 색상 시뮬레이터", short: "외벽색상", home: "/color", pub: true, days: 30 },
   jajae: { name: "DMI 자재마당 가입", short: "자재마당", home: "", pub: true, ext: true },
@@ -129,6 +131,8 @@ async function makePass(env, app, dev) {
 }
 // ───── 정산앱 직원 찾기·경비앱 토큰(경비앱 서버와 같은 형식: {no,exp} + HMAC(JS_SECRET), 30일)
 const ceoStaffNo = (env) => String(env.CEO_STAFF_NO || "1001");
+const staffApp = (app) => app === "jeongsan" || app === "acct";   // 직원명단으로 들어오는 앱
+const staffOk = (app, s) => !!s && (!APPS[app].staffFull || s.role === "full");   // 경리 정산앱은 전권 직원만
 export async function staffByPhone(env, db, phone) {
   if (!phone) return null;
   let s = await db.prepare("SELECT * FROM staff WHERE phone=? AND active=1 ORDER BY no LIMIT 1").bind(phone).first();
@@ -159,9 +163,9 @@ export async function checkPass(env, req, app, touch = false) {
   const d = await env.JSDB.prepare("SELECT * FROM gate_devices WHERE id=?").bind(o.d).first();
   if (!d || d.revoked || d.app !== app) return null;
   if (APPS[app].ceoOnly && d.phone !== normPhone(env.CEO_PHONE)) return null; // 대표님 번호가 바뀌면 자동 무효
-  if (app === "jeongsan") { // Rev02: 직원이 삭제(비활성)되거나 번호가 바뀌면 그 휴대폰은 자동 무효
+  if (staffApp(app)) { // Rev02: 직원이 삭제(비활성)되거나 번호가 바뀌면 그 휴대폰은 자동 무효 (경리 정산앱은 전권이 빠져도 무효)
     const s = await staffByPhone(env, env.JSDB, d.phone);
-    if (!s || (d.staff_no && s.no !== d.staff_no)) return null;
+    if (!staffOk(app, s) || (d.staff_no && s.no !== d.staff_no)) return null;
     d.staff = s;
   }
   if (touch && (d.last_seen || "").slice(0, 10) !== kstStr().slice(0, 10)) await env.JSDB.prepare("UPDATE gate_devices SET last_seen=? WHERE id=?").bind(kstStr(), d.id).run();
@@ -208,9 +212,9 @@ async function doRequest(env, db, app, b, ip) {
     return J({ ok: false, err: "슈퍼앱은 대표 전용입니다" }, 403);
   }
   let staff = null, who = "";
-  if (app === "jeongsan") { // Rev02: 등록된 직원 번호만(문자 안 보냄)
+  if (staffApp(app)) { // Rev02: 등록된 직원 번호만(문자 안 보냄)
     staff = await staffByPhone(env, db, phone);
-    if (!staff) {
+    if (!staffOk(app, staff)) {
       await new Promise((r) => setTimeout(r, 600));
       await logChange(db, "미등록번호", "입장거절", `${A.name} ${showPhone(phone)}`);
       return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다. 대표님께 번호 등록을 요청해 주세요" }, 403);
@@ -325,13 +329,13 @@ export async function onRequest(ctx) {
     if (v.res) return v.res;
     const { phone, row } = v;
     let staff = null;
-    if (app === "jeongsan") { staff = await staffByPhone(env, db, phone); if (!staff) return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다" }, 403); }
+    if (staffApp(app)) { staff = await staffByPhone(env, db, phone); if (!staffOk(app, staff)) return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다" }, 403); }
     const dev = b64u(crypto.getRandomValues(new Uint8Array(12)));
     await db.prepare("INSERT INTO gate_devices(id,phone,name,app,created,last_seen,revoked,ua,staff_no) VALUES(?,?,?,?,?,?,0,?,?)")
       .bind(dev, phone, staff ? staff.name : row.name, app, kstStr(), kstStr(), (req.headers.get("user-agent") || "").slice(0, 160), staff ? staff.no : null).run();
     await logChange(db, staff ? `${staff.no} ${staff.name}` : row.name || "", "입장승인", `${A.name} ${showPhone(phone)} (기기 ${dev.slice(0, 6)})`);
     const out = { ok: true, home: A.home, days: passDays(A) };
-    if (staff) { out.token = await appToken(env, staff.no); out.me = pubStaff(staff); } // 정산앱 자동 로그인(직원번호·비번 없음)
+    if (staff && app === "jeongsan") { out.token = await appToken(env, staff.no); out.me = pubStaff(staff); } // 정산앱 자동 로그인(직원번호·비번 없음)
     return J(out, 200, { "set-cookie": setCookie(app, await makePass(env, app, dev), passDays(A) * 86400) });
   }
 
