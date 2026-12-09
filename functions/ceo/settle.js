@@ -1,8 +1,8 @@
 // /ceo/settle — 2_정산서앱 휴대폰 보기 (읽기 전용). 입장은 _middleware.js(대표님 휴대폰 문자인증)가 먼저 막는다.
 // 2026-12-09: 경리 보기(/acct/settle)도 같은 함수를 쓴다 — who="acct"면 경리판 화면 파일·경리 우체통·역할 고정
 export async function settleView(env, who) {
-  const acct = who === "acct";
-  const o = env.JSR2 ? await env.JSR2.get(acct ? "settle/acct.html" : "settle/latest.html") : null;
+  const acct = who === "acct" || who === "mgr", mgr = who === "mgr";
+  const o = env.JSR2 ? await env.JSR2.get(acct && !mgr ? "settle/acct.html" : "settle/latest.html") : null;
   if (!o) return new Response("<meta charset=utf-8><p style='font:16px sans-serif;padding:24px'>아직 대표님 PC에서 정산서가 올라오지 않았습니다. 사무실 PC의 2_정산서앱이 켜져 있으면 몇 분 안에 올라옵니다.</p>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
   let html = await o.text();
   const at = (o.customMetadata || {}).builtAt || "";
@@ -14,11 +14,11 @@ export async function settleView(env, who) {
     .replace('href="/app.webmanifest"', 'href="/ceo/settle.webmanifest"')
     .replace('href="/app-icon-192.png"', 'href="/ceo/icon-192.png"');
   const bar = acct
-    ? `<div style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">경리 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
+    ? `<div style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">${mgr ? "이민준 부장 보기" : "임지수 과장 보기"} · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
     : `<div style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
   html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
   // 경리 보기: 화면이 저장값(역할)을 읽기 전에 역할·우체통을 정해 둔다 — <head> 맨 앞
-  if (acct) html = html.replace(/<head([^>]*)>/i, (m) => m + "<script>window.__ROLE='acct';window.__RQ='/acct/settle-req';</script>");
+  if (acct) html = html.replace(/<head([^>]*)>/i, (m) => m + `<script>window.__ROLE='${mgr ? "mgr" : "acct"}';window.__RQ='/acct/settle-req';</script>`);
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
 }
 export const onRequestGet = ({ env }) => settleView(env, "ceo");
