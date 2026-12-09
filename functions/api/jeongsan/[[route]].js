@@ -26,7 +26,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)`,
 ];
 // Rev02: 위치(주소·GPS)로 현장 자동 정리용 칸 — 이미 있는 DB에도 덧붙인다
-const ADD_COLS = ["lat REAL", "lng REAL", "addr TEXT", "store TEXT", "auto TEXT", "km REAL", "how TEXT"]; // Rev03: km(배정 거리), how(auto=자동배정 / pick=직접 / unsorted=미분류 / ceo=대표영업비 / fix=나중에 고침)
+const ADD_COLS = ["lat REAL", "lng REAL", "addr TEXT", "store TEXT", "auto TEXT", "km REAL", "how TEXT", "phone TEXT", "rq TEXT", "rqs TEXT", "rqnote TEXT"]; // 2026-12-09 지품 요청(kind=req): phone 받는 곳 전화, rq 요청 내용 JSON(when 환급/지급, what), rqs 상태(대기/승인/반려/지품기입), rqnote 과장님 메모 // Rev03: km(배정 거리), how(auto=자동배정 / pick=직접 / unsorted=미분류 / ceo=대표영업비 / fix=나중에 고침)
 let ready = false;
 async function init(db) {
   if (ready) return;
@@ -142,6 +142,24 @@ async function readReceipt(env, file) {
   return { ok: true, ai: true, date, amount: amt || "", store: String(o.store || "").slice(0, 60), addr: String(o.addr || "").slice(0, 160) };
 }
 
+// 2026-12-09 지품 요청 캡처(견적서·카톡·문자·영수증) 읽기 — 계좌번호는 읽지 않는다(과장님이 사진·계좌번호 시트로 확인)
+async function readRequest(env, file) {
+  if (!env.AI) return { ok: true, ai: false };
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  const url = `data:${file.type || "image/jpeg"};base64,${btoa(bin)}`;
+  const model = env.JS_OCR_MODEL || "@cf/meta/llama-4-scout-17b-16e-instruct";
+  const ask = "이 한국어 캡처(견적서·거래명세서·카톡·문자·영수증)에서 돈을 받을 곳과 금액을 읽어 JSON 한 줄로만 답하라. 키: vendor(받을 업체나 사람 이름), phone(전화번호), amount(지급할 합계 금액 숫자만), date(YYYY-MM-DD, 사용일이나 지급일), what(무엇에 대한 돈인지 20자 안). 계좌번호는 적지 마라. 안 보이면 빈 문자열.";
+  const out = await env.AI.run(model, { messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url } }] }], max_tokens: 300 });
+  const raw = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response || out || "");
+  const mm = raw.match(/\{[\s\S]*\}/);
+  let o = {}; try { o = mm ? JSON.parse(mm[0]) : {}; } catch (e) {}
+  const amt = Math.round(Number(String(o.amount || "").replace(/[^\d.]/g, "")) || 0);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(o.date || "")) ? o.date : "";
+  const phone = (String(o.phone || "").match(/0\d{1,2}-?\d{3,4}-?\d{4}/) || [""])[0];
+  return { ok: true, ai: true, vendor: String(o.vendor || "").slice(0, 40), phone, amount: amt || "", date, what: String(o.what || "").slice(0, 40) };
+}
+
 async function pinHash(pin, saltB64) {
   const salt = saltB64 ? fromB64u(saltB64) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(String(pin)), "PBKDF2", false, ["deriveBits"]);
@@ -227,6 +245,15 @@ export async function onRequest(ctx) {
         for (const id of b.ids || []) await db.prepare("UPDATE recs SET synced=1 WHERE id=?").bind(id).run();
         return J({ ok: true });
       }
+      if (r1 === "reqstate" && m === "PUT") { // 2026-12-09 PC 정산앱에서 과장님이 승인·반려한 지품 요청 상태 → 직원 휴대폰 내역에 표시
+        const b = await req.json(); let n = 0;
+        for (const x of b.list || []) {
+          if (!x.id || !["대기", "승인", "반려", "지품기입"].includes(x.state)) continue;
+          const r = await db.prepare("UPDATE recs SET rqs=?, rqnote=? WHERE id=? AND kind='req'").bind(x.state, String(x.note || "").slice(0, 200), x.id).run();
+          n += (r.meta && r.meta.changes) || 0;
+        }
+        return J({ ok: true, n });
+      }
       if (r1 === "logs" && m === "GET") {
         const day = new URL(req.url).searchParams.get("day") || today();
         const rs = await db.prepare("SELECT at,who,act,detail FROM logs WHERE day=? ORDER BY id").bind(day).all();
@@ -275,6 +302,12 @@ export async function onRequest(ctx) {
       if (file.size > 8 * 1024 * 1024) return J({ ok: true, ai: false, why: "사진이 커서 자동 읽기 생략" });
       try { return J(await readReceipt(env, file)); } catch (e) { return J({ ok: true, ai: false, why: "자동 읽기 실패: " + (e && e.message) }); }
     }
+    if (r0 === "readreq" && m === "POST") {
+      const f = await req.formData(); const file = f.get("file");
+      if (!file || typeof file !== "object" || !file.size) return ERR("사진이 없습니다");
+      if (file.size > 8 * 1024 * 1024) return J({ ok: true, ai: false, why: "사진이 커서 자동 읽기 생략" });
+      try { return J(await readRequest(env, file)); } catch (e) { return J({ ok: true, ai: false, why: "자동 읽기 실패: " + (e && e.message) }); }
+    }
     if (r0 === "pin" && m === "POST") {
       const b = await req.json();
       const h0 = await pinHash(String(b.old || ""), me.pin_salt);
@@ -293,7 +326,7 @@ export async function onRequest(ctx) {
       const ym = date.slice(0, 7);
       const closed = (await meta(db, "closed")) || {};
       if (closed[ym]) return ERR(`${ym}월은 마감되었습니다. 전권 직원에게 말씀하세요`);
-      const kind = f.get("kind") === "card" ? "card" : "receipt";
+      const kind = f.get("kind") === "card" ? "card" : f.get("kind") === "req" ? "req" : "receipt";
       const id = crypto.randomUUID().slice(0, 13).replace(/-/g, "") + Date.now().toString(36).slice(-4);
       let fileKey = null, fileName = null, fileType = null;
       const file = f.get("file");
@@ -306,6 +339,21 @@ export async function onRequest(ctx) {
         await env.JSR2.put(fileKey, file.stream(), { httpMetadata: { contentType: fileType } });
       }
       if (!fileKey && kind === "card") return ERR("카드내역 파일을 골라 주세요");
+      if (kind === "req") { // 2026-12-09 지품 요청 — 현장 자동 배정·영업비 규칙 없이 그대로 저장, 과장님이 PC 정산앱에서 승인
+        const amt = Math.round(Number(String(f.get("amount") || "0").replace(/[^\d.-]/g, "")) || 0);
+        const vendor = String(f.get("store") || "").trim().slice(0, 60), phone = String(f.get("phone") || "").replace(/[^\d-]/g, "").slice(0, 20);
+        if (!amt) return ERR("금액을 넣어 주세요");
+        if (!vendor && !phone && !fileKey) return ERR("받는 곳(이름)이나 전화번호, 또는 캡처를 넣어 주세요");
+        const when = f.get("when") === "환급" ? "환급" : "지급";
+        const rq = JSON.stringify({ when, what: String(f.get("what") || "").slice(0, 80), due: String(f.get("due") || "").slice(0, 10) });
+        let site = String(f.get("site") || "").slice(0, 120); if (!site || site === "__auto") site = UNSORTED;
+        const cat = CATS.includes(f.get("cat")) ? f.get("cat") : "기타";
+        await db.prepare("INSERT INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,store,phone,rq,rqs,how) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(id, me.no, me.name, "req", ym, date, site, String(f.get("site_no") || ""), cat, amt, when === "환급" ? "직원 먼저 냄" : "지급 요청",
+            String(f.get("memo") || "").slice(0, 300), fileKey, fileName, fileType, nowStr(), vendor, phone, rq, "대기", "pick").run();
+        await log(db, who, "지품요청", `${date} ${amt}원 ${vendor || phone} → ${site} (${when})`);
+        return J({ ok: true, id, site, req: true });
+      }
       const amount = Math.round(Number(String(f.get("amount") || "0").replace(/[^\d.-]/g, "")) || 0);
       const cat = CATS.includes(f.get("cat")) ? f.get("cat") : kind === "card" ? "카드내역" : "기타";
       // Rev02: 주소·GPS
@@ -502,8 +550,8 @@ export async function onRequest(ctx) {
 async function report(db, ym, onlyNo) {
   ym = /^\d{4}-\d{2}$/.test(ym || "") ? ym : today().slice(0, 7);
   const rs = onlyNo
-    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
-    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
+    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind<>'req' AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
+    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind<>'req' GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
   const closed = (await meta(db, "closed")) || {};
   return { ok: true, ym, closed: closed[ym] || null, rows: rs.results };
 }
