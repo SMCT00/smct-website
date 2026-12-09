@@ -1,0 +1,27 @@
+{
+  "id": "/acct/settle",
+  "name": "2_정산서앱 (경리)",
+  "short_name": "정산서앱",
+  "description": "에스엠씨티건설 현장 정산 — 경리 보기",
+  "start_url": "/acct/settle",
+  "scope": "/acct/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b132b",
+  "theme_color": "#0b132b",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/icons/settle/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/settle/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

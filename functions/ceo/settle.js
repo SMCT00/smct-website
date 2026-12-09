@@ -11,8 +11,9 @@ export async function settleView(env, who) {
     .replace("if(!SRV){SE.err=", "if(!SRV&&window.__SE){SE.d=window.__SE;SE.err='';return}if(!SRV){SE.err=")
     .replace("if(!SRV){VN.err=", "if(!SRV&&window.__VN){VN.d=window.__VN;VN.err='';return}if(!SRV){VN.err=")
     // 2026-12-08 휴대폰 홈 화면에 앱으로 설치: PC용 manifest·아이콘 주소를 휴대폰용으로 바꾼다 (서비스 워커 없음)
-    .replace('href="/app.webmanifest"', 'href="/ceo/settle.webmanifest"')
-    .replace('href="/app-icon-192.png"', 'href="/ceo/icon-192.png"');
+    .replace('href="/app.webmanifest"', acct ? 'href="/icons/settle/acct.webmanifest"' : 'href="/icons/settle/ceo.webmanifest"')
+    .replace('href="/app-icon-192.png"', 'href="/icons/settle/apple-touch-icon.png"')
+    .replace('</head>', '<link rel="icon" href="/icons/settle/favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/icons/settle/apple-touch-icon.png"><meta name="theme-color" content="#0b132b"></head>');
   const bar = acct
     ? `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">${mgr ? "이민준 부장 보기" : "임지수 과장 보기"} · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
     : `<div class="noprint" style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
