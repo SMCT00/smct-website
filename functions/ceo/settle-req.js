@@ -7,21 +7,23 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 const PATHS = new Set(["/api/fix", "/api/fix/undo", "/api/fix/repin", "/api/works/ack", "/api/works/alert", "/api/approve", "/api/refresh", "/api/vendor/meta", "/api/upload", "/api/card/site", "/api/vendor/req", "/api/payfix", "/api/fix/review", "/api/equip/ack", "/api/close/run", "/api/draft", "/api/jipum/sheet"]);
 const ID = /^[0-9a-z]{8,40}$/;
 
-export async function onRequestGet({ request: req, env }) {
+export async function reqGet(req, env, who) {
   if (!env.JSR2) return J({ ok: false, err: "서버 설정 없음" }, 503);
   const u = new URL(req.url);
   if (u.searchParams.get("ver")) {
-    const h = await env.JSR2.head("settle/latest.html");
+    const h = await env.JSR2.head(who === "acct" ? "settle/acct.html" : "settle/latest.html");
     return J({ ok: true, up: h ? (h.customMetadata || {}).up || "" : "", builtAt: h ? (h.customMetadata || {}).builtAt || "" : "" });
   }
   const id = u.searchParams.get("id") || "";
   if (!ID.test(id)) return J({ ok: false, err: "번호 오류" }, 400);
   const o = await env.JSR2.get(`settle/res/${id}.json`);
   if (!o) return J({ ok: true, done: false });
-  return J(Object.assign({ ok: true, done: true }, await o.json()));
+  const r = await o.json();
+  if ((r.who || "ceo") !== who) return J({ ok: false, err: "번호 오류" }, 404);   // 2026-12-09: 경리 보기는 대표님 요청 결과를 못 읽음
+  return J(Object.assign({ ok: true, done: true }, r));
 }
 
-export async function onRequestPost({ request: req, env }) {
+export async function reqPost(req, env, who) {
   if (!env.JSR2) return J({ ok: false, err: "서버 설정 없음" }, 503);
   const org = req.headers.get("origin");
   if (org && org !== new URL(req.url).origin) return J({ ok: false, err: "이 화면에서만" }, 403);
@@ -32,6 +34,8 @@ export async function onRequestPost({ request: req, env }) {
   if (t.length > 200000 && d && d.path !== "/api/upload") return J({ ok: false, err: "요청이 너무 큽니다" }, 413);
   if (!d || !PATHS.has(d.path) || typeof d.body !== "object" || !d.body) return J({ ok: false, err: "휴대폰에서 할 수 없는 기능입니다" }, 400);
   const id = Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(2)).reduce((a, x) => a + x.toString(36), "");
-  await env.JSR2.put(`settle/req/${id}.json`, JSON.stringify({ id, path: d.path, body: d.body, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
+  await env.JSR2.put(`settle/req/${id}.json`, JSON.stringify({ id, who, path: d.path, body: d.body, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
   return J({ ok: true, id });
 }
+export const onRequestGet = ({ request, env }) => reqGet(request, env, "ceo");
+export const onRequestPost = ({ request, env }) => reqPost(request, env, "ceo");
