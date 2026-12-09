@@ -182,7 +182,7 @@ function render() {
 function go(t) { S.tab = t; render(); scrollTo(0, 0); }
 // 2026-12-09 럭셔리 모션: 화면이 바뀔 때 카드가 차례로 떠오름 · 금액 0→값
 const lxCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-function lxIn() { if (lxCalm()) return; requestAnimationFrame(() => [...document.querySelectorAll("#pg > .card, #pg > div > .card")].slice(0, 12).forEach((e, i) => { e.classList.remove("lxIn"); void e.offsetWidth; e.style.animationDelay = i * 70 + "ms"; e.classList.add("lxIn"); })); }
+function lxIn() { if (lxCalm()) return; requestAnimationFrame(() => [...document.querySelectorAll("#pg > .card, #pg > div > .card")].slice(0, 12).forEach((e, i) => { e.classList.remove("lxIn"); void e.offsetWidth; e.style.animationDelay = i * 70 + "ms"; e.classList.add("lxIn"); })); setTimeout(() => document.querySelectorAll(".lxIn").forEach((e) => e.classList.remove("lxIn")), 2200); }
 function countTo(el, v, suf = "") { if (!el) return; if (lxCalm() || !v) { el.textContent = won(v) + suf; return; } const t0 = performance.now(), D = 1100; const st = (n) => { const p = Math.min(1, (n - t0) / D); el.textContent = won(Math.round(v * (1 - Math.pow(1 - p, 3)))) + suf; if (p < 1 && el.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st); setTimeout(() => { if (el.isConnected) el.textContent = won(v) + suf; }, D + 400); }
 async function login() {
   try {
