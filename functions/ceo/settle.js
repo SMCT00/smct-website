@@ -7,16 +7,18 @@ export async function settleView(env, who) {
   let html = await o.text();
   const at = (o.customMetadata || {}).builtAt || "";
   // 휴대폰 보기는 읽기 전용: PC 서버 기능(새로고침·지품 올리기·적용 버튼)을 끈다
-  html = html.replace("const SRV=location.protocol.startsWith('http');", acct ? "const SRV=false;window.__REMOTE=1;window.__ROLE='acct';window.__RQ='/acct/settle-req';" : "const SRV=false;window.__REMOTE=1;")
+  html = html.replace("const SRV=location.protocol.startsWith('http');", "const SRV=false;window.__REMOTE=1;")
     .replace("if(!SRV){SE.err=", "if(!SRV&&window.__SE){SE.d=window.__SE;SE.err='';return}if(!SRV){SE.err=")
     .replace("if(!SRV){VN.err=", "if(!SRV&&window.__VN){VN.d=window.__VN;VN.err='';return}if(!SRV){VN.err=")
     // 2026-12-08 휴대폰 홈 화면에 앱으로 설치: PC용 manifest·아이콘 주소를 휴대폰용으로 바꾼다 (서비스 워커 없음)
     .replace('href="/app.webmanifest"', 'href="/ceo/settle.webmanifest"')
     .replace('href="/app-icon-192.png"', 'href="/ceo/icon-192.png"');
   const bar = acct
-    ? `<div style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">경리 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (사무실 PC가 켜져 있어야 함)</div>`
+    ? `<div style="position:sticky;top:0;z-index:99;background:#2F6B4F;color:#fff;font:700 13px sans-serif;padding:6px 12px;text-align:center">경리 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재·지품 저장은 사무실 PC로 전달돼 1~2분 뒤 반영 (정산앱을 켠 PC가 켜져 있고 인터넷에 붙어 있어야 함)</div>`
     : `<div style="position:sticky;top:0;z-index:99;background:#C9A44C;color:#0E1B33;font:700 13px sans-serif;padding:6px 12px;text-align:center">휴대폰 보기 · PC 기준 ${at.replace(/[<>"]/g, "")} · 고치기·확인·결재는 사무실 PC로 전달돼 1~2분 뒤 반영 · <a href="/ceo/" style="color:#0E1B33">← 슈퍼앱 입구</a></div>`;
   html = html.replace(/<body([^>]*)>/i, (m) => m + bar);
+  // 경리 보기: 화면이 저장값(역할)을 읽기 전에 역할·우체통을 정해 둔다 — <head> 맨 앞
+  if (acct) html = html.replace(/<head([^>]*)>/i, (m) => m + "<script>window.__ROLE='acct';window.__RQ='/acct/settle-req';</script>");
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
 }
 export const onRequestGet = ({ env }) => settleView(env, "ceo");
