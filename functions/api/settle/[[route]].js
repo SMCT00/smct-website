@@ -25,6 +25,17 @@ export async function onRequest({ request: req, env, params }) {
     await env.JSR2.delete(`settle/req/${d.id}.json`);
     return J({ ok: true });
   }
+  // 2026-12-09: 거래처 서류(사업자등록증·계약서) 보기용 — PC가 올리고 /ceo/settle-doc·/acct/settle-doc 에서만 보임. 통장사본은 PC가 안 올림
+  if (path[0] === "doc" && req.method === "POST") {
+    const id = req.headers.get("x-doc-id") || "";
+    if (!/^[0-9a-f]{24}$/.test(id)) return J({ ok: false, err: "번호 오류" }, 400);
+    const ct = req.headers.get("x-ctype") || "application/octet-stream";
+    if (!/^(application\/pdf|image\/(jpeg|png|gif|webp|heic|tiff|bmp)|application\/octet-stream)$/.test(ct)) return J({ ok: false, err: "형식 오류" }, 400);
+    const b = await req.arrayBuffer();
+    if (b.byteLength < 10 || b.byteLength > 15e6) return J({ ok: false, err: "크기 오류" }, 400);
+    await env.JSR2.put(`settle/docs/${id}`, b, { httpMetadata: { contentType: ct }, customMetadata: { name: (req.headers.get("x-name") || "").slice(0, 200) } });
+    return J({ ok: true, id });
+  }
   if (path[0] !== "upload" || req.method !== "POST") return J({ ok: false, err: "없는 주소" }, 404);
   const html = await req.text();
   if (html.length < 1000 || html.length > 20e6 || !/2_정산서앱/.test(html)) return J({ ok: false, err: "정산서앱 화면이 아닙니다" }, 400);
