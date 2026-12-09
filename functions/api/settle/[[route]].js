@@ -19,9 +19,7 @@ export async function onRequest({ request: req, env, params }) {
   if (path[0] === "done" && req.method === "POST") {
     const d = await req.json().catch(() => ({}));
     if (!/^[0-9a-z]{8,40}$/.test(d.id || "")) return J({ ok: false, err: "번호 오류" }, 400);
-    const q0 = await env.JSR2.get(`settle/req/${d.id}.json`);
-    const who = q0 ? ((await q0.json().catch(() => ({}))).who || "ceo") : (d.who === "acct" ? "acct" : "ceo");   // 2026-12-09: 결과는 요청한 쪽만 읽게
-    await env.JSR2.put(`settle/res/${d.id}.json`, JSON.stringify({ who, code: d.code | 0, res: d.res || {}, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
+    await env.JSR2.put(`settle/res/${d.id}.json`, JSON.stringify({ code: d.code | 0, res: d.res || {}, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
     await env.JSR2.delete(`settle/req/${d.id}.json`);
     return J({ ok: true });
   }
@@ -29,7 +27,6 @@ export async function onRequest({ request: req, env, params }) {
   const html = await req.text();
   if (html.length < 1000 || html.length > 20e6 || !/2_정산서앱/.test(html)) return J({ ok: false, err: "정산서앱 화면이 아닙니다" }, 400);
   const at = req.headers.get("x-built-at") || "";
-  const view = req.headers.get("x-view") === "acct" ? "acct" : "latest";   // 2026-12-09: 경리 보기 화면은 따로
-  await env.JSR2.put(`settle/${view}.html`, html, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { builtAt: at, up: new Date().toISOString() } });
-  return J({ ok: true, size: html.length, builtAt: at, view });
+  await env.JSR2.put("settle/latest.html", html, { httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { builtAt: at, up: new Date().toISOString() } });
+  return J({ ok: true, size: html.length, builtAt: at });
 }

@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/api/*", "/ai-private/*", "/jeongsan/*", "/ceo/*", "/acct/*"],
+  "include": ["/api/*", "/ai-private/*", "/jeongsan/*", "/ceo/*"],
   "exclude": []
 }
