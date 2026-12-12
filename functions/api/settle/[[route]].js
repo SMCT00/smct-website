@@ -37,7 +37,10 @@ export async function onRequest({ request: req, env, params }) {
     return J({ ok: true, id });
   }
   if (path[0] !== "upload" || req.method !== "POST") return J({ ok: false, err: "없는 주소" }, 404);
-  const html = await req.text();
+  // 2026-12-12 대표님 "바로 반응되게": PC가 압축(gzip)해서 올리면 7MB → 1MB 안팎이라 빨리 올라옴 — 여기서 풀어서 저장
+  let html;
+  try { html = req.headers.get("x-gz") === "1" ? await new Response(req.body.pipeThrough(new DecompressionStream("gzip"))).text() : await req.text(); }
+  catch { return J({ ok: false, err: "압축 풀기 실패" }, 400); }
   if (html.length < 1000 || html.length > 20e6 || !/2_정산서앱/.test(html)) return J({ ok: false, err: "정산서앱 화면이 아닙니다" }, 400);
   const at = req.headers.get("x-built-at") || "";
   const view = req.headers.get("x-view") === "acct" ? "acct" : "latest";   // 2026-12-09: 경리 보기 화면은 따로
