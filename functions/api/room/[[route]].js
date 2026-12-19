@@ -17,6 +17,14 @@ const save=JSON.stringify
 /* 처음 명단: 현직이고 이름이 하나뿐인 7명을 모두 '잠김'으로. 이미 있는 설정은 건드리지 않는다 */
 const seed="INSERT OR IGNORE INTO room_members(no,enabled,dbx_scope) SELECT no,0,CASE WHEN name IN ('이민준','임지수') THEN 'all' ELSE 'site' END FROM staff WHERE active=1 AND name IN ('조현기','이두진','이민준','정대성','김상영','임지수','원지유') GROUP BY name HAVING count(*)=1"
 
+/* PC 열쇠(무작위 64자)는 사무실 PC에만 있고 여기에는 지문(SHA-256)만 둔다. 지문으로 열쇠를 되살릴 수 없다 */
+const PC_HASH="a0b0cb0b251320aabf9eaa92bf29b1fd087fa55037b3f90d8066668c6e88322f"
+async function pcOk(key,want){
+ if(!valid(key,64)||!/^[0-9a-f]{64}$/.test(key))return false
+ const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))
+ return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("")===want
+}
+
 export async function onRequest({request:r,env}){
  try{
   const url=new URL(r.url), op=url.pathname.slice("/api/room/".length)
@@ -24,7 +32,7 @@ export async function onRequest({request:r,env}){
   requireOk(r.method==="POST"&&/^application\/json(?:;|$)/i.test(r.headers.get("content-type")||""),415)
   let no
   if(pc){
-   requireOk(env.ROOM_PC_KEY && r.headers.get("x-sync-key")===env.ROOM_PC_KEY,403)
+   requireOk(await pcOk(r.headers.get("x-sync-key"),env.ROOM_PC_HASH||PC_HASH),403)
   }else{
    requireOk(r.headers.get("origin")===url.origin,403)
    const d=await checkPass(env,r,admin?"ceo":"room")
