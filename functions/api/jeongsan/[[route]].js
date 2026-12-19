@@ -236,6 +236,7 @@ export async function onRequest(ctx) {
         return J({ ok: true, list: rs.results });
       }
       if (r1 === "file" && m === "GET") {
+        if (path.slice(2).join("/").startsWith("room/")) return ERR("파일 없음", 404);
         const o = await env.JSR2.get(path.slice(2).join("/"));
         if (!o) return ERR("파일 없음", 404);
         return new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "application/octet-stream" } });
@@ -430,6 +431,7 @@ export async function onRequest(ctx) {
     if (r0 === "file" && m === "GET" && path[1]) {
       const r = await db.prepare("SELECT * FROM recs WHERE id=?").bind(path[1]).first();
       if (!r || !r.file_key || (r.no !== me.no && !full)) return ERR("볼 수 없습니다", 403);
+      if (r.file_key.startsWith("room/")) return ERR("볼 수 없습니다", 403);
       const o = await env.JSR2.get(r.file_key);
       if (!o) return ERR("파일 없음", 404);
       return new Response(o.body, { headers: { "content-type": r.file_type || "application/octet-stream", "cache-control": "private, max-age=3600" } });

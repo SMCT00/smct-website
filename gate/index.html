@@ -87,6 +87,7 @@ document.getElementById('gIco').href='/icons/'+k+'/favicon-32.png';document.getE
 const q = new URLSearchParams(location.search);
 // Rev05(2026-12-08): 손님용 ai(AI 인테리어)·color(외벽 색상 시뮬레이터) 추가 — 코드는 대표님께 가고 대표님이 손님에게 보내 줌
 const APPS = {
+  room: { home: "/room/", pre: ["/room/"], label: "직원방" },
   jeongsan: { home: "/jeongsan/install.html", pre: ["/jeongsan/"], label: "3_현장경비앱" },
   ceo: { home: "/ceo/", pre: ["/ceo/"], label: "1_슈퍼앱 · 대표 전용" },
   acct: { home: "/acct/settle", pre: ["/acct/"], label: "2_정산서앱 · 경리 보기" },

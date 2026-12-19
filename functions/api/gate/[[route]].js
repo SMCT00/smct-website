@@ -30,6 +30,7 @@ const kstStr = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(
 //   (대표님이 직접 전달하거나, /gate/admin 의 [손님에게 코드 문자 보내기] 한 번 누르면 회사 번호로 손님에게 문자)
 //   pub: 아무 번호나 요청 가능(직원명단 확인 없음) · days: 입장 유지 일수 · ext: 다른 사이트(자재마당 서버)가 연동 키로만 부름
 export const APPS = {
+  room: {name:"직원방",short:"직원방",home:"/room/",prefix:["/room/"]},
   jeongsan: { name: "현장경비앱", short: "현장경비앱", home: "/jeongsan/install.html", prefix: ["/jeongsan/"] },
   ceo: { name: "슈퍼앱(대표 전용)", short: "슈퍼앱", home: "/ceo/", prefix: ["/ceo/"], ceoOnly: true },
   // 2026-12-09 대표님 지시: 경리 전용 정산서앱(/acct/settle) — 직원명단 전권(full) 직원 휴대폰만, 코드는 대표님께
@@ -131,7 +132,7 @@ async function makePass(env, app, dev) {
 }
 // ───── 정산앱 직원 찾기·경비앱 토큰(경비앱 서버와 같은 형식: {no,exp} + HMAC(JS_SECRET), 30일)
 const ceoStaffNo = (env) => String(env.CEO_STAFF_NO || "1001");
-const staffApp = (app) => app === "jeongsan" || app === "acct";   // 직원명단으로 들어오는 앱
+const staffApp = (app) => app === "jeongsan" || app === "acct" || app === "room";   // 직원명단으로 들어오는 앱
 const staffOk = (app, s) => !!s && (!APPS[app].staffFull || s.role === "full");   // 경리 정산앱은 전권 직원만
 export async function staffByPhone(env, db, phone) {
   if (!phone) return null;
@@ -166,6 +167,7 @@ export async function checkPass(env, req, app, touch = false) {
   if (staffApp(app)) { // Rev02: 직원이 삭제(비활성)되거나 번호가 바뀌면 그 휴대폰은 자동 무효 (경리 정산앱은 전권이 빠져도 무효)
     const s = await staffByPhone(env, env.JSDB, d.phone);
     if (!staffOk(app, s) || (d.staff_no && s.no !== d.staff_no)) return null;
+    if(app==="room" && (d.staff_no!==s.no || !await allowedRoom(env.JSDB,s))) return null;
     d.staff = s;
   }
   if (touch && (d.last_seen || "").slice(0, 10) !== kstStr().slice(0, 10)) await env.JSDB.prepare("UPDATE gate_devices SET last_seen=? WHERE id=?").bind(kstStr(), d.id).run();
@@ -214,7 +216,7 @@ async function doRequest(env, db, app, b, ip) {
   let staff = null, who = "";
   if (staffApp(app)) { // Rev02: 등록된 직원 번호만(문자 안 보냄)
     staff = await staffByPhone(env, db, phone);
-    if (!staffOk(app, staff)) {
+    if (!staffOk(app, staff) || (app==="room" && !await allowedRoom(db,staff))) {
       // 2026-12-10 대표님 "핸드폰으로 다운 받았는데 안 열린다": 직원 앱 받기의 2_정산서앱은 경리용(/acct). 대표님 번호면 대표 정산앱(/ceo/settle)으로 보낸다
       if (app === "acct" && phone === ceoPhone) return J({ ok: false, go: "/gate/?app=ceo&next=%2Fceo%2Fsettle", err: "대표님 번호입니다 — 대표님 정산앱으로 이동합니다" }, 409);
       await new Promise((r) => setTimeout(r, 600));
@@ -331,7 +333,7 @@ export async function onRequest(ctx) {
     if (v.res) return v.res;
     const { phone, row } = v;
     let staff = null;
-    if (staffApp(app)) { staff = await staffByPhone(env, db, phone); if (!staffOk(app, staff)) return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다" }, 403); }
+    if (staffApp(app)) { staff = await staffByPhone(env, db, phone); if (!staffOk(app, staff) || (app==="room" && !await allowedRoom(db,staff))) return J({ ok: false, err: "등록되지 않은 휴대폰 번호입니다" }, 403); }
     const dev = b64u(crypto.getRandomValues(new Uint8Array(12)));
     await db.prepare("INSERT INTO gate_devices(id,phone,name,app,created,last_seen,revoked,ua,staff_no) VALUES(?,?,?,?,?,?,0,?,?)")
       .bind(dev, phone, staff ? staff.name : row.name, app, kstStr(), kstStr(), (req.headers.get("user-agent") || "").slice(0, 160), staff ? staff.no : null).run();
@@ -436,4 +438,10 @@ export async function onRequest(ctx) {
     return J({ ok: false, err: "없는 주소" }, 404);
   }
   return J({ ok: false, err: "없는 주소" }, 404);
+}
+
+export const memberDDL = "CREATE TABLE IF NOT EXISTS room_members(no TEXT PRIMARY KEY,enabled INTEGER DEFAULT 0,dbx_scope TEXT NOT NULL CHECK(dbx_scope IN ('site','all')))";
+async function allowedRoom(db,s){
+  await db.prepare(memberDDL).run();
+  return db.prepare("SELECT no FROM room_members WHERE no=? AND enabled=1").bind(s.no).first();
 }
