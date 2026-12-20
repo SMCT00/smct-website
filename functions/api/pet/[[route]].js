@@ -5,13 +5,11 @@ const PC_HASH="09495001fd45790c6d3447bc2215c2b1d83f329013ad8c312a4256389f0e6fff"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
 const need=(ok,status=400)=>{if(!ok)throw status}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const DDL=["CREATE TABLE IF NOT EXISTS pet_jobs(id TEXT PRIMARY KEY,at INTEGER,state TEXT,req TEXT,res TEXT)","CREATE TABLE IF NOT EXISTS pet_meta(k TEXT PRIMARY KEY,v INTEGER)"]
+const DDL=["CREATE TABLE IF NOT EXISTS pet_jobs(id TEXT PRIMARY KEY,at INTEGER,state TEXT,req TEXT,res TEXT)","CREATE TABLE IF NOT EXISTS pet_meta(k TEXT PRIMARY KEY,v INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin(id TEXT PRIMARY KEY,invite TEXT,until INTEGER,uses INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin_in(hash TEXT PRIMARY KEY,id TEXT,at INTEGER)"]
 let ready=false
-async function pcOk(key){
- if(!/^[0-9a-f]{64}$/.test(key||""))return false
- const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))
- return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("")===PC_HASH
-}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")
+const sha=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))
+const pcOk=async key=>/^[0-9a-f]{64}$/.test(key||"")&&await sha(key)===PC_HASH
 async function read(r,max){
  need(+r.headers.get("content-length")<=max,413)
  const reader=r.body?.getReader(),decoder=new TextDecoder()
@@ -26,19 +24,43 @@ async function read(r,max){
 }
 export async function onRequest({request:r,env}){
  try{
-  const url=new URL(r.url),op=url.pathname.slice("/api/pet/".length),post=r.method==="POST",db=env.JSDB
+  const url=new URL(r.url),full=url.pathname.slice("/api/pet/".length),guest=full.startsWith("kin/"),op=guest?full.slice(4):full,post=r.method==="POST",db=env.JSDB
   need(post||r.method==="GET",405)
   if(post)need(/^application\/json(?:;|$)/i.test(r.headers.get("content-type")||""),415)
   const q=(sql,...args)=>args.length?db.prepare(sql).bind(...args):db.prepare(sql)
-  const pc=op.startsWith("pc/")
+  const pc=!guest&&op.startsWith("pc/")
   if(pc)need(post&&await pcOk(r.headers.get("x-sync-key")),403)
   else{
    if(post)need(r.headers.get("origin")===url.origin,403)
    need(/^[a-zA-Z]{1,20}$/.test(op),404)
-   if(!await checkPass(env,r,"ceo"))return json({error:"휴대폰 인증이 필요해요. 슈퍼앱을 먼저 열어 주세요."},403)
+   if(!guest&&!await checkPass(env,r,"ceo"))return json({error:"휴대폰 인증이 필요해요. 슈퍼앱을 먼저 열어 주세요."},403)
   }
   if(!ready){await db.batch(DDL.map(s=>q(s)));ready=true}
   const now=Date.now()
+  // 가족 초대: 글자 대신 지문만 둔다. 초대가 거두어지면 들어온 표도 함께 지운다.
+  if(op==="pc/kin"){
+   const {list}=JSON.parse(await read(r,20000))
+   need(Array.isArray(list)&&list.length<=12&&list.every(k=>/^[a-f0-9-]{36}$/.test(k.id)&&/^[0-9a-f]{64}$/.test(k.invite)&&Number.isSafeInteger(k.until)))
+   const keep=list.map(()=>"?").join(",")||"''",ids=list.map(k=>k.id)
+   await db.batch([q("DELETE FROM pet_kin WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_kin_in WHERE id NOT IN ("+keep+")",...ids),
+    ...list.map(k=>q("INSERT INTO pet_kin VALUES(?,?,?,0) ON CONFLICT(id) DO UPDATE SET uses=CASE WHEN invite=excluded.invite THEN uses ELSE 0 END,invite=excluded.invite,until=excluded.until",k.id,k.invite,k.until))])
+   return json({ok:true})
+  }
+  let who=""
+  if(guest){
+   if(op==="enter"){
+    need(post,405)
+    const {token}=JSON.parse(await read(r,1000))
+    const k=/^[0-9a-f]{64}$/.test(token||"")&&await q("UPDATE pet_kin SET uses=uses+1 WHERE invite=? AND until>? AND uses<5 RETURNING id",await sha(token),now).first()
+    if(!k)return json({error:"초대 링크가 끝났어요. 새 링크를 보내 달라고 해 주세요."},403)
+    const pass=hex(crypto.getRandomValues(new Uint8Array(32)))
+    await q("INSERT INTO pet_kin_in VALUES(?,?,?)",await sha(pass),k.id,now).run()
+    return Response.json({ok:true},{headers:{"Cache-Control":"no-store","Set-Cookie":"pet_kin="+pass+"; HttpOnly; Secure; SameSite=Lax; Path=/api/pet/kin; Max-Age=31536000"}})
+   }
+   const pass=(r.headers.get("cookie")||"").match(/(?:^|;\s*)pet_kin=([0-9a-f]{64})(?:;|$)/)?.[1]
+   who=pass&&(await q("SELECT id FROM pet_kin_in WHERE hash=?",await sha(pass)).first())?.id
+   if(!who)return json({error:"초대받은 휴대폰에서만 열려요. 받은 초대 링크를 눌러 주세요."},403)
+  }
   if(op==="pc/pull"){
    const b=JSON.parse(await read(r,1000)),gap=b.busy===true?500:1500
    await db.batch([q("INSERT OR REPLACE INTO pet_meta VALUES('alive',?)",now),q("DELETE FROM pet_jobs WHERE at<?",now-180000)])
@@ -61,7 +83,7 @@ export async function onRequest({request:r,env}){
   const alive=await q("SELECT v FROM pet_meta WHERE k='alive'").first()
   if(!alive||now-alive.v>60000)return json({error:"사무실 컴퓨터가 꺼져 있어서 친구를 부를 수 없어요. 컴퓨터를 켠 뒤 다시 열어 주세요."},503)
   const id=crypto.randomUUID(),body=post?await read(r,65536):""
-  await q("INSERT INTO pet_jobs VALUES(?,?,'wait',?,NULL)",id,now,JSON.stringify({name:op,method:r.method,body,etag:r.headers.get("if-none-match")||""})).run()
+  await q("INSERT INTO pet_jobs VALUES(?,?,'wait',?,NULL)",id,now,JSON.stringify({name:op,...(who?{kin:who}:{}),method:r.method,body,etag:r.headers.get("if-none-match")||""})).run()
   let gap=250
   for(let i=0;i<40&&Date.now()-now<90000;i++){
    await wait(gap);if(i>4)gap=Math.min(3500,gap*1.12)

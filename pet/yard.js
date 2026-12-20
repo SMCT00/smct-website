@@ -1,0 +1,81 @@
+// 마당: 같이 사는 아이들을 한자리에서 지켜본다. 저마다 걷고, 먹고, 놀고, 씻고, 잔다.
+;(()=>{
+const size={dog:1,cat:.82,turtle:.7,monkey:.84,rabbit:.72,parrot:.62,lizard:.72,chameleon:.76,snake:.7,whale:1.35}
+const speed={dog:60,cat:52,turtle:14,monkey:56,rabbit:66,parrot:44,lizard:34,chameleon:12,snake:24,whale:26}
+const gait={turtle:'crawl',lizard:'crawl',chameleon:'crawl',snake:'slide',whale:'swim',rabbit:'bounce',parrot:'bounce'}
+const words={eat:['냠냠!','맛있다!'],ball:['같이 놀자!','잡았다!'],wash:['보글보글~','시원해!'],love:['헤헤, 좋아!'],sleep:['새근새근…'],walk:['어디 가 볼까?','따라와!']}
+const kids=new Map()
+let box,pick,timer
+const one=a=>a[Math.floor(Math.random()*a.length)]
+function face(k,name){
+ const p=Film.picture(k.species,name)||Film.picture(k.species,'idle')||{src:'img/char_'+k.species+'.png',ratio:1}
+ if(k.src===p.src)return
+ k.src=p.src
+ const img=document.createElement('img');img.alt='';img.draggable=false;img.style.height=p.ratio*100+'%'
+ img.onload=()=>{if(k.src===p.src)k.body.replaceChildren(img)}
+ img.onerror=()=>{if(name!=='idle'){k.src='';face(k,'idle')}}
+ img.src=p.src
+}
+function say(k,text){
+ k.bubble.textContent=text;k.bubble.hidden=false
+ clearTimeout(k.hush);k.hush=setTimeout(()=>{k.bubble.hidden=true},2600)
+}
+function act(k,name,ms){
+ k.node.style.transition='';k.body.className='body '+name
+ face(k,name);k.until=performance.now()+(ms||Film.picture(k.species,name)?.time||4500)
+ k.doing=name
+ if(Math.random()<.6)say(k,one(words[name]))
+}
+function rest(k){
+ k.doing='';k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
+}
+function walk(k){
+ const w=box.clientWidth,to=8+Math.random()*84,far=Math.abs(to-k.x)/100*w
+ const ms=Math.max(900,far/(speed[k.species]||40)*1000)
+ face(k,'char');k.doing='walk'
+ k.body.className='body '+(gait[k.species]||'trot')
+ k.flip.style.transform=to<k.x?'scaleX(-1)':''
+ k.node.style.transition='left '+ms+'ms linear'
+ k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
+ if(Math.random()<.15)say(k,one(words.walk))
+}
+function tick(){
+ if(!box?.isConnected||document.hidden)return
+ const t=performance.now()
+ for(const k of kids.values())if(t>k.until){
+  if(k.doing){rest(k);continue}
+  const r=Math.random(),can=['eat','ball','wash','love','sleep'].filter(n=>Film.picture(k.species,n))
+  if(r<.5||!can.length)walk(k)
+  else{const n=one(can);act(k,n,n==='sleep'?11000:0)}
+ }
+}
+function show(where,members,onpick){
+ box=where;pick=onpick
+ const ids=new Set(members.map(m=>m.id))
+ for(const [id,k] of kids)if(!ids.has(id)||k.node.parentNode!==box){k.node.remove();kids.delete(id)}
+ members.forEach((m,i)=>{
+  let k=kids.get(m.id)
+  if(!k){
+   const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n}
+   k={species:m.species,x:8+Math.random()*84,until:performance.now()+Math.random()*2500,doing:''}
+   k.node=el('button','kid');k.flip=el('span','flip');k.body=el('span','body idle');k.bubble=el('span','word');k.label=el('span','name');k.bubble.hidden=true
+   k.flip.append(k.body);k.node.append(k.bubble,k.flip,k.label);k.node.style.left=k.x+'%'
+   k.node.onclick=()=>{if(k.doing!=='love'&&Film.picture(k.species,'love')){act(k,'love')}pick(m.id)}
+   kids.set(m.id,k);box.append(k.node);face(k,'idle')
+  }
+  // 겹치지 않게 저마다 다른 줄에서 논다. 뒤쪽 줄일수록 작아 보인다.
+  const row=members.length>1?i/(members.length-1):.3,high=m.species==='whale'
+  k.node.style.bottom=(high?66:4+row*52)+'%';k.node.style.zIndex=high?1:100-Math.round(row*90)
+  k.node.style.setProperty('--tall',(size[m.species]||.8)*(1-row*.28)*(m.stage==='baby'?.86:1))
+  k.label.textContent=m.name;k.node.setAttribute('aria-label',m.name)
+ })
+ timer??=setInterval(tick,250)
+}
+// 다 같이 같은 일을 한다.
+function all(name){
+ let n=0
+ for(const k of kids.values())if(Film.picture(k.species,name)){n++;setTimeout(()=>act(k,name,name==='sleep'?15000:0),Math.random()*700)}
+ return n
+}
+globalThis.Yard={show,all}
+})()

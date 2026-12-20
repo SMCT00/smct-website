@@ -61,18 +61,25 @@
 <input id="account" placeholder="계정 아이디"><input id="customName" placeholder="친구 이름"><input id="address" placeholder="공개 HTTPS 기본 주소"><input type="password" autocomplete="off" id="key" placeholder="열쇠 붙여넣기">
 <button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
 <main id="setup" hidden>
+<a class="shut" href="#home">닫기</a>
+<section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 링크를 만들어 카톡으로 보내면 그 휴대폰에서 바로 열려요.</p>
+<form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="0">18세 미만</option></select>
+<label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden>구글이 18세 미만은 쓰지 못하게 해서, 말하기 AI 없이 키우고 놀아요.</small>
+<button class="primary">초대 링크 만들기</button></form>
+<div id="kinLink" hidden><b></b><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
+<div id="kinList"></div></section>
 <section><h2>목소리</h2>
 <label>말할 때 소리 <select id="talkSound"><option value="cry">울음소리 (말은 글로)</option><option value="human">사람 목소리</option></select></label>
 <label>친구 성별 <select id="petSex"><option value="">고르지 않음</option><option value="m">수컷</option><option value="f">암컷</option></select></label>
 <label>제미나이 목소리 <select id="voiceName"><option value="Puck">밝고 신난 목소리</option><option value="Leda">앳된 목소리</option><option value="Gacrux">묵직하고 어른스러운 목소리</option><option value="Achernar">부드러운 목소리</option></select></label>
 <label>하루 음성 상한 <input type="number" min="0" id="voiceLimit"></label>
 <button id="preview">들어 보기</button><p id="voiceInfo"></p><small id="voiceCost"></small></section>
-<a class="shut" href="#home">닫기</a><h1>우리 집 설정</h1>
+<h1>우리 집 설정</h1>
 <label>성격 <select id="setupPersona"></select></label><form id="rename"><input required maxlength="16" aria-label="이름"><input required maxlength="16" aria-label="호칭"><button>바꾸기</button></form>
-<section><h2>기기 허락</h2><div id="devices"></div></section>
-<button id="pair">연결 번호 만들기</button> <a href="#memorial">추모관</a>
+<section class="mine"><h2>기기 허락</h2><div id="devices"></div></section>
+<button id="pair" class="mine">연결 번호 만들기</button> <a href="#memorial">추모관</a>
 <p>앱으로 설치하려면 브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.</p>
-<section><h2>다른 화면으로 보기</h2><div class="row"><a href="#watch">시계 보기</a><a href="#glass">안경 보기</a><span id="install"></span></div><p>안경 화면을 누르면 집으로 돌아와요.</p></section>
+<section class="mine"><h2>다른 화면으로 보기</h2><div class="row"><a href="#watch">시계 보기</a><a href="#glass">안경 보기</a><span id="install"></span></div><p>안경 화면을 누르면 집으로 돌아와요.</p></section>
 <section><h2>성장 미리보기</h2><p>나이를 움직여 봐도 실제 나이는 그대로예요.</p>
 <input type="range" id="age" min="0" max="39" value="3" aria-label="미리 볼 나이"><div id="example"></div></section>
 <section><h2>회춘약</h2><p>스무 살이 넘으면 다섯 살 젊어지게 할 수 있어요. 한 달에 한 번이에요.</p><button id="young">회춘약 먹이기</button></section>

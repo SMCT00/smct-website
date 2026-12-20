@@ -1,6 +1,7 @@
 'use strict'
 // 휴대폰(회사 홈페이지의 대표 전용 자리)에서는 이 컴퓨터로 이어 주는 주소를 쓴다.
-const away=!!location.pathname?.startsWith('/ceo/pet'),API=away?'/api/pet/':'/api/'
+// 식구들은 초대받은 자리(/pet/)로 들어온다.
+const guest=!!location.pathname?.startsWith('/pet/'),away=guest||!!location.pathname?.startsWith('/ceo/pet'),API=guest?'/api/pet/kin/':away?'/api/pet/':'/api/'
 const E=Engine,$=s=>document.querySelector(s),now=()=>Date.now(),random=()=>crypto.randomUUID()
 function el(tag,text,cls){
  const n=document.createElement(tag)
@@ -311,6 +312,7 @@ async function save(path,data={}){
 }
 function route(){
  if(!P||adopting){show('join');return}
+ if(guest){$('nav a[href="#friends"]').hidden=true;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=location.hash.slice(1)
@@ -354,7 +356,8 @@ function popup(title,text){
  d.querySelector('div').replaceChildren(button('확인',()=>d.close()))
  d.showModal()
 }
-form('#intro',(name,owner)=>editFields('이 기기 이름',[['기기 이름','내 컴퓨터']],async device=>{
+if(guest){$('#joinDevice').hidden=true;$('#joinDevice').previousElementSibling.hidden=true}
+form('#intro',(name,owner)=>guest?born(name,owner):editFields('이 기기 이름',[['기기 이름','내 컴퓨터']],async device=>{
  const r=await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined,device:device||'내 컴퓨터'})
  adopting=false;location.hash='home';await sync()
  if(r.recovery)popup('복구 글자를 안전한 곳에 적어 두세요. 한 번만 보여 드려요.',r.recovery)
@@ -366,7 +369,32 @@ click('#pair',async()=>popup('다른 기기에서 5분 안에 한 번만 입력�
 form('#rename',(name,owner)=>save('rename',{name,owner}))
 form('#teach',async text=>{await save('memory',{text});$('#teach').reset()})
 form('#command',async(text,url)=>{await save('memory',{text,url});$('#command').reset()})
+// 식구 휴대폰에서는 기기 이름을 묻지 않고 바로 태어난다.
+async function born(name,owner){
+ await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined})
+ adopting=false;await sync()
+}
+// 가족 초대: 초대 링크를 만들어 식구에게 보내면 각자 자기 집을 갖는다.
+async function kinfolk(path='kin',data={}){
+ const r=await api(path,data)
+ if(r.link){
+  const box=$('#kinLink');box.hidden=false
+  box.querySelector('b').textContent=r.name+'에게 보낼 초대 링크'
+  box.querySelector('input').value=r.link
+  return kinfolk()
+ }
+ $('#kinList').replaceChildren(...r.kin.map(k=>{
+  const row=el('div',null,'item')
+  row.append(el('span',k.name+' · '+(k.adult?'어른':'어린이')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 링크',()=>kinfolk('invite',{id:k.id})),
+   button('초대 거두기',()=>ask(k.name+'의 초대를 거둘까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','거두기',()=>kinfolk('uninvite',{id:k.id}))))
+  return row
+ }))
+}
 function setup(q){
+ $('#kin').hidden=away
+ if(!away&&!$('#kin').dataset.ready){$('#kin').dataset.ready=1;run(()=>kinfolk())}
+ for(const s of document.querySelectorAll('.mine'))s.hidden=guest
+ if(guest&&!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()
  voiceSettings()
  const fields=$('#rename').querySelectorAll('input')
  for(const [i,value] of [q.name,q.owner].entries()){
@@ -563,7 +591,16 @@ click('#study',async()=>{
  }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync()}
 })
 selectPet('dog')
-run(async()=>{await globalThis.Film?.ready;await sync();seen()})
+run(async()=>{
+ const token=guest&&location.hash.match(/^#in=([a-f0-9]{64})$/)?.[1]
+ if(token){
+  history.replaceState(null,'',location.pathname)
+  try{await api('enter',{token})}catch(e){$('#gate h2').textContent=e.userMessage||'초대 링크를 열지 못했어요.';return}
+ }
+ await globalThis.Film?.ready
+ try{await sync()}catch(e){if(guest&&!P)$('#gate h2').textContent=e.userMessage||'잠시 뒤 다시 열어 주세요.';throw e}
+ seen()
+})
 setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync);seen()})
 // 앱이 화면에 보이는 동안 바탕화면 아이를 앱 안으로 불러들이고, 닫거나 가리면 내보낸다.
@@ -749,3 +786,11 @@ click('#dialogue',()=>{
  silence();unlock();quiet=0
  listen(session=++serial)
 })
+
+$('#kinAdult').onchange=()=>{const adult=$('#kinAdult').value==='1';$('#kinShare').parentElement.hidden=!adult;$('#kinYoung').hidden=adult}
+$('#kinForm').onsubmit=e=>{
+ e.preventDefault()
+ const adult=$('#kinAdult').value==='1'
+ run(async()=>{await kinfolk('invite',{name:$('#kinName').value,adult,share:adult&&$('#kinShare').checked});$('#kinName').value=''})
+}
+click('#kinCopy',async()=>{await navigator.clipboard.writeText($('#kinLink input').value);notice('복사했어요. 카톡에 붙여 넣어 보내세요.')})
