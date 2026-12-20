@@ -563,9 +563,15 @@ click('#study',async()=>{
  }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync()}
 })
 selectPet('dog')
-run(async()=>{await globalThis.Film?.ready;await sync()})
+run(async()=>{await globalThis.Film?.ready;await sync();seen()})
 setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync)})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync);seen()})
+// 앱이 화면에 보이는 동안 바탕화면 아이를 앱 안으로 불러들이고, 닫거나 가리면 내보낸다.
+function seen(open=!document.hidden){
+ if(!away&&P)fetch(API+'seen',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({open})}).catch(()=>{})
+}
+setInterval(()=>{if(!document.hidden)seen()},4000)
+window.addEventListener('pagehide',()=>seen(false))
 setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)
 if(!away&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 // 소리가 없어도 말풍선이 뜨면 글자에 맞춰 입을 움직인다.

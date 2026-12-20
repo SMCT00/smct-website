@@ -52,10 +52,18 @@ globalThis.Face=(()=>{
    box.append(img)
    return img
   })
-  faces.add({box,layers,name})
+  // 입이 넓은 아이들은 입 안만 조금씩 벌어지는 그림 여섯 장을 쓴다.
+  const bites=!stepped.has(name)?null:[1,2,3,4,5,6].map(n=>{
+   const img=document.createElement('img')
+   img.className='piece';img.alt='';img.style.opacity=0;img.style.transition='none'
+   img.src='img/mouth/'+name+'_open'+n+'.webp';box.append(img)
+   return img
+  })
+  faces.add({box,layers,name,bites})
  }
  // 사진마다 윗입술 자리(가로, 세로 비율). 벌린 입 그림을 여기에 고정하고 아래턱처럼 접었다 편다.
  const lips={cat_baby:[0.5,0.5808],dog_adult:[0.4936,0.4613],dog_baby:[0.5014,0.5836],cat_teen:[0.5023,0.4903],dog_teen:[0.4922,0.4703],dog_old:[0.4954,0.4627],cat_adult:[0.5005,0.5428],turtle_adult:[0.5833,0.6913],cat_old:[0.4995,0.5407],turtle_teen:[0.5718,0.7017],turtle_old:[0.6225,0.6119],turtle_baby:[0.5958,0.7175],monkey_baby:[0.488,0.605],monkey_adult:[0.4784,0.509],monkey_teen:[0.4788,0.442],monkey_old:[0.4972,0.5145],rabbit_baby:[0.5078,0.6699],rabbit_teen:[0.5097,0.6098],rabbit_adult:[0.5129,0.6119],rabbit_old:[0.5166,0.5773],char_dog:[0.5769,0.3105],char_cat:[0.3702,0.3596],char_turtle:[0.5041,0.4719],char_monkey:[0.3966,0.3575],char_rabbit:[0.5092,0.3965],char_parrot:[0.3,0.44],char_lizard:[0.4137,0.1849],char_chameleon:[0.235,0.52],char_whale:[0.4533,0.4935],char_snake:[0.4379,0.2723]}
+ const stepped=new Set(['char_turtle','char_lizard','char_chameleon','char_whale','char_snake'])
  const widest={dog_baby:.8,char_dog:.85,char_cat:.72}
  function jaw(weights,most=1){
   const open=Math.min(1,weights[4]+weights[2]*.5)*most
@@ -72,7 +80,10 @@ globalThis.Face=(()=>{
    if(!box.isConnected){faces.delete(f);continue}
    const j=jaw(weights,widest[name])
    wide.style.opacity=j.wide;round.style.opacity=j.round;open.style.opacity=j.open>.01?j.show:0
-   if(j.open>.01&&lips[name]){
+   if(f.bites){
+    const k=Math.round(j.open*6);open.style.opacity=0
+    f.bites.forEach((img,i)=>{img.style.opacity=i+1===k?1:0})
+   }else if(j.open>.01&&lips[name]){
     const size=open.clientWidth+'x'+open.clientHeight
     if(f.size!==size&&open.naturalWidth){f.size=size;open.style.transformOrigin=origin(open,lips[name])}
     open.style.transform='scale('+j.x.toFixed(3)+','+j.y.toFixed(3)+')'
