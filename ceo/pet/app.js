@@ -1,0 +1,720 @@
+'use strict'
+// 휴대폰(회사 홈페이지의 대표 전용 자리)에서는 이 컴퓨터로 이어 주는 주소를 쓴다.
+const away=!!location.pathname?.startsWith('/ceo/pet'),API=away?'/api/pet/':'/api/'
+const E=Engine,$=s=>document.querySelector(s),now=()=>Date.now(),random=()=>crypto.randomUUID()
+function el(tag,text,cls){
+ const n=document.createElement(tag)
+ if(text!=null)n.textContent=text
+ if(cls)n.className=cls
+ return n
+}
+function button(label,fn,cls){
+ const b=el('button',label,cls)
+ b.type='button'
+ b.onclick=()=>run(fn)
+ return b
+}
+let noticeTimer
+function notice(s){
+ $('#notice').textContent=s
+ clearTimeout(noticeTimer)
+ noticeTimer=setTimeout(()=>$('#notice').textContent='',5000)
+}
+async function run(fn){
+ try{await fn()}catch(e){notice(e.code==='rate_limited'?'지금은 이용 한도에 도달했어요. 잠시 뒤 다시 말해 주세요.':e.code==='not_granted'?'이 기능을 사용할 권한이 없어요.':e.userMessage||'처리하지 못했어요. 연결을 확인하고 다시 시도해 주세요.')}
+}
+function fail(userMessage){throw {userMessage}}
+function ask(title,body,yes,fn){
+ const d=$('dialog')
+ d.querySelector('h2').textContent=title
+ d.querySelector('p').textContent=body
+ d.querySelector('div').replaceChildren(button('취소',()=>d.close()),button(yes,()=>{d.close();return fn()},'primary'))
+ d.showModal()
+}
+function editFields(title,fields,submit){
+ const inputs=fields.map(([name,value='',rows])=>{
+  const label=el('label',name),input=el(rows?'textarea':'input')
+  if(rows)input.rows=rows
+  input.value=value
+  label.append(input)
+  return {label,input}
+ })
+ ask(title,'','저장',()=>submit(...inputs.map(x=>x.input.value.trim())))
+ $('dialog').querySelector('p').append(...inputs.map(x=>x.label))
+ inputs[0].input.focus()
+}
+for(const id of ['#homePersona','#setupPersona']){
+ const select=$(id)
+ for(const [value,name] of Object.entries(E.personas)){
+  const o=el('option',name);o.value=value;select.append(o)
+ }
+ select.onchange=()=>run(async()=>{
+  speech=''
+  try{await save('persona',{persona:select.value})}finally{select.value=P.persona||'auto'}
+ })
+}
+function safe(url){
+ try{return typeof url==='string'&&url.startsWith('https://')&&new URL(url).protocol==='https:'}catch{return false}
+}
+function link(url,title){
+ const a=el('a',title)
+ a.href=url;a.target='_blank';a.rel='noopener'
+ return a
+}
+const paths={
+ feed:'M2 11h20q-1 10-10 10T2 11 M6 8a3 3 0 0 1 4-3q3-5 6 0q3 0 3 3',
+ play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M5 5q10 1 14 14 M3 16Q16 15 16 3',
+ clean:'M20 2l-9 10 M8 10l6 5-4 7-9-7z M5 18l3-3',
+ wash:'M2 12h20l-2 7H4z M5 12V5a3 3 0 0 1 6 0 M16 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ sleep:'M20 16A10 10 0 0 1 8 3a10 10 0 1 0 12 13z',
+ wake:'M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0 M12 1v2m0 18v2M1 12h2m18 0h2',
+ pet:'M12 21L3 12C-3 4 7 0 12 7c5-7 15-3 9 5z',
+ mic:'M9 5a3 3 0 1 1 6 0v6a3 3 0 0 1-6 0z M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8',
+ poop:'M5 21Q0 20 3 15Q1 11 7 10Q6 7 10 7Q13 6 10 2Q18 3 17 10Q23 11 21 15Q25 21 19 21Z'}
+function svg(tag,attrs){
+ const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+ for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v)
+ return n
+}
+function icon(k){
+ const s=svg('svg',{viewBox:'0 0 24 24',fill:k==='poop'?'#a36034':'none',stroke:'currentColor','stroke-width':1.7,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':true})
+ s.append(svg('path',{d:paths[k]}))
+ return s
+}
+// 사진 도착 전에도 친구를 구분할 수 있는 동물 그림
+function fallback(k){
+ const s=svg('svg',{viewBox:'0 0 300 400',class:'fallback'})
+ const coat={dog:'#c2773e',cat:'#e18535',rabbit:'#fff5e5',monkey:'#864528',turtle:'#87a354'}[k]
+ const oval=(cx,cy,rx,ry,fill)=>s.append(svg('ellipse',{cx,cy,rx,ry,fill}))
+ oval(150,321,100,13,'#64381330')
+ oval(150,270,73,54,k==='turtle'?'#456036':coat)
+ for(const x of [95,205]){
+  if(k==='cat')s.append(svg('path',{d:'M'+(x-23)+' 188l9-73 55 49',fill:coat}))
+  else if(k!=='turtle')oval(x, k==='rabbit'?123:190,k==='rabbit'?22:38,k==='rabbit'?81:k==='dog'?59:39,k==='dog'?'#874423':coat)
+  if(k==='rabbit')oval(x,117,10,55,'#eaa792')
+  oval(x,307,28,17,coat)
+ }
+ oval(150,210,83,74,coat)
+ if(k==='monkey'){oval(124,214,44,50,'#ffd09b');oval(176,214,44,50,'#ffd09b')}
+ oval(150,239,38,28,'#fff0d2')
+ for(const x of [115,185]){
+  oval(x,205,8,11,'#3e2317');oval(x-2,201,3,3,'white');oval(x,228,12,5,'#ee9975')
+ }
+ oval(150,228,10,7,'#48271a')
+ s.append(svg('path',{d:'M150 234q-7 15-17 6 M150 234q7 15 17 6',stroke:'#48271a','stroke-width':3,fill:'none'}))
+ return s
+}
+function art(k,stage,character=false){
+ const box=el('div',null,'art'),img=el('img')
+ img.alt=E.species[k]
+ img.onerror=()=>box.replaceChildren(fallback(k),el('span',E.species[k],'tag'))
+ box.append(img)
+ globalThis.Face?.attach(box,character?'char_'+k:k+'_'+stage)
+ img.src='img/'+(character?'char_'+k+'.png':k+'_'+stage+'.webp')
+ return box
+}
+function show(id){
+ if(session&&!['home','mini'].includes(id))endDialogue()
+ page=id
+ document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==id)
+ $('nav').hidden=['gate','mini'].includes(id)||!P
+ $('#brand').hidden=!$('nav').hidden&&innerWidth<440
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id))
+ document.body.className=id==='mini'?'compact '+(floating?'float':location.hash.slice(1)):''
+}
+function selectPet(k,scroll){
+ selected=k
+ $('#chosen').textContent='함께할 친구 · '+E.species[k]
+ tell('안녕! 나는 '+E.species[k]+'야. 나랑 같이 살래?')
+ for(const n of document.querySelectorAll('[data-pet]'))n.setAttribute('aria-pressed',n.dataset.pet===k)
+ if(scroll){
+  const n=$('#reel [data-pet='+k+']')
+  $('#reel').scrollLeft+=n.getBoundingClientRect().left+n.clientWidth/2-($('#reel').getBoundingClientRect().left+$('#reel').clientWidth/2)
+ }
+}
+for(const [k,label] of Object.entries(E.species)){
+ const b=button('',()=>selectPet(k,true),'pick'),dot=button('',()=>selectPet(k,true))
+ b.dataset.pet=dot.dataset.pet=k
+ b.setAttribute('aria-label',label);dot.setAttribute('aria-label',label)
+ b.append(art(k,'baby'),el('b',label));dot.append(el('i'))
+ $('#reel').append(b);$('#pager').append(dot)
+}
+$('#reel').onscroll=()=>{
+ const box=$('#reel').getBoundingClientRect()
+ const dist=n=>Math.abs(n.getBoundingClientRect().left+n.clientWidth/2-box.left-box.width/2)
+ selectPet([...$('#reel').children].sort((a,b)=>dist(a)-dist(b))[0].dataset.pet)
+}
+
+function form(id,fn){
+ const f=$(id)
+ f.onsubmit=e=>{
+  e.preventDefault()
+  const b=f.querySelector('button:not([type=button])')
+  if(b.disabled)return
+  const values=[...f.querySelectorAll('input')].map(i=>i.value.trim())
+  if(values.some(x=>!x))return notice('빈칸을 채워 주세요.')
+  b.disabled=true
+  run(async()=>{try{await fn(...values)}finally{b.disabled=false}})
+ }
+}
+const labels={feed:'밥',play:'놀기',clean:'치우기',wash:'씻기',sleep:'재우기',wake:'깨우기',pet:'쓰다듬기',rest:'쓰다듬기'}
+function speakLine(q){
+ const w=E.want(q,now())
+ return speech||(q.sulking?'조금 삐졌어… ':'')+w.say
+}
+function home(q){
+ const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.species+(live?'live':stage)
+ globalThis.Film?.sleep(q.sleeping||!!q.rest)
+ if(touch.dataset.key!==key){
+  touch.dataset.key=key
+  touch.replaceChildren(live?Film.make(q.species):art(q.species,stage))
+
+ }
+ $('#scene').classList.toggle('dim',q.sleeping||E.night(t))
+ $('#speech').textContent=speakLine(q);tell($('#speech').textContent)
+ $('#identity strong').textContent=q.name
+ $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(q.rest?' · 병원에서 쉬는 중':'')
+ $('#daily').hidden=q.farewellAt==null
+ $('#daily').textContent=E.farewellDay(q,t)+'일째 · '+E.farewellLine(q,records('memory'),t)
+ $('#bars').replaceChildren()
+ for(const [key,label] of Object.entries({food:'배부름',energy:'기운',hygiene:'깨끗함',fun:'재미',love:'사랑'})){
+  const box=el('label',label),meter=el('meter')
+  meter.max=100;meter.value=q[key];meter.title=Math.round(q[key])+'점'
+  box.append(meter);$('#bars').append(box)
+ }
+ $('#care').replaceChildren()
+ for(const k of ['feed','play','clean','wash',q.sleeping?'wake':'sleep','pet']){
+  const b=button(labels[k],()=>choose(k))
+  b.prepend(icon(k));$('#care').append(b)
+ }
+ $('#mess').replaceChildren()
+ for(let i=0;i<q.poop;i++){
+  const b=button('',()=>care('clean'))
+  b.setAttribute('aria-label','똥 치우기');b.append(icon('poop'));$('#mess').append(b)
+ }
+}
+function choose(k){
+ const options={feed:['밥','간식'],play:['공놀이','간지럼','산책']}[k]
+ if(!options)return care(k)
+ const d=$('dialog')
+ d.querySelector('h2').textContent=k==='feed'?'뭘 먹을까요?':'어떻게 놀까요?'
+ d.querySelector('p').textContent=''
+ d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();return care(k,type)},'primary')),button('취소',()=>d.close()))
+ d.showModal()
+}
+function animate(act){
+ if(globalThis.Film?.has(P?.species))return
+ const n=$('#touch')
+ n.style.animation='none'
+ void n.offsetWidth
+ if(act&&act!=='none')n.style.animation=act+' .8s ease-in-out'
+}
+$('#touch').onclick=()=>run(()=>care('pet'))
+
+
+function learned(){
+ const box=$('#learned')
+ box.replaceChildren()
+ for(const [k,label] of Object.entries({fact:'배운 것',command:'아는 명령',moment:'함께한 추억'})){
+  const a=records('memory').filter(m=>m.kind===k)
+  box.append(el('h2',label))
+  if(!a.length)box.append(el('p','아직 기록이 없어요.'))
+  for(const m of a){
+   const row=el('div',null,'item')
+   row.append(el('span',m.text))
+   if(k==='command'&&safe(m.url))row.append(link(m.url,'열기'))
+   if(k==='moment')row.append(el('time',new Date(m.at).toLocaleDateString('ko-KR')))
+   row.append(button('지우기',()=>ask('기록을 지울까요?',m.text,'지우기',()=>save('memory',{id:m.id}))))
+   box.append(row)
+  }
+ }
+}
+function preview(){
+ const age=Number($('#age').value),t=now()
+ const days=age<=10?age*3:age<=20?30+(age-10)*7.5:age<=30?105+(age-20)*73:835-3650*Math.log((40-age)/10)
+ const q=E.create(P.species,P.name,P.owner,t-Math.ceil(days*E.D))
+ q.persona=P.persona; q.lastAt=t
+ const pic=el('div',null,'preview')
+ pic.append(art(q.species,E.stageOf(q,t)))
+ $('#example').replaceChildren(el('h3',age+'살 · '+E.voiceOf(q,t)),el('p',E.want(q,t).say),pic)
+}
+$('#age').oninput=preview
+function memorial(){
+ const box=$('#memorial'),q=E.tick(P,now()),all=[...(lists.memorial||[])]
+ box.replaceChildren(el('h1','AI 추모관'),el('p','함께한 날들을 이곳에 고이 간직해요.'))
+ if(q.passed&&!all.some(m=>m.id===q.id)){
+  if(!lists.memory||!lists.memorial){box.append(el('p','추억을 모으고 있어요.'));return}
+  all.unshift({id:q.id,name:q.name,species:q.species,at:q.lastAt,bornAt:q.bornAt,moments:records('memory').filter(m=>m.kind==='moment').map(m=>m.text)})
+ }
+ if(!all.length)box.append(el('p','아직 떠난 친구가 없어요.'))
+ for(const m of all){
+  const a=el('article'),pic=el('div',null,'portrait')
+  pic.append(art(m.species,'old'))
+  a.append(pic,el('h2',m.name),el('p','함께한 '+Math.floor((m.at-m.bornAt)/E.D)+'일'))
+  for(const line of m.moments)a.append(el('p',line))
+  a.append(el('h3','마지막 편지'),m.letter?el('blockquote',m.letter):opening.has(m.id)?el('p','편지를 펼치고 있어요…'):button('편지 열기',()=>openLetter(m)))
+  box.append(a)
+ }
+ if(q.passed)box.append(button('새 친구 맞이하기',async()=>{
+  adopting=true;$('#intro').reset();show('join')
+ },'primary'))
+ if(floating)box.prepend(button('집으로',backHome))
+}
+function backHome(){
+ location.hash='home'
+}
+function mini(q){
+ const box=$('#mini'),w=E.want(q,now()),pic=globalThis.Film?.has(q.species)?Film.make(q.species,92):art(q.species,E.stageOf(q,now()),floating||location.hash==='#glass')
+ box.onclick=null
+ if(floating)box.replaceChildren(el('p',w.say,'bubble'),pic,button('집으로',backHome))
+ else if(location.hash==='#glass'){box.replaceChildren(pic,el('p',w.say));box.onclick=backHome}
+ else{
+  const controls=el('div',null,'row')
+  controls.append(button(labels[w.key],()=>care(w.key==='rest'?'pet':w.key),'primary'),button('집',backHome))
+  const short={feed:'배고파',play:'같이 놀자',wash:'목욕할래',clean:'치워 줘',pet:'안아 줘',sleep:'졸려',wake:'잘 잤어',rest:'조금 더 잘래'}
+  box.replaceChildren(pic,el('p',short[w.key]),controls)
+ }
+}
+let miming,told=''
+let session=0,serial=0,recognizer,context,playback,actual='',quiet=0
+let P,lists={},page,selected,speech='',adopting=false,etag='',pip,busy=false
+const floating=false,opening=new Set(),records=k=>lists[k]||[]
+async function openLetter(m){
+ if(opening.has(m.id))return
+ opening.add(m.id);memorial()
+ try{await save('letter',{id:m.id})}finally{opening.delete(m.id);if(page==='memorial')memorial()}
+}
+const click=(id,fn)=>$(id).onclick=()=>run(fn)
+async function api(path,data){
+ const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{headers:path==='state'&&etag?{'If-None-Match':etag}:{}})
+ if(r.status===304)return
+ if(r.status===401){
+  if(P){pip?.close();location.reload();fail('기기 연결이 끊겼어요.')}
+  P=null;lists={};etag='';speech='';pip?.close();show('join')
+  if(path==='state')return
+ }
+ const value=await r.json()
+ if(!r.ok)fail(value.error)
+ if(path==='state')value.tag=r.headers.get('etag')
+ return value
+}
+async function sync(){
+ const s=await api('state')
+ if(!s||s.pet.id===P?.id&&s.rev<lists.rev)return
+ if(P?.id!==s.pet.id){speech='';actual='';if(P)endDialogue()}
+ lists=s;P=s.pet;etag=s.tag;route()
+}
+async function save(path,data={}){
+ const result=await api(path,data)
+ await sync()
+ return result
+}
+function route(){
+ if(!P||adopting){show('join');return}
+ activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
+ $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
+ const q=E.tick(P,now()),hash=location.hash.slice(1)
+ if(q.passed&&hash!=='setup'||hash==='memorial'){show('memorial');memorial();return}
+ if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
+ if(hash==='memory'){show(hash);learned();book();return}
+ if(hash==='friends'){show(hash);friends();return}
+ if(hash==='setup'){show(hash);setup(q);return}
+ show('home');home(q);historyView()
+}
+window.addEventListener('hashchange',()=>{adopting=false;route()})
+function popup(title,text){
+ const d=$('dialog')
+ d.querySelector('h2').textContent=title
+ d.querySelector('p').textContent=text
+ d.querySelector('div').replaceChildren(button('확인',()=>d.close()))
+ d.showModal()
+}
+form('#intro',(name,owner)=>editFields('이 기기 이름',[['기기 이름','내 컴퓨터']],async device=>{
+ const r=await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined,device:device||'내 컴퓨터'})
+ adopting=false;location.hash='home';await sync()
+ if(r.recovery)popup('복구 글자를 안전한 곳에 적어 두세요. 한 번만 보여 드려요.',r.recovery)
+}))
+click('#joinDevice',()=>editFields('기기 연결',[['연결 번호 또는 복구 글자'],['기기 이름','새 기기']],async(code,device)=>{
+ if(code){adopting=false;await save('join',{code,device:device||'새 기기'})}
+}))
+click('#pair',async()=>popup('다른 기기에서 5분 안에 한 번만 입력하세요.',(await api('pair',{})).code))
+form('#rename',(name,owner)=>save('rename',{name,owner}))
+form('#teach',async text=>{await save('memory',{text});$('#teach').reset()})
+form('#command',async(text,url)=>{await save('memory',{text,url});$('#command').reset()})
+function setup(q){
+ voiceSettings()
+ const fields=$('#rename').querySelectorAll('input')
+ for(const [i,value] of [q.name,q.owner].entries()){
+  const field=fields[i]
+  if(field.dataset.pet!==q.id||field.value===field.defaultValue)field.value=value
+  field.defaultValue=value;field.dataset.pet=q.id
+ }
+ $('#devices').replaceChildren(...lists.devices.map(d=>{
+  const row=el('div',null,'item')
+  row.append(el('span',d.name+(d.id===lists.device?' (이 기기)':'')+' · '+new Date(d.last).toLocaleString('ko-KR')),button('끊기',()=>ask('기기를 끊을까요?',d.name+(lists.devices.length===1?' · 마지막 기기예요. 복구 글자가 있어야 돌아올 수 있어요.':''),'끊기',()=>save('disconnect',{id:d.id}))))
+  return row
+ }))
+ $('#young').disabled=E.ageOf(q,now())<20||q.farewellAt!=null
+ click('#young',()=>ask('회춘약을 먹일까요?','다섯 살 젊어져요. 한 달에 한 번 쓸 수 있어요.','먹이기',()=>save('young')))
+ const cancel=q.farewellAt!=null
+ $('#fare').textContent=cancel?'이별 취소하기':'이별 준비하기'
+ click('#fare',()=>cancel?save('fare',{cancel}):ask('이별을 준비할까요?','열흘 동안 추억을 돌아봐요.','계속',()=>ask('열흘 뒤 추모관으로 보낼까요?','떠난 뒤에는 다시 키울 수 없어요.','이별 시작',()=>save('fare'))))
+ preview()
+}
+async function care(k,type){
+ await save('care',{action:k,type})
+ speech={feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
+ told=speech
+ if($('#sound').checked&&!session)say(speech).catch(()=>{});else mime(speech)
+ $('#speech').textContent=speech;if(!globalThis.Film?.care(P.species,k,type))animate(({play:'jump',pet:'dance',feed:'nod'})[k]||'bow')
+ if(pip&&!pip.closed)pip.document.querySelector('p').textContent=speech
+}
+function historyView(){
+ const box=$('#history')
+ const opened=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.chat))
+ const top=box.scrollTop,keep=opened.size||box.scrollHeight-top-box.clientHeight>12
+ box.replaceChildren()
+ for(const c of lists.chat){
+  const row=el('p',c.text,c.role==='user'?'mine':'')
+  for(const s of c.sources||[])if(safe(s.url))row.append(link(s.url,s.title))
+  box.append(row)
+  if(c.by&&!c.voted){
+   const votes=el('div',null,'votes')
+   votes.append(button('좋아',()=>save('feedback',{id:c.id,good:true})),
+    button('틀렸어',()=>editFields('바로잡기',[['어떻게 바로잡을까요?','',3]],fix=>fix&&save('feedback',{id:c.id,fix}))))
+   box.append(votes)
+  }
+  if(c.answers?.length){
+   const d=el('details');d.dataset.chat=c.id;d.open=opened.has(c.id);d.append(el('summary','친구들 답 보기'))
+   for(const a of c.answers)d.append(el('p',a.name+' · '+a.answer))
+   box.append(d)
+  }
+  if(c.team)box.append(button('같이 알아볼까?',()=>chat(c.question,true)))
+
+ }
+ box.scrollTop=keep?top:box.scrollHeight
+}
+function activity(ids){
+ $('#mode').replaceChildren(...lists.friends.filter(f=>ids.includes(f.id)).map(f=>el('span',' ✦ '+f.name+' ', 'busy')))
+ for(const n of document.querySelectorAll('[data-ai]'))n.classList.toggle('busy',ids.includes(n.dataset.ai))
+}
+async function chat(text,team,turn=0){
+ if(!text||busy||session&&!turn)return
+ if(!turn&&$('#sound').checked)unlock()
+ busy=true
+ const ready=lists.friends.filter(f=>f.state==='깨어 있음').sort((a,b)=>b.leader-a.leader||b.score-a.score)
+ activity(ready.slice(0,team?4:1).map(f=>f.id))
+ const timer=setInterval(()=>run(async()=>{const p=await api('progress');if(busy)activity(p.calling)}),away?3000:650)
+ $('#send').textContent='듣는 중'
+ try{
+  const r=await save('talk',{text,team,spoken:!!turn})
+  if($('#words').value.trim()===text)$('#words').value=''
+  speech=told=r.say;$('#speech').textContent=speech;animate(r.act)
+  if(!turn&&!$('#sound').checked)mime(speech)
+  if(turn?turn===session:$('#sound').checked&&!session){
+   if(turn)phase('말하는 중')
+   await say(speech)
+  }
+ }finally{clearInterval(timer);busy=false;activity([]);$('#send').textContent='보내기'}
+}
+form('#talk',text=>chat(text,false))
+click('#team',()=>chat($('#words').value.trim(),true))
+$('#mic').hidden=$('#micInfo').hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition)
+$('#mic').append(icon('mic'))
+click('#mic',()=>{
+ if(session||busy||playback)return
+ const mic=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
+ mic.lang='ko-KR';mic.onresult=e=>$('#words').value=e.results[0][0].transcript
+ mic.onerror=()=>notice('마이크 권한을 확인해 주세요.')
+ mic.start()
+})
+if(window.documentPictureInPicture)$('#install').append(button('화면에 띄워 놓기',async()=>{
+ pip=await documentPictureInPicture.requestWindow({width:290,height:390})
+ const css=el('link');css.rel='stylesheet';css.href=new URL('style.css',document.baseURI).href
+ pip.document.head.append(css)
+ pip.document.addEventListener('click',interrupt,true)
+ const box=el('div');box.id='mini'
+ box.append(art(P.species,'',true),el('p',speakLine(E.tick(P,now()))),button('밥',()=>care('feed')),button('쓰다듬기',()=>care('pet')))
+ pip.document.body.append(box,el('footer','AI가 만든 말이에요. 틀릴 수 있어요.'))
+}))
+
+function friends(){
+ $('#free').checked=lists.free
+ const orbit=$('#orbit')
+ orbit.replaceChildren(art(P.species,E.stageOf(P,now())))
+ for(const f of lists.friends){
+  const n=el('section'),name=el('strong',(f.leader?'★ 대장 · ':'')+f.name)
+  name.dataset.ai=f.id;name.classList.toggle('busy',lists.calling?.[f.id]>now())
+  n.append(name,el('p',f.state+' · 오늘 '+f.count+'/'+f.limit+'회 · '+f.score+'점'),el('small',f.model),el('br'),
+   button('대장 지정',()=>save('leader',{id:f.id})),button('하루 한도',()=>editFields('하루 한도',[['하루 호출 상한',f.limit]],v=>v&&save('limit',{id:f.id,limit:Number(v)}))),button('모델 변경',()=>connect(f.id,true)),button('끊기',()=>ask('연결을 끊을까요?',f.name,'끊기',()=>save('remove',{id:f.id}))))
+  orbit.append(n)
+ }
+ const none=!lists.friends.length
+ $('#easy').hidden=!none;$('#pcBox').hidden=!lists.pcKey
+ if(none&&$('#connect').hidden)connect('gemini',false,false)
+}
+$('#free').onchange=()=>run(()=>save('free',{enabled:$('#free').checked}))
+let switching=false
+function connect(id,change=false,move=true){
+ switching=change
+ $('#connect').hidden=false
+ $('#kind').replaceChildren(...lists.catalog.map(c=>new Option(c.name,c.id)))
+ $('#kind').value=id
+ $('#kind').disabled=change
+ guide()
+ if(move)$('#connect').scrollIntoView()
+ if(change)return loadModels()
+}
+function guide(){
+ const c=lists.catalog.find(c=>c.id===$('#kind').value)
+ $('#guide').replaceChildren(el('p',c.info+' '+c.training))
+ if(c.link)$('#guide').append(link(c.link,c.id==='ollama'?'설치 안내':'열쇠 받는 곳'))
+ $('#key').value=''
+ $('#key').hidden=switching||c.id==='ollama'
+ $('#account').hidden=switching||c.id!=='cloudflare'
+ $('#customName').hidden=$('#address').hidden=switching||c.id!=='custom'
+ $('#model').replaceChildren()
+ $('#test').disabled=true
+ $('#go').hidden=switching
+ $('#connect details').open=switching
+}
+function config(){
+ const id=$('#kind').value
+ if(switching)return {id}
+ return {id,key:$('#key').value.trim(),account:$('#account').value.trim(),url:$('#address').value.trim(),name:$('#customName').value.trim()}
+}
+async function loadModels(){
+ const {models}=await api('models',config())
+ $('#model').replaceChildren(...models.map(m=>new Option(m,m)))
+ $('#test').disabled=!models.length
+ if(!models.length)notice('대화할 수 있는 모델이 없어요.')
+}
+click('#add',()=>connect('gemini'))
+$('#kind').onchange=guide
+click('#models',loadModels)
+async function quick(btn,body){
+ const label=btn.textContent
+ btn.disabled=true;btn.textContent='연결하는 중… 30초쯤 걸려요'
+ try{
+  await save('connect',{...body,quick:true})
+  $('#connect').hidden=true;$('#key').value='';notice('연결됐어요! 이제 말을 걸어 보세요.');location.hash=''
+ }finally{btn.disabled=false;btn.textContent=label}
+}
+click('#pcGo',()=>quick($('#pcGo'),{id:'gemini',pc:true}))
+click('#go',()=>quick($('#go'),config()))
+click('#test',async()=>{
+ $('#test').disabled=true
+ try{
+  await save('connect',{...config(),model:$('#model').value})
+  $('#connect').hidden=true;$('#key').value='';notice('연결됐어요.')
+ }finally{$('#test').disabled=false}
+})
+function book(){
+ const box=$('#cards'),j=lists.job
+ $('#progress').textContent=j?.stage||''
+ $('#study').disabled=!!j?.active
+ if(j?.stage==='멈춤'&&!$('#topic').value){$('#topic').value=j.topic;$('#article').value=j.article}
+ $('#study').textContent=j?.stage==='멈춤'?'다시 시작':$('#article').value?'이걸로 공부해':'공부시키기'
+ box.replaceChildren()
+ for(const c of lists.cards){
+  const n=el('article')
+  n.append(el('small',[c.date,c.source,...c.participants].join(' · ')),el('h2',c.topic),...c.points.map(x=>el('p','• '+x)),el('p','확실하지 않은 점 · '+(c.uncertain||'없음')))
+  if(c.article){const d=el('details');d.append(el('summary','근거 글'),el('blockquote',c.article));n.append(d)}
+  n.append(button('고치기',()=>editFields('카드 고치기',[['주제',c.topic],['요점 · 한 줄에 하나씩',c.points.join('\n'),5],['불확실한 점',c.uncertain,2]],
+   (topic,text,uncertain)=>save('card',{id:c.id,topic,points:text.split('\n').map(x=>x.trim()).filter(Boolean),uncertain}))),button('지우기',()=>ask('카드를 지울까요?',c.topic,'지우기',()=>save('card',{id:c.id,remove:true}))))
+  box.append(n)
+ }
+}
+$('#article').oninput=()=>$('#study').textContent=$('#article').value?'이걸로 공부해':'공부시키기'
+click('#study',async()=>{
+ const article=$('#article').value.trim(),text=$('#topic').value.trim()||article.slice(0,50)
+ if(!text)return notice('주제나 글을 넣어 주세요.')
+ $('#study').disabled=true
+ activity(lists.friends.filter(f=>f.state==='깨어 있음').map(f=>f.id))
+ const timer=setInterval(()=>run(async()=>{const p=await api('progress');$('#progress').textContent=p.stage||'';activity(p.calling)}),away?3000:700)
+ try{
+  await api('study',{text,article})
+  $('#topic').value=$('#article').value=''
+ }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync()}
+})
+selectPet('dog')
+run(sync)
+setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync)})
+setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)
+if(!away&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+// 소리가 없어도 말풍선이 뜨면 글자에 맞춰 입을 움직인다.
+function mime(text){
+ if(playback||!text||!globalThis.Face)return 0
+ clearTimeout(miming)
+ const from=performance.now(),long=text.length*175+150
+ Face.start(text,()=>(performance.now()-from)/175)
+ miming=setTimeout(()=>{if(!playback)Face.stop()},long)
+ return long
+}
+function tell(text){
+ if(text===told)return
+ told=text;mime(text)
+}
+function natural(){
+ return lists.friends?.some(f=>f.id==='gemini')&&(lists.voiceLimit??60)>0
+}
+function browserVoice(){
+ return globalThis.Face?.choose(window.speechSynthesis?.getVoices()||[])
+}
+function petVoice(){return P.voice||({cat:'Leda',turtle:'Gacrux',rabbit:'Achernar'})[P.species]||'Puck'}
+function voiceSettings(){
+ const v=browserVoice(),name=petVoice()
+ $('#voiceName').value=name
+ $('#talkSound').value=P.talk||'cry'
+ $('#petSex').value=P.sex||''
+ $('#voiceLimit').value=lists.voiceLimit??60
+ $('#voiceInfo').textContent='현재 목소리 · '+(actual||(natural()?'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||name):v?.name||'브라우저 기본'))+
+ ((!natural()||actual&&!actual.startsWith('제미나이'))&&!/natural|online|google/i.test(v?.name||'')?' · 제미나이를 연결하면 훨씬 자연스러워져요':'')
+ const g=lists.catalog?.find(f=>f.id==='gemini')
+ $('#voiceCost').textContent=g?[g.info,g.training].join(' '):''
+}
+window.speechSynthesis?.addEventListener('voiceschanged',()=>{if(page==='setup')voiceSettings()})
+$('#talkSound').onchange=$('#petSex').onchange=()=>run(()=>save('sound',{talk:$('#talkSound').value,sex:$('#petSex').value}))
+$('#voiceName').onchange=$('#voiceLimit').onchange=()=>run(async()=>{
+ actual=''
+ await save('voiceSettings',{voice:$('#voiceName').value,limit:Number($('#voiceLimit').value)})
+})
+click('#preview',()=>say('안녕! 오늘은 어떤 이야기를 들려줄래?'))
+function unlock(){
+ try{context??=new AudioContext();context.resume().catch(()=>{})}catch{}
+}
+function silence(){
+ playback?.abort()
+ playback=null
+ globalThis.Face?.stop()
+}
+function play(text,buffer,signal){
+ if(signal.aborted)return
+ return new Promise(resolve=>{
+  let source,u
+  function done(){
+   signal.removeEventListener('abort',cancel)
+   globalThis.Face?.stop()
+   resolve()
+  }
+  function cancel(){
+   if(source)source.stop()
+   if(u)speechSynthesis.cancel()
+   done()
+  }
+  signal.addEventListener('abort',cancel)
+  if(buffer&&context.state==='running'){
+   source=context.createBufferSource()
+   const node=context.createAnalyser()
+   node.fftSize=1024
+   source.buffer=buffer;source.connect(node);node.connect(context.destination)
+   const start=context.currentTime
+   source.onended=()=>{if(!signal.aborted)done();node.disconnect()}
+   source.start()
+   if(buffer.cry)text='아어우아'.repeat(Math.ceil(buffer.duration/.8))
+   Face.start(text,()=>text.length*(context.currentTime-start)/buffer.duration,node)
+   actual=buffer.cry?'울음소리':'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||petVoice())
+  }else if(window.speechSynthesis){
+   u=new SpeechSynthesisUtterance(text)
+   u.lang='ko-KR'
+   const v=browserVoice()
+   if(v)u.voice=v
+   actual=v?.name||'브라우저 기본'
+   globalThis.Face?.boundary(u)
+   signal.addEventListener('abort',()=>{u.onstart=u.onboundary=null},{once:true})
+   let began=false,late=false
+   const starts=u.onstart
+   // 브라우저 목소리가 막히거나 시작되지 않으면 입만이라도 움직이고 다음으로 넘어간다.
+   const silent=()=>{
+    if(began||late||signal.aborted)return
+    late=true;clearTimeout(waiting);speechSynthesis.cancel()
+    const from=performance.now()
+    globalThis.Face?.start(text,()=>(performance.now()-from)/175)
+    setTimeout(()=>{if(!signal.aborted)done()},text.length*175+150)
+   }
+   const waiting=setTimeout(silent,1500)
+   u.onstart=e=>{if(late)return;began=true;clearTimeout(waiting);starts?.(e)}
+   u.onend=u.onerror=()=>{if(signal.aborted)return;if(began)done();else silent()}
+   signal.addEventListener('abort',()=>clearTimeout(waiting),{once:true})
+   speechSynthesis.speak(u)
+  }else{actual='소리 재생 불가';done()}
+  if(page==='setup')voiceSettings()
+ })
+}
+async function say(text){
+ silence();unlock()
+ const job=playback=new AbortController(),signal=job.signal
+ const parts=[]
+ const first=text.match(/^.{1,599}?[.!?。…](?:\s|$)/s)?.[0]
+ if(first&&text.length>45){parts.push(first.trim());text=text.slice(first.length)}
+ parts.push(...(text.match(/.{1,600}/gs)||[]))
+ async function get(part){
+  if(!globalThis.Face||!natural()&&P.talk==='human'||!context||!parts[part]||signal.aborted)return
+  try{
+   const r=await fetch(API+'voice',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({text:parts[part],part})})
+   if(r.ok){
+    const sound=await context.decodeAudioData(await r.arrayBuffer())
+    sound.cry=r.headers.has('X-Cry')
+    return sound
+   }
+  }catch{}
+ }
+ try{
+  let next=get(0)
+  for(let i=0;i<parts.length&&!signal.aborted;i++){
+   const audio=await next
+   next=get(i+1)
+   await play(parts[i],audio,signal)
+  }
+ }finally{if(playback===job)silence()}
+}
+function phase(label){
+ $('#phase').textContent=label
+ $('#dialogue').textContent=session?'대화 끝내기':'말로 대화'
+}
+function endDialogue(label=''){
+ session=0
+ recognizer?.abort();recognizer=null
+ silence();phase(label)
+}
+function interrupt(e){
+ if(!session||!playback||$('#dialogue').contains(e.target))return
+ e.preventDefault();e.stopImmediatePropagation()
+ silence()
+}
+document.addEventListener('click',interrupt,true)
+function listen(id){
+ if(session!==id)return
+ const mic=recognizer=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
+ mic.lang='ko-KR'
+ phase('듣는 중')
+ let text=''
+ mic.onresult=e=>{text=e.results[0][0].transcript.trim()}
+ mic.onerror=e=>{
+  if(id===session&&!['no-speech','aborted'].includes(e.error))endDialogue('마이크 권한과 연결을 확인해 주세요.')
+ }
+ const timeout=setTimeout(()=>{if(recognizer===mic)mic.stop()},15000)
+ mic.onend=async()=>{
+  clearTimeout(timeout)
+  if(id!==session)return
+  recognizer=null
+  if(/^그만[.!? ]*$/.test(text))return endDialogue()
+  if(!text){
+   if(++quiet>3)return endDialogue('잠시 쉴게요.')
+  }else{
+   quiet=0;phase('생각 중')
+   $('#speech').textContent='생각 중…'
+   await run(()=>chat(text,false,id))
+  }
+  if(id===session)setTimeout(()=>listen(id),180)
+ }
+ try{mic.start()}catch{endDialogue('마이크를 시작할 수 없어요.')}
+}
+click('#dialogue',()=>{
+ if(session)return endDialogue()
+ if(!window.SpeechRecognition&&!window.webkitSpeechRecognition)return notice('음성 인식을 지원하는 엣지나 크롬에서 열어 주세요.')
+ if(busy)return
+ silence();unlock();quiet=0
+ listen(session=++serial)
+})

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#setup">설정</a></nav></header>
+<div id="mode"></div>
+<main id="gate"><h2>친구의 집을 열고 있어요.</h2></main>
+<main id="join" hidden>
+<div><div id="reel"></div><div id="pager" class="row"></div></div>
+<form id="intro" style="display:block">
+<b class="accent" id="chosen"></b>
+<h1>우리, 오늘부터 함께할까?</h1>
+<p>사진을 옆으로 넘겨 친구를 골라 주세요.</p>
+<label>친구 이름<input required maxlength="16" placeholder="보리" id="petName"></label>
+<label>나를 뭐라고 부르면 좋을까요?<input required maxlength="16" placeholder="언니" id="owner"></label>
+<label>나는 <select id="ownerSex"><option value="">고르지 않음</option><option value="m">남자</option><option value="f">여자</option></select></label><small>친구도 같은 성별로 태어나요.</small>
+<button class="primary">태어나기</button>
+<hr><button id="joinDevice" type="button">연결 번호나 복구 글자로 들어오기</button>
+</form>
+</main>
+<main id="home" hidden>
+<div id="scene"><button id="touch" aria-label="쓰다듬기"></button><div class="bubble" id="speech" aria-live="polite"></div><div id="mess"></div><div id="voicebar"><p id="phase" role="status"></p><button class="primary" id="dialogue">말로 대화</button></div></div>
+<div id="panel">
+<div class="row" id="identity"><strong></strong><span></span></div>
+<label>성격 <select id="homePersona"></select></label><div id="daily" class="accent" hidden></div>
+<div id="bars"></div><div id="care"></div>
+<div id="history"></div>
+<div id="compose">
+<form id="talk"><input id="words" required maxlength="3000" placeholder="오늘은 어떤 하루였어?" aria-label="말 걸기"><button type="button" id="mic" aria-label="말로 입력하기"></button><button class="primary" id="send">보내기</button></form>
+<div class="row" id="tools"><button id="team">친구들 불러서 같이</button><label><input type="checkbox" id="sound" checked>소리 켜기</label></div>
+<small id="micInfo">크롬은 음성을 구글로 보내요.</small>
+</div></div>
+</main>
+<main id="memory" hidden>
+<h1>배움 책</h1><section><input id="topic" placeholder="무엇을 공부할까요?"><textarea id="article" placeholder="근거로 쓸 글을 붙여 넣어도 돼요. 참여하는 AI에게 보내요."></textarea>
+<button class="primary" id="study">공부시키기</button> <strong id="progress"></strong></section><div id="cards"></div>
+<h1>추억과 배움</h1>
+<form id="teach"><input required maxlength="500" placeholder="기억해 줬으면 하는 이야기" aria-label="가르칠 내용"><button class="primary">가르치기</button></form>
+<section><h2>명령 가르치기</h2>
+<p>정해 둔 말을 하면 주소를 열 수 있는 단추가 나타나요. 아직 TV를 직접 켤 수는 없어요.</p>
+<form id="command"><input required maxlength="80" placeholder="TV 켜" aria-label="명령"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form></section>
+<div id="learned"></div>
+</main>
+<main id="friends" hidden><h1>우리 팀</h1><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
+<p>결제를 켠 계정은 비용이 생길 수 있어요. 시험과 목록 조회도 하루 횟수에 포함해요.</p>
+<section id="easy" hidden><h2>AI 연결하기</h2><p>아직 연결된 AI가 없어서 제대로 대답하지 못해요.</p>
+<div id="pcBox"><button id="pcGo" class="primary">이 컴퓨터의 제미나이로 바로 연결</button><p>이미 등록해 둔 회사 열쇠를 써요. 결제가 켜진 열쇠라 쓴 만큼 요금이 나올 수 있어요. 대화는 하루 100번까지만 불러요.</p></div></section>
+<div id="orbit"></div><button id="add" class="primary">친구 추가</button>
+<section id="connect" hidden><select id="kind" aria-label="종류"></select><div id="guide"></div>
+<input id="account" placeholder="계정 아이디"><input id="customName" placeholder="친구 이름"><input id="address" placeholder="공개 HTTPS 기본 주소"><input type="password" autocomplete="off" id="key" placeholder="열쇠 붙여넣기">
+<button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
+<main id="setup" hidden>
+<section><h2>목소리</h2>
+<label>말할 때 소리 <select id="talkSound"><option value="cry">울음소리 (말은 글로)</option><option value="human">사람 목소리</option></select></label>
+<label>친구 성별 <select id="petSex"><option value="">고르지 않음</option><option value="m">수컷</option><option value="f">암컷</option></select></label>
+<label>제미나이 목소리 <select id="voiceName"><option value="Puck">밝고 신난 목소리</option><option value="Leda">앳된 목소리</option><option value="Gacrux">묵직하고 어른스러운 목소리</option><option value="Achernar">부드러운 목소리</option></select></label>
+<label>하루 음성 상한 <input type="number" min="0" id="voiceLimit"></label>
+<button id="preview">들어 보기</button><p id="voiceInfo"></p><small id="voiceCost"></small></section>
+<h1>우리 집 설정</h1>
+<label>성격 <select id="setupPersona"></select></label><form id="rename"><input required maxlength="16" aria-label="이름"><input required maxlength="16" aria-label="호칭"><button>바꾸기</button></form>
+<section><h2>기기 허락</h2><div id="devices"></div></section>
+<button id="pair">연결 번호 만들기</button> <a href="#memorial">추모관</a>
+<p>앱으로 설치하려면 브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.</p>
+<section><h2>다른 화면으로 보기</h2><div class="row"><a href="#watch">시계 보기</a><a href="#glass">안경 보기</a><span id="install"></span></div><p>안경 화면을 누르면 집으로 돌아와요.</p></section>
+<section><h2>성장 미리보기</h2><p>나이를 움직여 봐도 실제 나이는 그대로예요.</p>
+<input type="range" id="age" min="0" max="39" value="3" aria-label="미리 볼 나이"><div id="example"></div></section>
+<section><h2>회춘약</h2><p>스무 살이 넘으면 다섯 살 젊어지게 할 수 있어요. 한 달에 한 번이에요.</p><button id="young">회춘약 먹이기</button></section>
+<section><h2>이별 준비</h2><p>열흘 동안 함께 추억을 돌아봐요. 열흘이 지나기 전까지 언제든 취소할 수 있어요.</p><button id="fare"></button></section>
+</main>
+<main id="memorial" hidden></main><main id="mini" hidden></main>
+<dialog><h2></h2><p></p><div class="row"></div></dialog>
+<div role="status" id="notice"></div>
+<script src="engine.js"></script>
+<footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
+<script src="face.js"></script><script src="film.js"></script><script src="app.js"></script></body></html>

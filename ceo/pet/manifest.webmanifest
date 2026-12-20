@@ -1,0 +1,23 @@
+{
+ "name": "천지창조",
+ "short_name": "천지창조",
+ "lang": "ko",
+ "start_url": "/ceo/pet/",
+ "display": "standalone",
+ "background_color": "#fff9f1",
+ "theme_color": "#ffba54",
+ "icons": [
+  {
+   "src": "/ceo/pet/img/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/ceo/pet/img/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ],
+ "id": "/ceo/pet/",
+ "scope": "/ceo/pet/"
+}
