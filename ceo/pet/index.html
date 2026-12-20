@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#setup">설정</a></nav></header>
+<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#setup">설정</a></nav></header>
 <div id="mode"></div>
 <main id="gate"><h2>친구의 집을 열고 있어요.</h2></main>
 <main id="join" hidden>
@@ -35,6 +35,12 @@
 <div class="row" id="tools"><button id="team">친구들 불러서 같이</button><label><input type="checkbox" id="sound" checked>소리 켜기</label></div>
 <small id="micInfo">크롬은 음성을 구글로 보내요.</small>
 </div></div>
+</main>
+<main id="family" hidden>
+<div class="row" id="familyTop"><h1>우리 아이들</h1><span class="row"><button id="allEat">다 같이 먹기</button><button id="allPlay">놀기</button><button id="allWash">씻기</button><button id="allSleep">낮잠</button></span></div>
+<div id="yard"></div>
+<section id="chosenKid" hidden><strong></strong> <span></span> <button class="primary">이 아이랑 놀기</button></section>
+<section id="bring"><h2>새 친구 데려오기</h2><div class="row"></div></section>
 </main>
 <main id="memory" hidden>
 <h1>배움 책</h1><section><input id="topic" placeholder="무엇을 공부할까요?"><textarea id="article" placeholder="근거로 쓸 글을 붙여 넣어도 돼요. 참여하는 AI에게 보내요."></textarea>
@@ -77,4 +83,4 @@
 <div role="status" id="notice"></div>
 <script src="engine.js"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js"></script><script src="film.js"></script><script src="app.js"></script></body></html>
+<script src="face.js"></script><script src="film.js"></script><script src="yard.js"></script><script src="app.js"></script></body></html>

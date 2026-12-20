@@ -84,7 +84,7 @@ function icon(k){
 // 사진 도착 전에도 친구를 구분할 수 있는 동물 그림
 function fallback(k){
  const s=svg('svg',{viewBox:'0 0 300 400',class:'fallback'})
- const coat={dog:'#c2773e',cat:'#e18535',rabbit:'#fff5e5',monkey:'#864528',turtle:'#87a354'}[k]
+ const coat={dog:'#c2773e',cat:'#e18535',rabbit:'#fff5e5',monkey:'#864528',turtle:'#87a354',parrot:'#9aa3a8',lizard:'#c9a56b',chameleon:'#4fa36a',snake:'#e0763a',whale:'#5f86a8'}[k]
  const oval=(cx,cy,rx,ry,fill)=>s.append(svg('ellipse',{cx,cy,rx,ry,fill}))
  oval(150,321,100,13,'#64381330')
  oval(150,270,73,54,k==='turtle'?'#456036':coat)
@@ -163,11 +163,11 @@ function speakLine(q){
  return speech||(q.sulking?'조금 삐졌어… ':'')+w.say
 }
 function home(q){
- const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.species+(live?'live':stage)
+ const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.id+q.species+(live?'live':'')+stage
  globalThis.Film?.sleep(q.sleeping||!!q.rest)
  if(touch.dataset.key!==key){
   touch.dataset.key=key
-  touch.replaceChildren(live?Film.make(q.species):art(q.species,stage))
+  touch.replaceChildren(live?Film.make(q.species,Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
 
  }
  $('#scene').classList.toggle('dim',q.sleeping||E.night(t))
@@ -314,13 +314,38 @@ function route(){
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=location.hash.slice(1)
- if(q.passed&&hash!=='setup'||hash==='memorial'){show('memorial');memorial();return}
+ if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
+ if(hash==='family'){show(hash);family(q);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
  if(hash==='setup'){show(hash);setup(q);return}
  show('home');home(q);historyView()
 }
+let kid
+function family(q){
+ const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
+ all.sort((a,b)=>a.id<b.id?-1:1)
+ globalThis.Yard?.show($('#yard'),all,id=>{kid=id;family(E.tick(P,now()))})
+ const m=all.find(m=>m.id===kid),box=$('#chosenKid')
+ box.hidden=!m
+ if(m){
+  box.querySelector('strong').textContent=m.name
+  box.querySelector('span').textContent=E.species[m.species]+' · '+m.age+'살'+(m.id===P.id?' · 지금 같이 노는 중':'')
+  box.querySelector('button').onclick=()=>run(async()=>{
+   if(m.id!==P.id){await api('switch',{id:m.id});speech='';await sync()}
+   location.hash='home'
+  })
+ }
+ const missing=Object.keys(E.species).filter(k=>!all.some(m=>m.species===k))
+ $('#bring').hidden=!missing.length
+ $('#bring').querySelector('div').replaceChildren(...missing.map(k=>button(E.species[k],()=>save('bring',{species:[k]}))),...(missing.length>1?[button('모두 데려오기',()=>save('bring',{species:missing}),'primary')]:[]))
+}
+for(const [id,name,k] of [['#allEat','eat','feed'],['#allPlay','ball','play'],['#allWash','wash','wash'],['#allSleep','sleep']])click(id,async()=>{
+ globalThis.Yard?.all(name)
+ // 지금 같이 노는 아이는 정말로 배부르고 즐거워진다.
+ if(k)try{await save('care',{action:k,type:{feed:'밥',play:'공놀이'}[k]})}catch{}
+})
 window.addEventListener('hashchange',()=>{adopting=false;route()})
 function popup(title,text){
  const d=$('dialog')
@@ -538,7 +563,7 @@ click('#study',async()=>{
  }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync()}
 })
 selectPet('dog')
-run(sync)
+run(async()=>{await globalThis.Film?.ready;await sync()})
 setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync)})
 setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)

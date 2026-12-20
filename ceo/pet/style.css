@@ -156,3 +156,38 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .art.live img.film{position:absolute;left:50%;bottom:20%;top:auto;width:auto;max-width:none;object-fit:contain;transform:translateX(-50%);opacity:0;transition:opacity .2s linear}
 #mini .art.live,.float .art.live,.glass .art.live{background:none}
 #mini .art.live img.film{bottom:4%}
+.art.live .film.still{transform-origin:50% 100%}
+.art.live .base{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);transition:opacity .2s linear;animation:breathe 4s ease-in-out infinite}
+.art.live .base img:first-child{width:auto;height:100%;max-width:none;object-fit:contain}
+#mini .art.live .base{bottom:4%}
+.film.eat,.body.eat{animation:munch .55s ease-in-out infinite}
+.film.ball,.body.ball{animation:leap .7s ease-in-out infinite}
+.film.wash,.body.wash{animation:shake .4s ease-in-out infinite}
+.film.love,.body.love{animation:sway 1.6s ease-in-out infinite}
+.film.sleep,.body.sleep,.body.idle{animation:slow 3.4s ease-in-out infinite}
+@keyframes munch{50%{scale:1.02 .965}}
+@keyframes leap{45%{translate:0 -7%}}
+@keyframes shake{25%{rotate:-1.6deg}75%{rotate:1.6deg}}
+@keyframes sway{25%{rotate:-2.5deg}75%{rotate:2.5deg}}
+@keyframes slow{50%{scale:1.01 1.025}}
+#family{max-width:1120px}
+#familyTop{justify-content:space-between}
+#yard{position:relative;overflow:hidden;height:clamp(420px,66dvh,780px);border-radius:28px;background:radial-gradient(ellipse 70% 24% at 18% 46%,#a9cf8a 0 99%,transparent),radial-gradient(ellipse 75% 22% at 82% 47%,#9cc67d 0 99%,transparent),linear-gradient(#bfe4f2 0,#eaf5ea 44%,#93c173 45%,#7db15f)}
+.kid{position:absolute;display:block;padding:0;min-height:0;min-width:0;background:none;border-radius:0;height:calc(clamp(86px,17dvh,150px)*var(--tall));width:0}
+.kid:hover{filter:none}.kid:active{transform:none}
+.kid .flip,.kid .body{position:absolute;left:0;bottom:0;display:block;height:100%;width:0}
+.kid .body{transform-origin:0 100%}
+.kid img{position:absolute;left:0;bottom:0;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #2c4a1c55)}
+.kid .name{position:absolute;top:100%;left:0;transform:translateX(-50%);font-size:12px;line-height:17px;padding:0 8px;border-radius:9px;background:#fffdfac9;color:#402719;white-space:nowrap}
+.kid .word{position:absolute;bottom:102%;left:0;transform:translateX(-50%);z-index:3;background:#fffdfa;color:#402719;border-radius:14px;padding:3px 11px;font-size:13px;white-space:nowrap}
+.body.trot{animation:trot .42s ease-in-out infinite}
+.body.bounce{animation:leap .5s ease-in-out infinite}
+.body.crawl{animation:shake .9s ease-in-out infinite}
+.body.slide{animation:slide 1s ease-in-out infinite}
+.body.swim{animation:swim 2.6s ease-in-out infinite}
+@keyframes trot{25%{rotate:-2.5deg;translate:0 -3%}75%{rotate:2.5deg;translate:0 -3%}}
+@keyframes slide{50%{scale:1.07 .95}}
+@keyframes swim{50%{translate:0 -9%;rotate:-4deg}}
+#chosenKid{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#chosenKid .primary{margin-left:auto}
+@media(max-width:600px){nav a{padding:5px 6px}#familyTop h1{font-size:22px}#familyTop button{padding:6px 10px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.kid .body,.film.still{animation:none!important}}
