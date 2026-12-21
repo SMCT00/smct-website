@@ -30,12 +30,12 @@ function rest(k){
  k.doing='';k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
 }
 function walk(k){
- const w=box.clientWidth,to=8+Math.random()*84,far=Math.abs(to-k.x)/100*w
+ const w=box.clientWidth,to=16+Math.random()*68,far=Math.abs(to-k.x)/100*w
  const ms=Math.max(900,far/(speed[k.species]||40)*1000)
  face(k,'char');k.doing='walk'
  k.body.className='body '+(gait[k.species]||'trot')
  k.flip.style.transform=to<k.x?'scaleX(-1)':''
- k.node.style.transition='left '+ms+'ms linear'
+ k.node.style.transition='left '+ms+'ms ease-in-out'
  k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
  if(Math.random()<.15)say(k,one(words.walk))
 }
@@ -57,7 +57,7 @@ function show(where,members,onpick){
   let k=kids.get(m.id)
   if(!k){
    const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n}
-   k={species:m.species,x:8+Math.random()*84,until:performance.now()+Math.random()*2500,doing:''}
+   k={species:m.species,x:16+Math.random()*68,until:performance.now()+Math.random()*2500,doing:''}
    k.node=el('button','kid');k.flip=el('span','flip');k.body=el('span','body idle');k.bubble=el('span','word');k.label=el('span','name');k.bubble.hidden=true
    k.flip.append(k.body);k.node.append(k.bubble,k.flip,k.label);k.node.style.left=k.x+'%'
    k.node.onclick=()=>{if(k.doing!=='love'&&Film.picture(k.species,'love')){act(k,'love')}pick(m.id)}

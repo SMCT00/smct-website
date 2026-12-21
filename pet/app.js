@@ -608,6 +608,15 @@ function seen(open=!document.hidden){
  if(!away&&P)fetch(API+'seen',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({open})}).catch(()=>{})
 }
 setInterval(()=>{if(!document.hidden)seen()},4000)
+// 비서 알람: 휴대폰 화면이 열려 있으면 때가 된 알람을 아이가 말해 준다(바탕화면과 함께 써도 한 번만).
+let lastRemind=''
+setInterval(()=>{if(P&&!adopting&&!document.hidden)run(async()=>{
+ const r=(await api('mini')).remind
+ if(!r||r.id===lastRemind)return
+ lastRemind=r.id;const line='⏰ '+r.what+' 시간이야!'
+ notice(line);try{navigator.vibrate?.([250,120,250])}catch{}
+ await save('remindDone',{id:r.id});speech=line;route()
+})},15000)
 window.addEventListener('pagehide',()=>seen(false))
 setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)
 if(!away&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
