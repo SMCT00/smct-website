@@ -48,7 +48,8 @@ globalThis.Face=(()=>{
   const layers=['wide','round','open','blink'].map(k=>{
    const img=document.createElement('img')
    img.className='piece';img.alt='';img.style.opacity=0;img.onerror=()=>{img.style.visibility='hidden'}
-   img.src='img/mouth/'+name+'_'+k+'.webp'
+   // 입 그림이 없는 아이는 찾지 않는다(헛걸음 방지).
+   if(lips[name])img.src='img/mouth/'+name+'_'+k+'.webp';else img.style.visibility='hidden'
    box.append(img)
    return img
   })
