@@ -1,6 +1,6 @@
 // 천지창조 휴대폰 잇기 — 대표님 휴대폰(문자인증) ↔ 대표님 PC. 내용은 답을 받는 즉시 지우고, 남아도 3분 안에 지운다.
 import {checkPass} from "../gate/[[route]].js"
-import {fromPhone,fromPC,take,give,DDL as CLOUD_DDL} from "../../_cheonji/cloud.js"
+import {fromPhone,fromPC,take,give,check,DDL as CLOUD_DDL} from "../../_cheonji/cloud.js"
 // PC 열쇠는 사무실 PC에만 있고 여기에는 지문(SHA-256)만 둔다
 const PC_HASH="09495001fd45790c6d3447bc2215c2b1d83f329013ad8c312a4256389f0e6fff"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
@@ -53,7 +53,7 @@ export async function onRequest({request:r,env,waitUntil}){
   const cloudOn=async()=>(await q("SELECT v FROM pet_meta WHERE k='cloud'").first())?.v===1
   const later=p=>{if(p)waitUntil(Promise.resolve(p).catch(()=>{}))}
   const cloud={db,master:env.GATE_SECRET,assets:env.ASSETS,origin:url.origin,push:list=>setKin(db,list),later}
-  if(["pc/take","pc/leave","pc/backup","pc/app"].includes(op)){
+  if(["pc/take","pc/leave","pc/backup","pc/app","pc/check"].includes(op)){
    const on=await cloudOn()
    if(op==="pc/take"){
     need(!on,409)
@@ -70,6 +70,7 @@ export async function onRequest({request:r,env,waitUntil}){
     return json({ok:true})
    }
    need(on,409)
+   if(op==="pc/check")return json(await check(cloud,r.cf?.colo||""))
    if(op==="pc/backup")return json({docs:await give(cloud)})
    const b=JSON.parse(await read(r,400000))
    if(b.method==="POST"&&await closing())return moving()

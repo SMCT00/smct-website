@@ -112,6 +112,34 @@ export async function take({db,master},b){
  // 다시 읽어서 그대로 들어갔는지 본다.
  return (await store.list('')).length-1
 }
+// 스스로 점검: 시험용 집을 만들어 써 보고 지운다. 주인의 제미나이가 이 서버에서도 답하는지 한 번 물어본다. 결과는 되는지 여부와 걸린 시간뿐이다.
+export async function check(ctx,colo){
+ const env=await setup(ctx),{store}=env,out={colo},id=crypto.randomUUID(),t0=Date.now()
+ const timed=async(name,f)=>{const t=Date.now();try{out[name]=[await f(),Date.now()-t]}catch(e){out[name]=['실패 '+(e?.message||e),Date.now()-t]}}
+ let owner
+ try{
+  await store.set('kin/'+id,{id,name:'점검',adult:false,share:false,invite:'',until:0})
+  const ask=async(name,body)=>{const r=await fromPhone(ctx,{kin:id,name,method:body?'POST':'GET',body:body&&JSON.stringify(body)});return {status:r.status,size:(await r.clone().arrayBuffer()).byteLength,r}}
+  await timed('입양',async()=>(await ask('adopt',{species:'dog',name:'점검이',owner:'점검'})).status)
+  owner=(await store.get('kin/'+id)).owner
+  await timed('대화',async()=>(await ask('talk',{text:'안녕'})).status)
+  await timed('상태',async()=>(await (await ask('state')).r.json()).chat.length)
+  await timed('울음소리',async()=>{const a=await ask('voice',{text:'안녕 반가워 놀자'});return a.status+' '+a.size})
+ }finally{
+  const s=owner&&await store.get('owner/'+owner)
+  for(const [k,v] of await store.list('session/'))if(owner&&v.owner===owner)await store.delete(k)
+  for(const [k,v] of await store.list('restore/'))if(owner&&v.owner===owner)await store.delete(k)
+  if(s?.kinId===id)await store.delete('owner/'+owner)
+  await store.delete('in/'+id);await store.delete('kin/'+id)
+ }
+ await timed('제미나이',async()=>{
+  const key=await env.pcKey();if(!key)return '연결 안 됨'
+  const r=await safe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:'models/gemini-flash-lite-latest',max_tokens:64,messages:[{role:'user',content:'확인이라고만 답해.'}]})})
+  const body=await r.text()
+  return r.status+(r.ok?'':/location/i.test(body)?' 지역 제한':'')
+ })
+ return out
+}
 // 노트북에 두는 사본, 그리고 되돌아갈 때 가져갈 자료. 비밀값은 노트북에 이미 있으므로 보내지 않는다.
 export async function give({db,master}){
  return (await openD1(db,master).list('')).filter(([k])=>k!=='vault')
