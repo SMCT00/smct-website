@@ -64,11 +64,12 @@
 <form id="command"><input required maxlength="80" placeholder="TV 켜" aria-label="명령"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form></section>
 <div id="learned"></div>
 </main>
-<main id="friends" hidden><h1>우리 팀</h1><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
-<p>결제를 켠 계정은 비용이 생길 수 있어요. 시험과 목록 조회도 하루 횟수에 포함해요.</p>
+<main id="friends" hidden><h1>우리 팀</h1><div id="freeBox"><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
+<p>결제를 켠 계정은 비용이 생길 수 있어요. 시험과 목록 조회도 하루 횟수에 포함해요.</p></div>
+<section id="baseOn" hidden><h2>기본 AI가 켜져 있어요</h2><p>아무것도 등록하지 않아도 바로 이야기할 수 있어요.</p></section>
 <section id="easy" hidden><h2>AI 연결하기</h2><p>아직 연결된 AI가 없어서 제대로 대답하지 못해요.</p>
 <div id="pcBox"><button id="pcGo" class="primary">이 컴퓨터의 제미나이로 바로 연결</button><p>이미 등록해 둔 회사 열쇠를 써요. 결제가 켜진 열쇠라 쓴 만큼 요금이 나올 수 있어요. 대화는 하루 100번까지만 불러요.</p></div></section>
-<div id="orbit"></div><button id="add" class="primary">친구 추가</button>
+<div id="orbit"></div><button id="add" class="primary">친구 추가</button><button id="advanced" hidden>고급 설정: 내 AI 더하기</button>
 <section id="connect" hidden><select id="kind" aria-label="종류"></select><div id="guide"></div>
 <input id="account" placeholder="계정 아이디"><input id="customName" placeholder="친구 이름"><input id="address" placeholder="공개 HTTPS 기본 주소"><input type="password" autocomplete="off" id="key" placeholder="열쇠 붙여넣기">
 <button id="login" class="primary" hidden>로그인으로 연결</button><button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
@@ -79,9 +80,13 @@
 <div class="row"><a class="call primary" href="#setup">바탕화면에 꺼내기</a></div></section>
 <section id="more"><h2>다른 기기에서 같이 키우기</h2><p>휴대폰, 태블릿, 컴퓨터 어디서 열어도 같은 친구들이 나와요. 한 곳에서 바꾸면 모두 바뀌어요.</p><button class="primary">다른 기기 연결하기</button>
 <div hidden><div class="qr"></div><small></small><div class="row"><input readonly aria-label="연결 주소"><button>복사</button></div></div></section>
+<section id="base" hidden><h2>앱 기본 AI</h2><p></p>
+<form><input type="password" autocomplete="off" aria-label="오픈AI 열쇠" placeholder="오픈AI 열쇠 (sk-로 시작)"><button class="primary">열쇠 넣고 켜기</button></form>
+<ol><li><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener">오픈AI 충전</a>에서 5달러쯤 충전해요. 자동 충전은 꺼 두면 충전한 만큼만 써요.</li><li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">열쇠 만들기</a>에서 새 열쇠를 만들어 복사해요.</li><li>위 칸에 붙여 넣고 단추를 눌러요. 대표 한 사람만 한 번 하면 돼요.</li></ol>
+<div class="row"><button id="baseLimit">하루 횟수</button><button id="baseSwitch"></button></div></section>
 <section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
-<form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="0">18세 미만</option></select>
-<label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden>구글이 18세 미만은 쓰지 못하게 해서, 말하기 AI 없이 키우고 놀아요.</small>
+<form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="2">만 14~17세</option><option value="0">만 14세 미만</option></select>
+<label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden></small>
 <button class="primary">초대 만들기</button></form>
 <div id="kinLink" hidden><b></b><div id="kinQR"></div><small>카톡이 없으면 휴대폰이나 태블릿 카메라로 이 그림을 비추고, 뜨는 주소를 누르세요.</small><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
 <div id="kinList"></div></section>

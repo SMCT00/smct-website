@@ -36,7 +36,7 @@ export async function talk(s,t,call0,text,team,spoken){
   if(!answers.length)throw Error()
  }
  // 맨 앞 MUST 줄은 call이 붙이므로 빼고, 마지막 줄(자료 JSON)과 그 앞(성격·규칙)을 나눈다.
- const full=E.buildPrompt(s.pet,s.memory.slice(0,40),s.chat.filter(c=>!c.canned&&!/^나는 아직 말을 배우는 중이야|^AI 친구를 하나 연결해 줘/.test(c.text)).slice(-16),text,t),context=full.slice(full.indexOf('\n')+1)
+ const full=E.buildPrompt(s.pet,s.memory.slice(0,40),s.chat.filter(c=>!c.canned&&!c.help&&!/^나는 아직 말을 배우는 중이야|^AI 친구를 하나 연결해 줘/.test(c.text)).slice(-16),text,t),context=full.slice(full.indexOf('\n')+1)
  const split=context.lastIndexOf('\n')
  for(const p of all){
   if(team&&!answers.some(a=>a.id===p.id))continue

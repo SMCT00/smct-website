@@ -4,11 +4,11 @@ import {editKin} from './kin.js'
 const HOME='http://127.0.0.1:8960'
 // 기기 번호·초대처럼 중요한 일은 컴퓨터에서만 한다. AI 열쇠는 잠근 것만 받는다.
 export const reads=['state','mini','progress']
-export const writes=['talk','study','voice','care','remindDone','persona','rename','young','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','free','limit','remove']
+export const writes=['talk','study','voice','care','remindDone','persona','rename','young','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','base','free','limit','remove']
 const pack=v=>new TextEncoder().encode(JSON.stringify(v))
 export const no=(status,error,more)=>({status,type:'application/json',bytes:pack({error,...more})})
 // 식구의 휴대폰: 입양은 할 수 있지만 다른 집으로 들어가거나 초대할 수는 없다.
-export const kinWrites=[...writes.filter(n=>n!=='join'),'adopt']
+export const kinWrites=[...writes.filter(n=>n!=='join'&&n!=='base'),'adopt']
 // session: {read(),write(cookie)} — 이 휴대폰이 기억하는 입장표.
 export function answers(base,kin,session){
  // 누구의 휴대폰인지 함께 넘겨, 집이 아직 이어지지 않았어도 주인으로 보이지 않게 한다.
@@ -22,6 +22,7 @@ export function answers(base,kin,session){
  // 주인이 같이 쓰기로 허락한 어른에게만 주인의 제미나이를 이어 준다. 하루 40번까지.
  // 구글이 붐벼 실패하면 다음에 말을 걸 때 다시 잇는다.
  const lend=async()=>{
+  if((await env.store.get('base/ai'))?.on)return
   const k=kin&&await env.store.get('kin/'+kin.id),h=k?.owner&&await env.store.get('owner/'+k.owner)
   if(!k?.adult||!k.share||!h||h.noLend||h.friends.length)return
   const at=base.lent??=new Map()
@@ -36,10 +37,10 @@ export function answers(base,kin,session){
   const {name,method}=job
   if(!(method==='POST'?kin?kinWrites:writes:method==='GET'?reads:[]).includes(name))return no(403,'이 일은 컴퓨터에서 해 주세요.')
   // 처음 한 번만 저절로 잇는다. 컴퓨터에서 끊으면 연결 번호를 넣어야 다시 들어온다.
-  if(kin&&!cookie&&name!=='adopt')return no(401,'아직 함께 사는 친구가 없어요.',{adult:kin.adult,share:kin.share})
+  if(kin&&!cookie&&name!=='adopt')return no(401,'아직 함께 사는 친구가 없어요.',{adult:kin.adult,share:kin.share,base:!!(await env.store.get('base/ai'))?.on})
   if(!kin&&!cookie&&name!=='join')await keep(await ask('desktop','POST',JSON.stringify({key:env.desktopKey,device:'대표님 휴대폰'})))
   let body=job.body
-  if(name==='models'||name==='connect')try{
+  if(name==='models'||name==='connect'||name==='base')try{
    const {sealed,key,pc,...b}=JSON.parse(body)
    if(key||pc)return no(400,'열쇠를 잠그지 못했어요. 화면을 새로 열고 다시 해 주세요.')
    if(sealed)b.key=await env.unseal(sealed)

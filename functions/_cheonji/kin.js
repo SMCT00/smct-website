@@ -26,8 +26,8 @@ export function family(store,now=Date.now){
     const name=old?.name||(typeof b.name==='string'?b.name.trim().slice(0,16):'')
     if(!name)fail(400,'식구 이름을 넣어 주세요.')
     if(!old&&(await all()).length>=12)fail(409,'초대는 열두 명까지예요.')
-    const token=hex(crypto.getRandomValues(new Uint8Array(32))),adult=old?old.adult:b.adult===true
-    const k={...old,id:old?.id||crypto.randomUUID(),name,adult,share:old?old.share:adult&&b.share===true,invite:await hash(token),until:now()+7*86400000}
+    const token=hex(crypto.getRandomValues(new Uint8Array(32))),adult=old?old.adult:b.adult===true,teen=old?old.teen:!adult&&b.teen===true
+    const k={...old,id:old?.id||crypto.randomUUID(),name,adult,teen,...(!old&&teen?{teenAt:now()}:{}),share:old?old.share:adult&&b.share===true,invite:await hash(token),until:now()+7*86400000}
     if(old)await editKin(store,k.id,o=>({...o,invite:k.invite,until:k.until}));else await store.set('kin/'+k.id,k)
     try{await self.push()}catch{
      if(old)await editKin(store,k.id,o=>({...o,invite:old.invite,until:old.until}));else await store.delete('kin/'+k.id)
@@ -41,6 +41,12 @@ export function family(store,now=Date.now){
     if(!old?.adult)fail(404,'어른 식구만 부모로 정할 수 있어요.')
     await editKin(store,b.id,k=>({...k,parent:b.on===true}))
    }
+   // 만 14세가 되면 부모가 허락해 기본 AI와 이야기하게 한다.
+   if(path==='teen'){
+    const old=await store.get('kin/'+b.id)
+    if(!old||old.adult)fail(404,'어린이 식구만 바꿀 수 있어요.')
+    await editKin(store,b.id,k=>({...k,teen:b.on===true,...(b.on===true&&!k.teen?{teenAt:now()}:{})}))
+   }
    if(path==='share'){
     const old=await store.get('kin/'+b.id)
     if(!old?.adult)fail(404,'어른 식구만 같이 쓸 수 있어요.')
@@ -52,7 +58,7 @@ export function family(store,now=Date.now){
     await store.delete('kin/'+b.id);await self.drop?.(b.id)
     try{await self.push()}catch{}
    }
-   return {kin:(await all()).map(k=>({id:k.id,name:k.name,adult:k.adult,share:k.share,parent:!!k.parent,home:!!k.owner}))}
+   return {kin:(await all()).map(k=>({id:k.id,name:k.name,adult:k.adult,teen:!!k.teen,share:k.share,parent:!!k.parent,home:!!k.owner}))}
   }
  }
  return self

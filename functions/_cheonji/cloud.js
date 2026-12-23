@@ -1,6 +1,7 @@
 // 인터넷 서버(클라우드플레어)에서 돌리는 천지창조. 노트북이 꺼져 있어도 답한다.
 // 모든 자료는 서버 비밀값으로 만든 열쇠로 잠가서 넣는다. AI 열쇠는 그 안에서 한 번 더 잠겨 있다.
 import {handle,mainHome} from './core.js'
+import {askBase} from './base.js'
 import {encrypt} from './providers.js'
 import {family} from './kin.js'
 import {answers,no} from './answer.js'
@@ -102,7 +103,7 @@ export async function fromPC(ctx,b){
  if(cookie){out.headers.delete('set-cookie');out.headers.set('x-cj',cookie)}
  return out
 }
-const KIND=/^(owner|kin|session|usage|restore|in)\/[\w/-]+$/
+const KIND=/^(base|owner|kin|session|usage|restore|in)\/[\w/-]+$/
 // 이사 들어오기: 노트북의 자료를 통째로 받는다.
 export async function take({db,master},b){
  if(!Array.isArray(b.docs)||!b.docs.some(([k])=>k.startsWith('owner/'))||un64(b.secret).length!==32||!/^-----BEGIN PRIVATE KEY-----/.test(b.pem)||b.seal?.kty!=='RSA')throw 400
@@ -138,7 +139,9 @@ export async function check(ctx,colo){
   if(s?.kinId===id)await store.delete('owner/'+owner)
   await store.delete('in/'+id);await store.delete('kin/'+id)
  }
- await timed('제미나이',async()=>{
+ const on=(await store.get('base/ai'))?.on
+ if(on)await timed('기본AI',()=>askBase(env))
+ else await timed('제미나이',async()=>{
   const key=await env.pcKey();if(!key)return '연결 안 됨'
   return askGemini(safe,key)
  })

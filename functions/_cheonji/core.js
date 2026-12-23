@@ -2,6 +2,7 @@ import {smalltalk} from './smalltalk.js'
 import {kinOf} from './kin.js'
 import {voice,voices} from './voice.js'
 import {cry} from './cry.js'
+import {KEY as BASE,HARD,usable,friendOf,reveal,safe,guarded,since,spend,setBase,showBase} from './base.js'
 import {catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
 import {day,status,roster,talk,study} from './team.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
@@ -145,6 +146,10 @@ async function route(r,env){
   fn(x)
  })
  const friend=(x,id)=>x.friends.find(p=>p.id===id)
+ // 기본 AI: 내가 더한 친구가 없거나 모두 쉴 때 대신 답한다. 켜져 있으면 제미나이는 쓰지 않는다.
+ const base=await store.get(BASE),young=!!me&&!me.adult
+ const own=x=>base?.on?x.friends.filter(f=>f.id!=='gemini'):x.friends
+ const crew=x=>({...(young?since(x,me.teenAt||0):x),friends:[...(young?[]:own(x)),...(usable(base,me)?[friendOf(base,me)]:[])]})
  // 부모: 주인, 또는 주인이 부모로 정한 어른. 어린이의 집만 볼 수 있다.
  const parent=!me||me.adult===true&&me.parent===true
  const children=async()=>parent?(await store.list('kin/')).map(([,k])=>k).filter(k=>!k.adult):[]
@@ -157,15 +162,15 @@ async function route(r,env){
    const p=E.tick(s.pet,t),last=s.chat.findLast(c=>c.role==='assistant')
    return send({species:p.species,name:p.name,age:Math.floor(E.ageOf(p,t)),stage:E.stageOf(p,t),
     asleep:p.sleeping||!!p.rest,poop:p.poop,want:(w=>({...w,say:(p.sulking?'흥, 나 조금 삐졌어… ':'')+w.say}))(E.want(p,t)),say:last?.text||'',chatId:last?.id||'',
-    persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:s.friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
+    persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
   check(path==='state',404)
   if(t-s.devices.find(d=>d.id===session.id).last>=60000||E.ageOf(s.pet,t)>=1&&!s.pet.passed&&!s.memory.some(m=>m.id==='age'+Math.floor(E.ageOf(s.pet,t))))await change(x=>grow(x,t))
-  const etag='"'+pid+'-'+s.rev+'"'
+  const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
   if(h.get('if-none-match')===etag)return new Response(null,{status:304,headers:{...security,etag}})
-  const lead=roster(s,t)[0]
-  return send({...s,...(me?{guide:undefined,chat:s.chat.map(({from,help,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama'),friends:s.friends.map(p=>({id:p.id,name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t)}))},200,{etag})
+  const lead=roster({...s,friends:own(s)},t)[0]
+  return send({...s,base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t)}))},200,{etag})
  }
  // 컴퓨터에서 앱 화면을 보고 있는 동안 바탕화면 아이는 앱 안에 들어가 있는다.
  if(path==='seen'){
@@ -196,8 +201,14 @@ async function route(r,env){
    return x?.pet?{id:k.id,name:k.name,home:true,pet:x.pet.name,species:x.pet.species,paused:!!x.guide?.paused,fresh:fresh(x),chat:x.chat.map(c=>({id:c.id,role:c.role,text:c.text,at:c.at,from:c.from,help:c.help}))}:{id:k.id,name:k.name,home:false}
   }))})
  }
+ // 앱 기본 AI는 주인만 넣고 끈다. 열쇠는 돌려주지 않는다.
+ if(path==='base'){
+  check(localEdition&&!me,404)
+  if(Object.keys(b).length)await setBase({...env,now},b,check,update)
+  return send(await showBase({...env,now}))
+ }
  // 가족 초대는 주인집에서만 한다.
- if(['kin','invite','uninvite','parent','share'].includes(path)){
+ if(['kin','invite','uninvite','parent','share','teen'].includes(path)){
   check(localEdition&&env.kin&&!me,404)
   try{
    const r=await env.kin.act(path,b),k=path==='share'&&await store.get('kin/'+b.id)
@@ -216,7 +227,7 @@ async function route(r,env){
   }
   // 울음소리 조각이 없는 동물은 누를 때 기다리게 하지 않는다: 소리 없이 입만 움직인다.
   if(b.quick===true)return new Response(null,{status:204,headers:security})
-  check(friend(s,'gemini'),409)
+  check(!young&&!base?.on&&friend(s,'gemini'),409)
   const bytes=await voice(env,owner,s,text,change,check)
   return new Response(bytes,{headers:{...security,'Content-Type':'audio/wav'}})
  }
@@ -245,7 +256,11 @@ async function route(r,env){
   const show=!!system&&!trial
   if(show)await change(x=>{x.calling??={};x.calling[p.id]=now()+25000})
   try{
-   const token=await encrypt(secret,slot,null,p.box)
+   const token=p.id==='base'?await reveal(base,secret):await encrypt(secret,slot,null,p.box)
+   if(p.id==='base'){
+    check(await spend(update,store,now(),base),429)
+    p={...p,who:(await hash('천지창조'+owner)).slice(0,40)}
+   }
    // 붐비거나(5xx) 없어진 모델이면 다른 모델로 바로 이어서 답한다.
    const spare=system&&!trial?[...new Set([...(p.id==='gemini'?[LITE,'models/gemini-3.5-flash-lite']:[]),...(p.spare||[])])].filter(m=>m!==p.model).slice(0,4):[]
    // 말로 주고받을 때는 빠른 모델이 먼저 답한다.
@@ -289,7 +304,7 @@ async function route(r,env){
  const call=async(p,...args)=>{
   try{
    const latest=await store.get(key);auth(latest)
-   const f=friend(latest,p.id)
+   const f=p.id==='base'?p:friend(latest,p.id)
    if(!f||latest.pet.id!==pid||f.paid&&latest.free)return
    return (await invoke(f,...args)).out
   }catch(e){if(e?.code===402)broke=true}
@@ -298,6 +313,7 @@ async function route(r,env){
   // 18세 미만의 집에는 제미나이를 붙이지 않는다(구글 API 약관).
   check(!me||me.adult,403,'어린이의 집에는 이 AI를 연결할 수 없어요.')
   const def=catalog.find(p=>p.id===b.id),old=friend(s,b.id)
+  check(!base?.on||b.id!=='gemini',409,'이제 기본 AI가 대답해서 제미나이는 연결하지 않아요.')
   check(def&&(localEdition&&!me&&!env.cloud||b.id!=='ollama'))
   check(!def.paid||!s.free,403,'유료 AI 사용을 먼저 허용해 주세요.')
   const p={...def,score:old?.score||0,limit:old?.limit||def.limit||40}
@@ -358,7 +374,7 @@ async function route(r,env){
   if(q.passed&&!s.memorial.some(m=>m.id===q.id))await change(x=>{if(!x.memorial.some(m=>m.id===q.id))archive(x,q)})
   const m=s.memorial.find(m=>m.id===b.id);check(m)
   if(m.letter)return send({})
-  const lead=roster(s,t)[0]
+  const lead=young?null:roster(crew(s),t)[0]
   const letter=lead&&await call(lead,'AI 반려동물이 주인에게 보내는 따뜻한 마지막 편지를 한국어 네 문장으로만 써 줘. 죄책감이나 돈 이야기는 하지 마.',{이름:m.name,종:E.species[m.species],추억:m.moments})
   await change(x=>{x.memorial.find(a=>a.id===b.id).letter ||= letter||'나 '+m.name+'야. '+(m.moments[0]?m.moments[0]+', 기억나? ':'')+'함께한 날들이 참 따뜻했어. 가끔 그때를 떠올리며 웃어 줘. 고마워.'})
   return send({})
@@ -372,9 +388,11 @@ async function route(r,env){
     check(!busy(x,now())||x.job.id===id,409,'이미 공부 중이에요.')
     x.job={id,stage,active:true,topic:text,article,at:t}
    })
-   check(roster(s,t).length,409,me?'아직 말을 배우는 중이라 공부는 조금 뒤에 할게요.':'AI 친구를 하나 연결해 줘')
+   check(roster(crew(s),t).length,409,me?'아직 말을 배우는 중이라 공부는 조금 뒤에 할게요.':'AI 친구를 하나 연결해 줘')
    try{
-    const card=await study(s,t,call,step,text,article)
+    // 청소년의 공부는 묻는 말과 배운 글을 모두 안전 검사한다.
+    const key=young&&await reveal(base,secret)
+    const card=await study(crew(s),t,young?guarded(env,key,call):call,step,text,article)
     await change(x=>{x.cards.unshift(card);x.job={stage:'완료'};x.studySec=Math.max(1,Math.round((now()-t)/1000))})
     return send({card})
    }catch{
@@ -398,11 +416,24 @@ async function route(r,env){
    await change(x=>{say=job.kind==='sit'||job.kind==='unsit'?sitter(x,job,t):secretary(x,job,t,uuid);x.chat=[...x.chat.slice(-58),{role:'user',text,...(me?{at:t}:{})},{id:uuid(),role:'assistant',text:say,question:text}]})
    return send({say,act:'nod'})
   }
+  // 청소년과 기본 AI: 보내는 말을 먼저 검사한다. 검사하지 못하면 AI를 부르지 않는다.
+  let mute=false,key=''
+  if(young&&usable(base,me)){
+   let bad=''
+   try{key=await reveal(base,secret);bad=await safe(env,key,text)}catch{mute=true}
+   if(bad){
+    const say=bad==='help'?helpSay:HARD
+    await change(x=>{x.chat=[...x.chat.slice(-58),{role:'user',text,at:t,help:true},{id:uuid(),role:'assistant',text:say,at:t}]})
+    return send({say,act:'nod'})
+   }
+  }
   const cmd=s.memory.find(m=>m.kind==='command'&&m.text===text)
   const reply=cmd?{say:'여기를 누르면 열 수 있어요.',sources:[{url:cmd.url,title:'열기'}]}:
-   !s.friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(s,t,call,text,b.team===true,b.spoken===true).catch(e=>{
+   mute||!crew(s).friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(crew(s),t,young?guarded(env,key,call):call,text,b.team===true,b.spoken===true).catch(e=>{
+    if(e?.bad)return {say:e.bad==='help'?helpSay:HARD,canned:true}
     // 충전이 떨어지면 까닭을 알려 주고 짧게라도 대답한다.
-    if(!broke)throw e
+    if(!broke&&!usable(base,me))throw e
+    if(!broke)return {say:smalltalk(text,s.pet,s.chat),canned:true}
     return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI 충전이 떨어져서 긴 이야기는 못 해.',canned:true}
    })
   const item={id:uuid(),role:'assistant',text:reply.say,question:text,by:reply.by,canned:reply.canned,answers:reply.answers,team:reply.team,sources:reply.sources}
@@ -412,7 +443,7 @@ async function route(r,env){
    x.pet=E.tick(x.pet,t);x.pet.food=full(x.pet.food);x.pet.fun=full(x.pet.fun);x.pet.love=full(x.pet.love)
    grow(x,t)
    x.chat=[...x.chat.slice(-58),{role:'user',text,...(me?{at:t}:{})},item]
-   for(const fact of (reply.remember||[]).slice(0,3))if(!x.memory.some(m=>m.text===fact))x.memory.unshift({id:uuid(),kind:'fact',text:fact.slice(0,500)})
+   for(const fact of (reply.remember||[]).slice(0,3))if(!x.memory.some(m=>m.text===fact))x.memory.unshift({id:uuid(),kind:'fact',text:fact.slice(0,500),at:t})
   })
   try{if(!me)env.diary?.(s.pet,text,reply.say)}catch(e){console.error('대화 기록 실패',e.code)}
   return send({say:reply.say,act:reply.act})
@@ -480,7 +511,7 @@ async function route(r,env){
     if(b.id)x.memory=x.memory.filter(m=>m.id!==b.id)
     else{
      if(b.url)check(new URL(str(b.url,2000)).protocol==='https:')
-     x.memory.unshift({id:uuid(),kind:b.url?'command':'fact',url:b.url||'',text:str(b.text,500)})
+     x.memory.unshift({id:uuid(),kind:b.url?'command':'fact',url:b.url||'',text:str(b.text,500),at:t})
     }
     break
    case 'feedback':{
