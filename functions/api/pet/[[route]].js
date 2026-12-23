@@ -1,5 +1,6 @@
 // 천지창조 휴대폰 잇기 — 대표님 휴대폰(문자인증) ↔ 대표님 PC. 내용은 답을 받는 즉시 지우고, 남아도 3분 안에 지운다.
 import {checkPass} from "../gate/[[route]].js"
+import {fromPhone,fromPC,take,give,DDL as CLOUD_DDL} from "../../_cheonji/cloud.js"
 // PC 열쇠는 사무실 PC에만 있고 여기에는 지문(SHA-256)만 둔다
 const PC_HASH="09495001fd45790c6d3447bc2215c2b1d83f329013ad8c312a4256389f0e6fff"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
@@ -7,6 +8,14 @@ const need=(ok,status=400)=>{if(!ok)throw status}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const DDL=["CREATE TABLE IF NOT EXISTS pet_jobs(id TEXT PRIMARY KEY,at INTEGER,state TEXT,req TEXT,res TEXT)","CREATE TABLE IF NOT EXISTS pet_meta(k TEXT PRIMARY KEY,v INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin(id TEXT PRIMARY KEY,invite TEXT,until INTEGER,uses INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin_in(hash TEXT PRIMARY KEY,id TEXT,at INTEGER)"]
 let ready=false
+// 초대 목록을 그대로 맞춘다. 초대가 거두어지면 들어온 표도 함께 지운다.
+async function setKin(db,list){
+ const q=(sql,...a)=>a.length?db.prepare(sql).bind(...a):db.prepare(sql)
+ need(Array.isArray(list)&&list.length<=12&&list.every(k=>/^[a-f0-9-]{36}$/.test(k.id)&&/^[0-9a-f]{64}$/.test(k.invite)&&Number.isSafeInteger(k.until)))
+ const keep=list.map(()=>"?").join(",")||"''",ids=list.map(k=>k.id)
+ await db.batch([q("DELETE FROM pet_kin WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_kin_in WHERE id NOT IN ("+keep+")",...ids),
+  ...list.map(k=>q("INSERT INTO pet_kin VALUES(?,?,?,0) ON CONFLICT(id) DO UPDATE SET uses=CASE WHEN invite=excluded.invite THEN uses ELSE 0 END,invite=excluded.invite,until=excluded.until",k.id,k.invite,k.until))])
+}
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")
 const sha=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))
 const pcOk=async key=>/^[0-9a-f]{64}$/.test(key||"")&&await sha(key)===PC_HASH
@@ -22,7 +31,7 @@ async function read(r,max){
  }
  return raw+decoder.decode()
 }
-export async function onRequest({request:r,env}){
+export async function onRequest({request:r,env,waitUntil}){
  try{
   const url=new URL(r.url),full=url.pathname.slice("/api/pet/".length),guest=full.startsWith("kin/"),op=guest?full.slice(4):full,post=r.method==="POST",db=env.JSDB
   need(post||r.method==="GET",405)
@@ -35,15 +44,35 @@ export async function onRequest({request:r,env}){
    need(/^[a-zA-Z]{1,20}$/.test(op),404)
    if(!guest&&!await checkPass(env,r,"ceo"))return json({error:"휴대폰 인증이 필요해요. 슈퍼앱을 먼저 열어 주세요."},403)
   }
-  if(!ready){await db.batch(DDL.map(s=>q(s)));ready=true}
+  if(!ready){await db.batch([...DDL,...CLOUD_DDL].map(s=>q(s)));ready=true}
   const now=Date.now()
+  // cloud가 1이면 여기서 바로 답하고, 아니면 사무실 컴퓨터에 물어본다.
+  const cloudOn=async()=>(await q("SELECT v FROM pet_meta WHERE k='cloud'").first())?.v===1
+  const later=p=>{if(p)waitUntil(Promise.resolve(p).catch(()=>{}))}
+  const cloud={db,master:env.GATE_SECRET,assets:env.ASSETS,origin:url.origin,push:list=>setKin(db,list),later}
+  if(["pc/take","pc/leave","pc/backup","pc/app"].includes(op)){
+   const on=await cloudOn()
+   if(op==="pc/take"){
+    need(!on,409)
+    const n=await take(cloud,JSON.parse(await read(r,20000000)))
+    await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',1)").run()
+    return json({n})
+   }
+   if(op==="pc/leave"){
+    const had=on||!!await q("SELECT k FROM pet_data WHERE k='vault'").first()
+    await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',0)").run()
+    return json({docs:had?await give(cloud):[]})
+   }
+   need(on,409)
+   if(op==="pc/backup")return json({docs:await give(cloud)})
+   const work=fromPC(cloud,JSON.parse(await read(r,400000)));later(work)
+   return await work
+  }
   // 가족 초대: 글자 대신 지문만 둔다. 초대가 거두어지면 들어온 표도 함께 지운다.
   if(op==="pc/kin"){
    const {list}=JSON.parse(await read(r,20000))
-   need(Array.isArray(list)&&list.length<=12&&list.every(k=>/^[a-f0-9-]{36}$/.test(k.id)&&/^[0-9a-f]{64}$/.test(k.invite)&&Number.isSafeInteger(k.until)))
-   const keep=list.map(()=>"?").join(",")||"''",ids=list.map(k=>k.id)
-   await db.batch([q("DELETE FROM pet_kin WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_kin_in WHERE id NOT IN ("+keep+")",...ids),
-    ...list.map(k=>q("INSERT INTO pet_kin VALUES(?,?,?,0) ON CONFLICT(id) DO UPDATE SET uses=CASE WHEN invite=excluded.invite THEN uses ELSE 0 END,invite=excluded.invite,until=excluded.until",k.id,k.invite,k.until))])
+   need(!await cloudOn(),409)
+   await setKin(db,list)
    return json({ok:true})
   }
   let who=""
@@ -80,6 +109,10 @@ export async function onRequest({request:r,env}){
    return json({ok:true})
   }
   need(!pc,404)
+  if(await cloudOn()){
+   const work=fromPhone(cloud,{name:op,kin:who||undefined,method:r.method,body:post?await read(r,65536):"",etag:r.headers.get("if-none-match")||""});later(work)
+   return await work
+  }
   const alive=await q("SELECT v FROM pet_meta WHERE k='alive'").first()
   if(!alive||now-alive.v>60000)return json({error:"사무실 컴퓨터가 꺼져 있어서 친구를 부를 수 없어요. 컴퓨터를 켠 뒤 다시 열어 주세요."},503)
   const id=crypto.randomUUID(),body=post?await read(r,65536):""

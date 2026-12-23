@@ -485,7 +485,27 @@ async function kids(path='kids',data={}){
 }
 form('#kidSay',async text=>{await kids('speak',{id:kidId,text});$('#kidSay input').value=''})
 setInterval(()=>{if(P&&page==='kids'&&!document.hidden)run(()=>kids())},5000)
+// 인터넷 서버와 노트북 가운데 어디서 돌릴지 고른다. 언제든 되돌릴 수 있다.
+let asked=0
+async function where(change){
+ if(away||!change&&now()-asked<20000)return
+ asked=now()+(change?120000:0)
+ const box=$('#where'),b=box.querySelector('button')
+ b.disabled=true
+ try{
+  const w=await api('where',change)
+  box.hidden=!w.ready
+  box.querySelector('p').textContent=w.cloud?'인터넷 서버에서 돌고 있어요. 이 컴퓨터를 꺼도 식구들 휴대폰은 그대로 돼요.'+(w.saved?' 이 컴퓨터에 사본을 받은 때: '+new Date(w.saved).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'numeric'}):''):'이 컴퓨터에서 돌고 있어요. 컴퓨터를 끄면 식구들 휴대폰도 멈춰요.'
+  b.textContent=w.cloud?'이 컴퓨터로 되돌리기':'인터넷 서버로 옮기기'
+  b.onclick=()=>run(async()=>{
+   if(!confirm(w.cloud?'대화와 기억을 모두 이 컴퓨터로 가져오고, 여기서 다시 돌릴까요?':'대화와 기억, 잠근 AI 열쇠를 인터넷 서버로 옮길까요?'))return
+   b.textContent='옮기는 중';await where({cloud:!w.cloud})
+  })
+ }catch(e){asked=0;if(change)setTimeout(()=>where(),100);throw e}finally{b.disabled=false}
+ asked=now()
+}
 function setup(q){
+ run(()=>where())
  $('#kin').hidden=away
  if(!away&&!$('#kin').dataset.ready){$('#kin').dataset.ready=1;run(()=>kinfolk())}
  for(const s of document.querySelectorAll('.mine'))s.hidden=guest
