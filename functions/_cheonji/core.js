@@ -285,13 +285,14 @@ async function route(r,env){
    if(show)await change(x=>{delete x.calling[p.id]})
   }
  }
+ let broke=false
  const call=async(p,...args)=>{
   try{
    const latest=await store.get(key);auth(latest)
    const f=friend(latest,p.id)
    if(!f||latest.pet.id!==pid||f.paid&&latest.free)return
    return (await invoke(f,...args)).out
-  }catch{}
+  }catch(e){if(e?.code===402)broke=true}
  }
  if(path==='models'||path==='connect'){
   // 18세 미만의 집에는 제미나이를 붙이지 않는다(구글 API 약관).
@@ -399,7 +400,11 @@ async function route(r,env){
   }
   const cmd=s.memory.find(m=>m.kind==='command'&&m.text===text)
   const reply=cmd?{say:'여기를 누르면 열 수 있어요.',sources:[{url:cmd.url,title:'열기'}]}:
-   !s.friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(s,t,call,text,b.team===true,b.spoken===true)
+   !s.friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(s,t,call,text,b.team===true,b.spoken===true).catch(e=>{
+    // 충전이 떨어지면 까닭을 알려 주고 짧게라도 대답한다.
+    if(!broke)throw e
+    return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI 충전이 떨어져서 긴 이야기는 못 해.',canned:true}
+   })
   const item={id:uuid(),role:'assistant',text:reply.say,question:text,by:reply.by,canned:reply.canned,answers:reply.answers,team:reply.team,sources:reply.sources}
   await change(x=>{
    // 말을 걸어 주는 것도 밥이다. 길게 말한다고 더 주지는 않는다.
