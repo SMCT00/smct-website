@@ -28,7 +28,7 @@ const busy=(x,t)=>!!x.job?.active&&t-(x.job.at||0)<180000
 // 주인집: 식구의 집이 아닌 것 가운데 가장 최근에 쓴 집.
 export async function mainHome(store){
  const kin=new Set((await store.list('kin/')).map(([,k])=>k.owner)),recent=x=>Math.max(0,...x.devices.map(d=>d.last))
- return (await store.list('owner/')).filter(([k,x])=>x.pet&&x.devices?.length&&!kin.has(k.slice(6))).sort((a,b)=>recent(b[1])-recent(a[1]))[0]?.[0].slice(6)
+ return (await store.list('owner/')).filter(([k,x])=>x.pet&&x.devices?.length&&!x.kinId&&!kin.has(k.slice(6))).sort((a,b)=>recent(b[1])-recent(a[1]))[0]?.[0].slice(6)
 }
 function check(ok,status=400,message='입력 내용을 확인해 주세요.'){if(!ok)throw {status,message}}
 function str(v,n){check(typeof v==='string'&&v.trim()&&v.length<=n);return v.trim()}
@@ -105,7 +105,7 @@ async function route(r,env){
  if(post&&path==='adopt'&&(!session||!(await store.get(key))?.devices.some(d=>d.id===session.id))){
   const id=uuid(),recovery=random(),p=pet(b,t)
   await store.set('restore/'+await hash(recovery),{owner:id})
-  return grant(id,recovery,{pet:p,devices:[],friends:[],memory:[],chat:[],cards:[],memorial:[],free:true})
+  return grant(id,recovery,{pet:p,devices:[],friends:[],memory:[],chat:[],cards:[],memorial:[],free:true,...(env.kinId?{kinId:env.kinId}:{})})
  }
  if(post&&path==='join'){
   const code=str(b.code,64)
@@ -135,7 +135,9 @@ async function route(r,env){
  const auth=x=>check(x?.devices?.some(d=>d.id===session.id),401,'기기 허락이 필요해요.')
  auth(s)
  s.pet.persona??='auto'
- const pid=s.pet.id,me=await kinOf(store,owner)
+ const pid=s.pet.id,me=env.kinId?await store.get('kin/'+env.kinId):await kinOf(store,owner)||(s.kinId?{id:s.kinId,name:'',adult:false}:undefined)
+ // 식구의 휴대폰은 어떤 경우에도 주인으로 보지 않는다.
+ if(env.kinId)check(me&&(me.owner?me.owner===owner:s.kinId===env.kinId),403,'초대가 끝났어요.')
  const change=async fn=>s=await update(store,key,x=>{
   auth(x);check(x.pet.id===pid,409)
   x.devices.find(d=>d.id===session.id).last=now()

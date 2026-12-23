@@ -1,5 +1,6 @@
 // 휴대폰에서 온 부탁에 답한다. 노트북에서도 인터넷 서버에서도 똑같이 쓴다.
 import {handle} from './core.js'
+import {editKin} from './kin.js'
 const HOME='http://127.0.0.1:8960'
 // 기기 번호·초대처럼 중요한 일은 컴퓨터에서만 한다. AI 열쇠는 잠근 것만 받는다.
 export const reads=['state','mini','progress']
@@ -9,9 +10,11 @@ export const no=(status,error,more)=>({status,type:'application/json',bytes:pack
 // 식구의 휴대폰: 입양은 할 수 있지만 다른 집으로 들어가거나 초대할 수는 없다.
 export const kinWrites=[...writes.filter(n=>n!=='join'),'adopt']
 // session: {read(),write(cookie)} — 이 휴대폰이 기억하는 입장표.
-export function answers(env,kin,session){
+export function answers(base,kin,session){
+ // 누구의 휴대폰인지 함께 넘겨, 집이 아직 이어지지 않았어도 주인으로 보이지 않게 한다.
+ const env=base
  let cookie
- const ask=(name,method,body,etag)=>handle(new Request(HOME+'/api/'+name,{method,headers:{host:'127.0.0.1:8960',origin:HOME,'content-type':'application/json',...(cookie?{cookie}:{}),...(etag?{'if-none-match':etag}:{})},body:method==='POST'?body:undefined}),env)
+ const ask=(name,method,body,etag)=>handle(new Request(HOME+'/api/'+name,{method,headers:{host:'127.0.0.1:8960',origin:HOME,'content-type':'application/json',...(cookie?{cookie}:{}),...(etag?{'if-none-match':etag}:{})},body:method==='POST'?body:undefined}),{...base,...(kin?{kinId:kin.id}:{})})
  const keep=async r=>{
   const got=r.headers.get('set-cookie')?.match(/cj=[a-f0-9]{64}/)?.[0]
   if(r.ok&&got){cookie=got;await session.write(cookie)}
@@ -21,7 +24,7 @@ export function answers(env,kin,session){
  const lend=async()=>{
   const k=kin&&await env.store.get('kin/'+kin.id),h=k?.owner&&await env.store.get('owner/'+k.owner)
   if(!k?.adult||!k.share||!h||h.noLend||h.friends.length)return
-  const at=env.lent??=new Map()
+  const at=base.lent??=new Map()
   if(!at.get(k.id)?.open&&env.now()-(at.get(k.id)?.t??-Infinity)>60000){
    const one={t:env.now(),open:true};at.set(k.id,one)
    one.work=ask('connect','POST',JSON.stringify({id:'gemini',pc:true,quick:true})).then(r=>{if(!r.ok)console.log('같이 쓰기 연결 실패',r.status)}).catch(()=>{}).finally(()=>{one.open=false})
@@ -51,9 +54,7 @@ export function answers(env,kin,session){
    await keep(r)
    const {owner}=await r.json()
    if(owner){
-    const k=await env.store.get('kin/'+kin.id)
-    if(k){
-     await env.store.set('kin/'+k.id,{...k,owner})
+    if(await editKin(env.store,kin.id,k=>({...k,owner}))){
      const work=lend();env.later?.(work)
     }
    }

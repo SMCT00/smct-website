@@ -47,6 +47,9 @@ export async function onRequest({request:r,env,waitUntil}){
   if(!ready){await db.batch([...DDL,...CLOUD_DDL].map(s=>q(s)));ready=true}
   const now=Date.now()
   // cloud가 1이면 여기서 바로 답하고, 아니면 사무실 컴퓨터에 물어본다.
+  // 되돌아가는 동안(길어도 5분)에는 새 일을 받지 않는다.
+  const closing=async()=>post&&now-((await q("SELECT v FROM pet_meta WHERE k='closing'").first())?.v||0)<300000
+  const moving=()=>json({error:"지금 이사하는 중이에요. 1분 뒤에 다시 해 주세요."},503)
   const cloudOn=async()=>(await q("SELECT v FROM pet_meta WHERE k='cloud'").first())?.v===1
   const later=p=>{if(p)waitUntil(Promise.resolve(p).catch(()=>{}))}
   const cloud={db,master:env.GATE_SECRET,assets:env.ASSETS,origin:url.origin,push:list=>setKin(db,list),later}
@@ -55,17 +58,22 @@ export async function onRequest({request:r,env,waitUntil}){
    if(op==="pc/take"){
     need(!on,409)
     const n=await take(cloud,JSON.parse(await read(r,20000000)))
-    await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',1)").run()
+    await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',1),('closing',0)").run()
     return json({n})
    }
    if(op==="pc/leave"){
-    const had=on||!!await q("SELECT k FROM pet_data WHERE k='vault'").first()
-    await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',0)").run()
-    return json({docs:had?await give(cloud):[]})
+    const {step}=JSON.parse(await read(r,1000))
+    if(step==="docs")return json({was:on,docs:on?await give(cloud):[]})
+    if(step==="off"){await q("INSERT OR REPLACE INTO pet_meta VALUES('cloud',0)").run();return json({ok:true})}
+    need(["close","open"].includes(step)&&on)
+    await q("INSERT OR REPLACE INTO pet_meta VALUES('closing',?)",step==="close"?now:0).run()
+    return json({ok:true})
    }
    need(on,409)
    if(op==="pc/backup")return json({docs:await give(cloud)})
-   const work=fromPC(cloud,JSON.parse(await read(r,400000)));later(work)
+   const b=JSON.parse(await read(r,400000))
+   if(b.method==="POST"&&await closing())return moving()
+   const work=fromPC(cloud,b);later(work)
    return await work
   }
   // 가족 초대: 글자 대신 지문만 둔다. 초대가 거두어지면 들어온 표도 함께 지운다.
@@ -110,6 +118,7 @@ export async function onRequest({request:r,env,waitUntil}){
   }
   need(!pc,404)
   if(await cloudOn()){
+   if(await closing())return moving()
    const work=fromPhone(cloud,{name:op,kin:who||undefined,method:r.method,body:post?await read(r,65536):"",etag:r.headers.get("if-none-match")||""});later(work)
    return await work
   }

@@ -34,9 +34,9 @@ export function openD1(db,master){
   set:async(k,v)=>{await (await put(k,v)).run()},
   delete:async k=>{await q('DELETE FROM pet_data WHERE k=?',k).run()},
   list:async prefix=>Promise.all((await q('SELECT k,v FROM pet_data WHERE k>=? AND k<? ORDER BY k',prefix,prefix+'\uffff').all()).results.map(async r=>[r.k,await open(r.k,r.v)])),
-  compareAndSet:async(k,rev,v)=>{
+  compareAndSet:async(k,rev,v,must)=>{
    const data=await shut(k,v),next=v?.rev??0
-   const r=await (rev?q('UPDATE pet_data SET v=?,rev=? WHERE k=? AND rev=?',data,next,k,rev):q('INSERT INTO pet_data VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,rev=excluded.rev WHERE pet_data.rev=0',k,data,next)).run()
+   const r=await (rev||must?q('UPDATE pet_data SET v=?,rev=? WHERE k=? AND rev=?',data,next,k,rev):q('INSERT INTO pet_data VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,rev=excluded.rev WHERE pet_data.rev=0',k,data,next)).run()
    return r.meta.changes===1
   }
  }
