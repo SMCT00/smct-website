@@ -1,6 +1,7 @@
 // 천지창조 휴대폰 잇기 — 대표님 휴대폰(문자인증) ↔ 대표님 PC. 내용은 답을 받는 즉시 지우고, 남아도 3분 안에 지운다.
 import {checkPass} from "../gate/[[route]].js"
 import {fromPhone,fromPC,take,give,check,DDL as CLOUD_DDL} from "../../_cheonji/cloud.js"
+import {hear,HEAR_MAX} from "../../_cheonji/hear.js"
 // PC 열쇠는 사무실 PC에만 있고 여기에는 지문(SHA-256)만 둔다
 const PC_HASH="09495001fd45790c6d3447bc2215c2b1d83f329013ad8c312a4256389f0e6fff"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
@@ -77,6 +78,12 @@ export async function onRequest({request:r,env,waitUntil}){
    const work=fromPC(cloud,b);later(work)
    return await work
   }
+  // 사무실 컴퓨터에서 온 말 듣기. 누구인지는 그 컴퓨터가 먼저 확인한다.
+  const listen=async id=>{
+   try{return json({text:await hear(env.AI,db,id,JSON.parse(await read(r,HEAR_MAX+1000)).audio,now)})}
+   catch(e){if(e===429)return json({error:"오늘 들을 수 있는 시간을 다 썼어요. 글로 말해 주세요."},429);throw e}
+  }
+  if(op==="pc/hear")return listen("pc")
   // 가족 초대: 글자 대신 지문만 둔다. 초대가 거두어지면 들어온 표도 함께 지운다.
   if(op==="pc/kin"){
    const {list}=JSON.parse(await read(r,20000))
@@ -101,6 +108,7 @@ export async function onRequest({request:r,env,waitUntil}){
    who=pass&&(await q("SELECT id FROM pet_kin_in WHERE hash=?",await sha(pass)).first())?.id
    if(!who)return json({error:"초대받은 휴대폰에서만 열려요. 받은 초대 링크를 눌러 주세요."},403)
   }
+  if(op==="hear"){need(post,405);return listen(who||"owner")}
   // 내 다른 기기 잇기(10분, 한 번)와, 바탕화면 앱이 지금 같이 노는 친구만 알아보는 표.
   if(op==="link"&&guest||op==="lookKey"){
    need(post,405)

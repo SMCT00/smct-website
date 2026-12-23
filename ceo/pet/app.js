@@ -602,13 +602,21 @@ async function chat(text,team,turn=0){
 }
 form('#talk',text=>chat(text,false))
 click('#team',()=>chat($('#words').value.trim(),true))
-$('#mic').hidden=$('#micInfo').hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition)
+$('#mic').hidden=$('#micInfo').hidden=!globalThis.Ear?.ok
+if(globalThis.Ear)Ear.at=API
 $('#mic').append(icon('mic'))
+let ear=null
 click('#mic',()=>{
  if(session||busy||playback)return
- const mic=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
- mic.lang='ko-KR';mic.onresult=e=>$('#words').value=e.results[0][0].transcript
- mic.onerror=()=>notice('마이크 권한을 확인해 주세요.')
+ // 한 번 더 누르면 그만 듣는다.
+ if(ear)return ear.stop()
+ const words=$('#words'),was=words.placeholder,mic=ear=new Ear()
+ words.placeholder='듣고 있어요…';$('#mic').classList.add('on')
+ mic.onhear=()=>words.placeholder='알아듣는 중…'
+ mic.onresult=e=>words.value=e.results[0][0].transcript
+ mic.onerror=e=>notice(micTrouble(e.error))
+ mic.onend=()=>{clearTimeout(limit);ear=null;words.placeholder=was;$('#mic').classList.remove('on')}
+ const limit=setTimeout(()=>mic.stop(),20000)
  mic.start()
 })
 if(window.documentPictureInPicture)$('#install').append(button('화면에 띄워 놓기',async()=>{
@@ -797,8 +805,11 @@ function tell(text){
 function natural(){
  return lists.friends?.some(f=>f.id==='gemini')&&(lists.voiceLimit??60)>0
 }
+const young=()=>!!lists.kin&&!lists.kin.adult
 function browserVoice(){
- return globalThis.Face?.choose(window.speechSynthesis?.getVoices()||[])
+ // 어린이의 집에서는 글을 밖(구글 등)으로 보내지 않는, 기기에 들어 있는 목소리만 쓴다.
+ const all=window.speechSynthesis?.getVoices?.()||[]
+ return globalThis.Face?.choose(young()?all.filter(v=>v.localService):all)
 }
 function petVoice(){return P.voice||({cat:'Leda',turtle:'Gacrux',rabbit:'Achernar'})[P.species]||'Puck'}
 function voiceSettings(){
@@ -853,7 +864,7 @@ function play(text,buffer,signal){
    if(buffer.cry)text='아어우아'.repeat(Math.ceil(buffer.duration/.8))
    Face.start(text,()=>text.length*(context.currentTime-start)/buffer.duration,node)
    actual=buffer.cry?'울음소리':'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||petVoice())
-  }else if(window.speechSynthesis){
+  }else if(window.speechSynthesis&&(!young()||browserVoice())){
    u=new SpeechSynthesisUtterance(text)
    u.lang='ko-KR'
    const v=browserVoice()
@@ -876,7 +887,13 @@ function play(text,buffer,signal){
    u.onend=u.onerror=()=>{if(signal.aborted)return;if(began)done();else silent()}
    signal.addEventListener('abort',()=>clearTimeout(waiting),{once:true})
    speechSynthesis.speak(u)
-  }else{actual='소리 재생 불가';done()}
+  }else{
+   // 낼 목소리가 없으면 입만 움직인다.
+   actual='소리 없이 입만'
+   const from=performance.now()
+   globalThis.Face?.start(text,()=>(performance.now()-from)/175)
+   setTimeout(()=>{if(!signal.aborted)done()},text.length*175+150)
+  }
   if(page==='setup')voiceSettings()
  })
 }
@@ -928,15 +945,16 @@ const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
 const openOut=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
 let bad=0
 function micTrouble(code){
- if(code==='not-allowed')return '마이크가 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.'
- if(code==='service-not-allowed')return navigator.standalone?'바탕화면 아이콘으로 열면 아이폰이 듣기를 막아요. 사파리에서 열어 주세요.':'휴대폰 설정에서 Siri와 받아쓰기를 켜 주세요.'
+ if(code==='limit')return '오늘 들을 수 있는 시간을 다 썼어요. 글로 말해 주세요.'
+ if(code==='not-allowed')return inKakao?'카톡 안에서는 마이크가 막혀요. 크롬이나 사파리로 열어 주세요.':'마이크가 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.'
  if(code==='audio-capture')return '마이크를 찾지 못했어요. 다른 앱이 쓰고 있는지 봐 주세요.'
  return '듣기 연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.'
 }
 function listen(id){
  if(session!==id)return
- const mic=recognizer=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
- mic.lang='ko-KR';mic.interimResults=true
+ const mic=recognizer=new Ear()
+ mic.onspeech=()=>{if(id===session)$('#phase').textContent='듣고 있어요…'}
+ mic.onhear=()=>{if(id===session)$('#phase').textContent='알아듣는 중…'}
  phase('말해 주세요. 듣고 있어요')
  let text='',error=''
  mic.onresult=e=>{
@@ -975,7 +993,8 @@ function listen(id){
 }
 click('#dialogue',()=>{
  if(session)return endDialogue()
- if(!window.SpeechRecognition&&!window.webkitSpeechRecognition)return ask('여기서는 말을 들을 수 없어요.',inKakao?'카톡 안에서는 듣기가 안 돼요. 크롬이나 사파리로 열어야 해요. 그쪽에서 처음 여는 거라면 새 초대를 받아 들어와 주세요.':'크롬이나 사파리에서 열어 주세요. 글 쓰는 칸을 누르고 키보드의 마이크로 말해도 돼요.',inKakao?'다른 브라우저로 열기':'알겠어요',()=>{if(inKakao)openOut()})
+ if(ear){ear.abort();ear.onend()}
+ if(!globalThis.Ear?.ok)return ask('여기서는 말을 들을 수 없어요.',inKakao?'카톡 안에서는 듣기가 안 돼요. 크롬이나 사파리로 열어야 해요. 그쪽에서 처음 여는 거라면 새 초대를 받아 들어와 주세요.':'크롬이나 사파리에서 열어 주세요.',inKakao?'다른 브라우저로 열기':'알겠어요',()=>{if(inKakao)openOut()})
  if(busy)return
  silence();unlock();quiet=bad=0
  // 아이폰은 누른 순간에 한 번 소리를 열어 두어야 나중에 말할 수 있다.
