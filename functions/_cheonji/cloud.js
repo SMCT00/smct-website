@@ -112,6 +112,12 @@ export async function take({db,master},b){
  // 다시 읽어서 그대로 들어갔는지 본다.
  return (await store.list('')).length-1
 }
+// 제미나이가 답하는지 한 번 물어본다. 안 되면 구글이 말한 까닭만 짧게 돌려준다(열쇠는 넣지 않는다).
+export async function askGemini(go,key){
+ const r=await go('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:'models/gemini-flash-lite-latest',max_tokens:64,messages:[{role:'user',content:'확인이라고만 답해.'}]})})
+ const body=(await r.text()).replaceAll(key,'')
+ return r.ok?'200':r.status+' '+(body.match(/"message":\s*"([^"]{0,240})/)?.[1]||'')
+}
 // 스스로 점검: 시험용 집을 만들어 써 보고 지운다. 주인의 제미나이가 이 서버에서도 답하는지 한 번 물어본다. 결과는 되는지 여부와 걸린 시간뿐이다.
 export async function check(ctx,colo){
  const env=await setup(ctx),{store}=env,out={colo},id=crypto.randomUUID(),t0=Date.now()
@@ -134,9 +140,7 @@ export async function check(ctx,colo){
  }
  await timed('제미나이',async()=>{
   const key=await env.pcKey();if(!key)return '연결 안 됨'
-  const r=await safe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},signal:AbortSignal.timeout(20000),body:JSON.stringify({model:'models/gemini-flash-lite-latest',max_tokens:64,messages:[{role:'user',content:'확인이라고만 답해.'}]})})
-  const body=await r.text()
-  return r.status+(r.ok?'':/location/i.test(body)?' 지역 제한':'')
+  return askGemini(safe,key)
  })
  return out
 }
