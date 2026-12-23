@@ -171,7 +171,7 @@ function home(q){
   touch.replaceChildren(live?Film.make(q.species,Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
 
  }
- $('#scene').classList.toggle('dim',q.sleeping||E.night(t))
+ $('#scene').classList.toggle('dim',q.sleeping||E.night(t));for(const n of ['#scene','#yard'])$(n).classList.toggle('night',(h=>h>=19||h<6)(new Date(t).getHours()))
  $('#speech').textContent=speakLine(q);tell($('#speech').textContent)
  $('#identity strong').textContent=q.name
  $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(q.rest?' · 병원에서 쉬는 중':'')
@@ -371,11 +371,17 @@ function draw(){
 }
 let kid
 function family(q){
- const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
+ const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
  all.sort((a,b)=>a.id<b.id?-1:1)
- globalThis.Yard?.show($('#yard'),all,id=>{kid=id;family(E.tick(P,now()))})
- const m=all.find(m=>m.id===kid),box=$('#chosenKid')
+ const out=all.filter(m=>!m.home),inside=all.filter(m=>m.home)
+ globalThis.Yard?.show($('#yard'),out,id=>{kid=id;family(E.tick(P,now()))})
+ $('#allHome').hidden=!out.some(m=>m.id!==P.id)
+ $('#atHome').hidden=!inside.length
+ $('#atHome').querySelector('div').replaceChildren(...inside.map(m=>button(m.name,()=>save('house',{id:m.id,home:false}))),...(inside.length>1?[button('모두 부르기',()=>save('house',{home:false}),'primary')]:[]))
+ const m=out.find(m=>m.id===kid),box=$('#chosenKid')
  box.hidden=!m
+ $('#oneHome').hidden=!m||m.id===P.id
+ $('#oneHome').onclick=()=>run(()=>save('house',{id:m.id,home:true}))
  if(m){
   box.querySelector('strong').textContent=m.name
   box.querySelector('span').textContent=E.species[m.species]+' · '+m.age+'살'+(m.id===P.id?' · 지금 같이 노는 중':'')
@@ -388,6 +394,7 @@ function family(q){
  $('#bring').hidden=!missing.length
  $('#bring').querySelector('div').replaceChildren(...missing.map(k=>button(E.species[k],()=>save('bring',{species:[k]}))),...(missing.length>1?[button('모두 데려오기',()=>save('bring',{species:missing}),'primary')]:[]))
 }
+click('#allHome',()=>save('house',{home:true}))
 for(const [id,name,k] of [['#allEat','eat','feed'],['#allPlay','ball','play'],['#allWash','wash','wash'],['#allSleep','sleep']])click(id,async()=>{
  globalThis.Yard?.all(name)
  // 지금 같이 노는 아이는 정말로 배부르고 즐거워진다.

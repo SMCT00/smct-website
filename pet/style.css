@@ -214,4 +214,20 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 #touch .art{transition:opacity .35s}
 .roaming #touch .art{opacity:0}
 #kinQR svg{width:min(240px,70vw);height:auto;aspect-ratio:1;display:block;margin:10px 0;border-radius:12px}
-#scene{background:linear-gradient(#f3d3a4 0 66%,#d79a5d 66%)}
+
+
+/* 입체 방과 마당 */
+#scene{background:#d79a5d}
+#yard{background:#7db15f;isolation:isolate}
+#scene::before,#yard::before{content:'';position:absolute;inset:-3%;background:url(img/scene_room_day.webp) 50% 100%/cover;translate:calc(var(--px,0)*3%) calc(var(--py,0)*2%);transition:translate .5s ease-out;animation:look 16s ease-in-out infinite}
+#yard::before{background:url(img/scene_yard_day.webp) 38% 60%/cover;z-index:-1}
+#scene.night::before{background-image:url(img/scene_room_night.webp)}
+#yard.night::before{background-image:url(img/scene_yard_night.webp)}
+@keyframes look{0%,100%{transform:translateX(-.8%)}50%{transform:translateX(.8%) scale(1.02)}}
+#touch{position:relative}
+#touch .art.live{background:radial-gradient(ellipse 34% 5% at 50% 80.5%,#4a261070,transparent 72%)}
+.dim .art{filter:brightness(.86)}
+.kid::before{content:'';position:absolute;left:0;bottom:-3%;width:calc(clamp(86px,17dvh,150px)*var(--tall)*.8);height:11%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,#1c3a1070,transparent)}
+.kid.air::before{bottom:-60%;opacity:.5}
+.night .kid img{filter:brightness(.82) drop-shadow(0 4px 3px #0b1a2266)}
+.rover::before{content:'';position:absolute;left:-52px;top:-9px;width:104px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#40271966,transparent)}

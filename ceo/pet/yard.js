@@ -29,14 +29,23 @@ function act(k,name,ms){
 function rest(k){
  k.doing='';k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
 }
+// 깊이: 0은 바로 앞, 1은 집 앞. 멀수록 위로 올라가고 작아진다.
+const near=k=>1-k.z*.55,tall=k=>k.size*near(k)
+function stand(k){
+ k.node.style.bottom=(k.high?60-k.z*8:4+k.z*36)+'%'
+ k.node.style.zIndex=k.high?120:100-Math.round(k.z*90)
+ k.node.style.setProperty('--tall',tall(k))
+}
 function walk(k){
- const w=box.clientWidth,to=16+Math.random()*68,far=Math.abs(to-k.x)/100*w
+ const w=box.clientWidth,to=12+Math.random()*76,was=k.z
+ k.z=Math.max(0,Math.min(1,k.z+(Math.random()-.5)*.6))
+ const far=Math.hypot((to-k.x)/100*w,(k.z-was)*box.clientHeight*.7)
  const film=Film.picture(k.species,'roam'),ms=Math.max(900,far/(film?film.speed*.9*k.node.clientHeight:speed[k.species]||40)*1000)
  face(k,film?'roam':'char');k.doing='walk'
  k.body.className='body '+(film?'':gait[k.species]||'trot')
  k.flip.style.transform=to<k.x?'scaleX(-1)':''
- k.node.style.transition='left '+ms+'ms '+(film?'linear':'ease-in-out')
- k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
+ k.node.style.transition=['left','bottom','height'].map(n=>n+' '+ms+'ms '+(film?'linear':'ease-in-out')).join(',')
+ stand(k);k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
  if(Math.random()<.15)say(k,one(words.walk))
 }
 function tick(){
@@ -65,8 +74,9 @@ function show(where,members,onpick){
   }
   // 겹치지 않게 저마다 다른 줄에서 논다. 뒤쪽 줄일수록 작아 보인다.
   const row=members.length>1?i/(members.length-1):.3,high=m.species==='whale'
-  k.node.style.bottom=(high?66:4+row*52)+'%';k.node.style.zIndex=high?1:100-Math.round(row*90)
-  k.node.style.setProperty('--tall',(size[m.species]||.8)*(1-row*.28)*(m.stage==='baby'?.86:1))
+  k.high=high;k.size=(size[m.species]||.8)*(m.stage==='baby'?.86:1)
+  if(k.z==null){k.z=row;stand(k)}
+  k.node.classList.toggle('air',high)
   k.label.textContent=m.name;k.node.setAttribute('aria-label',m.name)
  })
  timer??=setInterval(tick,250)
@@ -77,5 +87,11 @@ function all(name){
  for(const k of kids.values())if(Film.picture(k.species,name)){n++;setTimeout(()=>act(k,name,name==='sleep'?15000:0),Math.random()*700)}
  return n
 }
+// 손가락이나 마우스를 따라 배경이 살짝 움직여 깊이가 느껴진다.
+let moving
+document.addEventListener('pointermove',e=>{
+ if(moving)return
+ moving=requestAnimationFrame(()=>{moving=0;const s=document.documentElement.style;s.setProperty('--px',(.5-e.clientX/innerWidth).toFixed(3));s.setProperty('--py',(.5-e.clientY/innerHeight).toFixed(3))})
+},{passive:true})
 globalThis.Yard={show,all}
 })()

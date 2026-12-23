@@ -15,7 +15,9 @@ function face(name){
 }
 function place(ms=0){
  layer.style.transition=ms?'transform '+ms+'ms linear,opacity .35s':'opacity .35s'
- layer.style.transform='translate('+x+'px,'+y+'px)'
+ // 방 안에서는 앞으로 올수록 커진다.
+ const r=page==='home'&&stage(),deep=r&&!fly(pet)?Math.max(.85,Math.min(1.5,.85+(y-r.top-r.height*.7)/(r.height*.3)*.65)):1
+ layer.style.transform='translate('+x+'px,'+y+'px) scale('+deep.toFixed(3)+')'
 }
 function say(text){word.textContent=text;word.hidden=false;clearTimeout(hush);hush=setTimeout(()=>{word.hidden=true},2400)}
 // 아이가 서는 자리: 집에서는 방 안, 다른 화면에서는 맨 아래.
@@ -23,7 +25,7 @@ function spot(){
  const w=width(),side=w*.55
  if(page==='home'){
   const r=stage(),air=fly(pet)
-  return [side+Math.random()*Math.max(1,innerWidth-2*side)*(r.width/innerWidth)+r.left*(r.width<innerWidth?1:0),Math.min(innerHeight-8,r.top+r.height*(air?.45+Math.random()*.4:.66+Math.random()*.3))]
+  return [side+Math.random()*Math.max(1,innerWidth-2*side)*(r.width/innerWidth)+r.left*(r.width<innerWidth?1:0),Math.min(innerHeight-8,r.top+r.height*(air?.45+Math.random()*.4:.73+Math.random()*.24))]
  }
  return [side+Math.random()*Math.max(1,innerWidth-2*side),innerHeight-(fly(pet)?30+Math.random()*90:10)]
 }
