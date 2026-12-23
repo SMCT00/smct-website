@@ -1,6 +1,7 @@
 // 앱 기본 AI: 우리 서버(클라우드플레어)의 무료 AI. 열쇠도 충전도 없고, 하루 무료 양을 다 쓰면 요금 대신 멈춘다.
 // 식구들은 아무것도 등록하지 않는다. 켜져 있는 동안 요금이 나가는 제미나이는 어느 집에서도 쓰지 않는다.
 export const KEY='base/ai',MODEL='@cf/google/gemma-4-26b-a4b-it',USED='usage/base/free'
+// 이 계정은 넘기면 요금이 붙을 수 있어, 서버가 막아 주기를 기다리지 않고 여기서 먼저 멈춘다.
 // 하루 무료 10,000 가운데 동물이 쓰는 몫. 나머지는 말 듣기와 홈페이지 상담이 쓴다. 한국 시간 아침 9시에 새로 찬다.
 export const SHARE=6000
 const IN=9091/1e6,OUT=27273/1e6,today=t=>new Date(t).toISOString().slice(0,10)
@@ -23,16 +24,20 @@ async function bill(store,now,n){
 export async function free(env,system,text,max=700,wait=20000){
  if(!env.ai)throw {code:503}
  if(await used(env.store,env.now())>=SHARE)throw {code:402}
+ const guess=(system.length+text.length)*IN+max*OUT
  let timer,r
  try{
   r=await Promise.race([
    env.ai.run(MODEL,{messages:[{role:'system',content:system},{role:'user',content:text}],max_completion_tokens:max,...(max<9?{temperature:0}:{}),chat_template_kwargs:{enable_thinking:false}}),
    new Promise((_,stop)=>{timer=setTimeout(()=>stop({code:504}),wait)})
   ])
- }catch(e){throw {code:e?.code===504?504:/4006|neuron|daily free/i.test(String(e?.message||e))?402:503}}
+ }catch(e){
+  // 기다리다 놓친 답도 서버에서는 썼을 수 있으니 쓴 것으로 센다.
+  if(e?.code===504)await bill(env.store,env.now(),guess)
+  throw {code:e?.code===504?504:/4006|neuron|daily free/i.test(String(e?.message||e))?402:503}}
  finally{clearTimeout(timer)}
  const u=r?.usage||{},out=r?.choices?.[0]?.message?.content??r?.response
- await bill(env.store,env.now(),(u.prompt_tokens??(system.length+text.length))*IN+(u.completion_tokens??max)*OUT)
+ await bill(env.store,env.now(),u.neurons>0?u.neurons:u.prompt_tokens?u.prompt_tokens*IN+(u.completion_tokens??max)*OUT:guess)
  if(typeof out!=='string'||!out.trim()||out.length>16000)throw {code:503}
  return out.trim()
 }

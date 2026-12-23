@@ -127,11 +127,11 @@ export async function check(ctx,colo){
  const timed=async(name,f)=>{const t=Date.now();try{out[name]=[await f(),Date.now()-t]}catch(e){out[name]=['실패 '+(e?.message||e),Date.now()-t]}}
  let owner
  try{
-  await store.set('kin/'+id,{id,name:'점검',adult:false,share:false,invite:'',until:0})
+  await store.set('kin/'+id,{id,name:'점검',adult:true,share:false,invite:'',until:0})
   const ask=async(name,body)=>{const r=await fromPhone(ctx,{kin:id,name,method:body?'POST':'GET',body:body&&JSON.stringify(body)});return {status:r.status,size:(await r.clone().arrayBuffer()).byteLength,r}}
   await timed('입양',async()=>(await ask('adopt',{species:'dog',name:'점검이',owner:'점검'})).status)
   owner=(await store.get('kin/'+id)).owner
-  await timed('대화',async()=>(await ask('talk',{text:'안녕'})).status)
+  await timed('대화',async()=>{const a=await ask('talk',{text:'안녕! 하늘은 왜 파래?'}),b=await a.r.json();return [a.status,b.canned?'짧은 말':'AI',b.say]})
   await timed('상태',async()=>(await (await ask('state')).r.json()).chat.length)
   await timed('울음소리',async()=>{const a=await ask('voice',{text:'안녕 반가워 놀자'});return a.status+' '+a.size})
  }finally{
