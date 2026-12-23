@@ -11,6 +11,21 @@ export const FREE_INFO={
  mistral:'충전해야 쓸 수 있어요 · 유료',
  nvidia:'무료 조건을 확인하지 못했어요 · 유료로 다룸',
  openai:'내 유료 계정',anthropic:'내 유료 계정',custom:'유료로 다룸'}
+// 동의 화면에 적는 받는 곳. 내용이 바뀌면 AGREE를 올려 다시 동의를 받는다.
+export const AGREE=1
+const TO={
+ gemini:['Google LLC','미국','https://policies.google.com/privacy'],
+ groq:['Groq, Inc.','미국','https://groq.com/privacy-policy'],
+ openrouter:['OpenRouter, Inc.','미국','https://openrouter.ai/privacy'],
+ mistral:['Mistral AI','프랑스','https://legal.mistral.ai/terms/privacy-policy'],
+ cohere:['Cohere Inc.','캐나다','https://cohere.com/privacy'],
+ nvidia:['NVIDIA Corporation','미국','https://www.nvidia.com/en-us/about-nvidia/privacy-policy/'],
+ cloudflare:['Cloudflare, Inc.','미국','https://www.cloudflare.com/privacypolicy/'],
+ openai:['OpenAI','미국','https://openai.com/policies/row-privacy-policy/'],
+ anthropic:['Anthropic, PBC','미국','https://www.anthropic.com/legal/privacy']
+}
+// 이 AI에 말을 보내도 된다고 했는지. 주인이 빌려 준 것과 내 PC 안의 올라마는 따로 묻지 않는다.
+export const agreed=(x,f)=>{const a=x.agreed?.[f.id];return !!f.lent||f.id==='ollama'||a?.v===AGREE&&(!a.url||a.url===f.baseURL)}
 export const catalog=[
  ['gemini','제미나이','generativelanguage.googleapis.com/v1beta/openai','aistudio.google.com/apikey'],
  ['groq','그록(Groq)','api.groq.com/openai/v1','console.groq.com/keys'],
@@ -23,7 +38,7 @@ export const catalog=[
  ['openai','오픈AI','api.openai.com/v1','platform.openai.com/api-keys','paid'],
  ['anthropic','앤트로픽','api.anthropic.com/v1','console.anthropic.com/settings/keys','paid'],
  ['custom','직접 추가','','','paid']
-].map(([id,name,base,site,tier='standard'])=>({id,name,baseURL:base?'https://'+base:id==='ollama'?'http://127.0.0.1:11434/v1':'',link:site?'https://'+site:'',paid:tier==='paid',info:FREE_INFO[id],limit:id==='cohere'?30:40,training:id==='ollama'?'말이 이 PC 밖으로 나가지 않아요.':id==='gemini'?'무료로 쓰면 넣은 말을 구글이 제품 개선에 써요. 회사 비밀이나 개인정보는 넣지 마세요.':'넣은 말이 학습에 쓰일 수 있어요. 회사 비밀이나 개인정보는 넣지 마세요.'}))
+].map(([id,name,base,site,tier='standard'])=>({id,to:TO[id],name,baseURL:base?'https://'+base:id==='ollama'?'http://127.0.0.1:11434/v1':'',link:site?'https://'+site:'',paid:tier==='paid',info:FREE_INFO[id],limit:id==='cohere'?30:40,training:id==='ollama'?'말이 이 PC 밖으로 나가지 않아요.':id==='gemini'?'무료로 쓰면 넣은 말을 구글이 제품 개선에 써요. 회사 비밀이나 개인정보는 넣지 마세요.':'넣은 말이 학습에 쓰일 수 있어요. 회사 비밀이나 개인정보는 넣지 마세요.'}))
 
 export function publicIP(ip){
  const [a,b,c]=ip.split('.').map(Number)

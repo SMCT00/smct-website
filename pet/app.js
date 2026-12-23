@@ -32,6 +32,37 @@ function ask(title,body,yes,fn){
  d.querySelector('div').replaceChildren(button('취소',()=>d.close()),button(yes,()=>{d.close();return fn()},'primary'))
  d.showModal()
 }
+// 내 AI를 잇기 전에 무엇이 어디로 가는지 보여 주고 동의를 받는다. 미리 눌러 두지 않는다.
+let given=''
+function consent(id,url=''){
+ const c=lists.catalog?.find(c=>c.id===id),f=lists.friends?.find(f=>f.id===id),tag=P?.id+id+url
+ if(!c||id==='ollama'||given===tag||f&&!f.ask&&id!=='custom')return Promise.resolve(true)
+ let host=url;try{host=new URL(url).host}catch{}
+ const [who,land,policy]=c.to||[host||'직접 적은 주소의 회사','그 회사에 확인해 주세요'],d=$('dialog'),box=el('div',null,'terms'),list=el('dl')
+ for(const [k,v] of [
+  ['받는 곳',who+' ('+land+')'+(id==='openrouter'?'와 그곳이 고른 AI 회사':'')],
+  ['보내는 것','내가 한 말, 지난 대화, 기억과 배움 카드, 동물 이름과 나를 부르는 이름'],
+  ['보내는 때','말을 걸거나 공부를 시킬 때마다 인터넷으로'],
+  ['쓰는 까닭','동물이 대답하고 공부하기 위해서'],
+  ['보관',(c.training||'')+' 얼마나 두는지는 그 회사의 개인정보 방침을 따라요.'],
+  ['요금','내 계정으로 나와요. 천지창조가 받는 돈은 없어요.'],
+  ['동의하지 않으면',lists.base?.on?'기본 AI로 그대로 이야기해요.':'이 AI만 쓰지 않아요.'],
+  ['거두기','우리 팀에서 언제든 끊을 수 있고, 그때 열쇠도 지워요. 이미 보낸 말은 그 회사에 지워 달라고 해야 해요.']
+ ])list.append(el('dt',k),el('dd',v))
+ box.append(list);if(policy)box.append(link(policy,who+' 개인정보 방침'))
+ const ticks=['만 18세 이상이에요.','내 말이 위와 같이 '+(land==='그 회사에 확인해 주세요'?'다른 회사':'외국 회사')+'로 가는 데 동의해요.'].map(t=>{const l=el('label',null,'tick'),i=el('input');i.type='checkbox';l.append(i,el('span',t));box.append(l);return i})
+ return new Promise(done=>{
+  let ok=false
+  const yes=button('동의하고 연결',()=>{ok=true;given=tag;d.close()},'primary')
+  yes.disabled=true
+  for(const i of ticks)i.onchange=()=>{yes.disabled=!ticks.every(i=>i.checked)}
+  d.querySelector('h2').textContent=c.name+'에 내 말을 보낼까요?'
+  d.querySelector('p').textContent='';d.querySelector('p').after(box)
+  d.querySelector('div.row').replaceChildren(button('동의하지 않기',()=>d.close()),yes)
+  d.addEventListener('close',()=>{box.remove();done(ok)},{once:true})
+  d.showModal();d.scrollTop=0
+ })
+}
 function editFields(title,fields,submit){
  const inputs=fields.map(([name,value='',rows])=>{
   const label=el('label',name),input=el(rows?'textarea':'input')
@@ -318,8 +349,9 @@ async function linkFirst(){
 // 로그인으로 연결: 열쇠를 복사하지 않고, 로그인하고 돌아오면 바로 이어진다.
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 async function login(){
+ if(!await consent('openrouter'))return notice('연결하지 않았어요.')
  const verifier=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(16)))
- localStorage.setItem('ailogin',JSON.stringify({verifier,state,at:now()}))
+ localStorage.setItem('ailogin',JSON.stringify({verifier,state,at:now(),agree:lists.agree}))
  const back=(away?location.origin:'http://localhost:'+location.port)+location.pathname
  location.assign('https://openrouter.ai/auth?'+new URLSearchParams({callback_url:back,code_challenge:b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))),code_challenge_method:'S256',state,key_label:'천지창조'}))
 }
@@ -327,7 +359,7 @@ async function loggedIn(q){
  const saved=JSON.parse(localStorage.getItem('ailogin')||'{}');localStorage.removeItem('ailogin')
  if(!P||!saved.state||saved.state!==q.get('state')||now()-saved.at>600000)return notice('로그인을 확인하지 못했어요. 친구들(AI)에서 다시 눌러 주세요.')
  notice('AI를 잇고 있어요. 30초쯤 걸려요.')
- await save('connect',{id:'openrouter',code:q.get('code'),verifier:saved.verifier,quick:true})
+ await save('connect',{id:'openrouter',code:q.get('code'),verifier:saved.verifier,quick:true,agree:saved.agree})
  notice('연결됐어요! 이제 말을 걸어 보세요.')
 }
 let liveId=null
@@ -637,7 +669,7 @@ function friends(){
   const n=el('section'),name=el('strong',(f.leader?'★ 대장 · ':'')+f.name)
   name.dataset.ai=f.id;name.classList.toggle('busy',lists.calling?.[f.id]>now())
   n.append(name,el('p',f.state+' · 오늘 '+f.count+'/'+f.limit+'회 · '+f.score+'점'),el('small',f.model),el('br'),
-   button('대장 지정',()=>save('leader',{id:f.id})),button('하루 한도',()=>editFields('하루 한도',[['하루 호출 상한',f.limit]],v=>v&&save('limit',{id:f.id,limit:Number(v)}))),button('모델 변경',()=>connect(f.id,true)),button('끊기',()=>ask('연결을 끊을까요?',f.name,'끊기',()=>save('remove',{id:f.id}))))
+   button('대장 지정',()=>save('leader',{id:f.id})),button('하루 한도',()=>editFields('하루 한도',[['하루 호출 상한',f.limit]],v=>v&&save('limit',{id:f.id,limit:Number(v)}))),button('모델 변경',()=>connect(f.id,true)),...(f.ask?[button('내용 보고 동의하기',async()=>{if(await consent(f.id,f.id==='custom'?f.url:''))await save('agree',{id:f.id,agree:lists.agree})},'primary')]:[]),button('동의 거두고 끊기',()=>ask('동의를 거두고 끊을까요?',f.name+'에는 이제 아무 말도 보내지 않고, 넣어 둔 열쇠도 지워요.','끊기',async()=>{given='';await save('remove',{id:f.id});notice('끊었어요. 이제 보내지 않아요.')})))
   orbit.append(n)
  }
  const ready=!!lists.base?.on,none=!lists.friends.length&&!ready
@@ -687,7 +719,9 @@ function config(){
  return {id,key:$('#key').value.trim(),account:$('#account').value.trim(),url:$('#address').value.trim(),name:$('#customName').value.trim()}
 }
 async function loadModels(){
- const {models}=await api('models',await locked(config()))
+ const c=config()
+ if(!await consent(c.id,c.url))return
+ const {models}=await api('models',await locked({...c,agree:lists.agree}))
  $('#model').replaceChildren(...models.map(m=>new Option(m,m)))
  $('#test').disabled=!models.length
  if(!models.length)notice('대화할 수 있는 모델이 없어요.')
@@ -696,19 +730,21 @@ click('#add',()=>connect(lists.base?.on?'openrouter':'gemini'));click('#login',l
 $('#kind').onchange=guide
 click('#models',loadModels)
 async function quick(btn,body){
+ if(!await consent(body.id,body.url))return
  const label=btn.textContent
  btn.disabled=true;btn.textContent='연결하는 중… 30초쯤 걸려요'
  try{
-  await save('connect',{...await locked(body),quick:true})
+  await save('connect',{...await locked(body),quick:true,agree:lists.agree})
   $('#connect').hidden=true;$('#key').value='';notice('연결됐어요! 이제 말을 걸어 보세요.');location.hash=''
  }finally{btn.disabled=false;btn.textContent=label}
 }
 click('#pcGo',()=>quick($('#pcGo'),{id:'gemini',pc:true}))
 click('#go',()=>quick($('#go'),config()))
 click('#test',async()=>{
+ const c=config();if(!await consent(c.id,c.url))return
  $('#test').disabled=true
  try{
-  await save('connect',{...await locked(config()),model:$('#model').value})
+  await save('connect',{...await locked(c),model:$('#model').value,agree:lists.agree})
   $('#connect').hidden=true;$('#key').value='';notice('연결됐어요.')
  }finally{$('#test').disabled=false}
 })

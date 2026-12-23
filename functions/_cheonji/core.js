@@ -3,7 +3,7 @@ import {kinOf} from './kin.js'
 import {voice,voices} from './voice.js'
 import {cry} from './cry.js'
 import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from './base.js'
-import {catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
+import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
 import {day,status,roster,talk,study} from './team.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 // 돌봄 맡기기: 바쁠 때 맡기면 돌보미가 챙기고, 다녀왔다고 하면 바로 데려온다.
@@ -149,7 +149,7 @@ async function route(r,env){
  // 기본 AI: 내가 더한 친구가 없거나 모두 쉴 때 대신 답한다. 켜져 있으면 제미나이는 쓰지 않는다.
  const base=await current(env),young=!!me&&!me.adult
  const own=x=>base?.on?x.friends.filter(f=>f.id!=='gemini'):x.friends
- const crew=x=>({...(young?since(x,me.teenAt||0):x),friends:[...(young?[]:own(x)),...(usable(base,me)?[friendOf(base,me)]:[])]})
+ const crew=x=>({...(young?since(x,me.teenAt||0):x),friends:[...(young?[]:own(x).filter(f=>agreed(x,f))),...(usable(base,me)?[friendOf(base,me)]:[])]})
  // 부모: 주인, 또는 주인이 부모로 정한 어른. 어린이의 집만 볼 수 있다.
  const parent=!me||me.adult===true&&me.parent===true
  const children=async()=>parent?(await store.list('kin/')).map(([,k])=>k).filter(k=>!k.adult):[]
@@ -169,8 +169,8 @@ async function route(r,env){
   if(t-s.devices.find(d=>d.id===session.id).last>=60000||E.ageOf(s.pet,t)>=1&&!s.pet.passed&&!s.memory.some(m=>m.id==='age'+Math.floor(E.ageOf(s.pet,t))))await change(x=>grow(x,t))
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
   if(h.get('if-none-match')===etag)return new Response(null,{status:304,headers:{...security,etag}})
-  const lead=roster({...s,friends:own(s)},t)[0]
-  return send({...s,base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t)}))},200,{etag})
+  const lead=roster({...s,friends:own(s).filter(f=>agreed(s,f))},t)[0]
+  return send({...s,base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,...(p.id==='custom'?{url:p.baseURL}:{}),name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t),...(agreed(s,p)?{}:{ask:true,state:'동의 필요'})})),agreed:undefined,consents:undefined,agree:AGREE},200,{etag})
  }
  // 컴퓨터에서 앱 화면을 보고 있는 동안 바탕화면 아이는 앱 안에 들어가 있는다.
  if(path==='seen'){
@@ -227,7 +227,7 @@ async function route(r,env){
   }
   // 울음소리 조각이 없는 동물은 누를 때 기다리게 하지 않는다: 소리 없이 입만 움직인다.
   if(b.quick===true)return new Response(null,{status:204,headers:security})
-  check(!young&&!base?.on&&friend(s,'gemini'),409)
+  check(!young&&!base?.on&&friend(s,'gemini')&&agreed(s,friend(s,'gemini')),409)
   const bytes=await voice(env,owner,s,text,change,check)
   return new Response(bytes,{headers:{...security,'Content-Type':'audio/wav'}})
  }
@@ -306,12 +306,16 @@ async function route(r,env){
    return (await invoke(f,...args)).out
   }catch(e){if(e?.code===402)broke=true;if(e?.code===451)far=true}
  }
+ // 언제 어디에 동의했고 언제 거두었는지 남긴다.
+ const consent=(x,p)=>{x.agreed={...x.agreed,[p.id]:{v:AGREE,at:now(),...(p.id==='custom'?{url:p.baseURL}:{})}};x.consents=[...(x.consents||[]),{id:p.id,to:p.name,v:AGREE,at:now()}].slice(-50)}
  if(path==='models'||path==='connect'){
   // 18세 미만의 집에는 제미나이를 붙이지 않는다(구글 API 약관).
   check(!me||me.adult,403,'어린이의 집에는 이 AI를 연결할 수 없어요.')
   const def=catalog.find(p=>p.id===b.id),old=friend(s,b.id)
   check(!base?.on||b.id!=='gemini',409,'이제 기본 AI가 대답해서 제미나이는 연결하지 않아요.')
   check(def&&(localEdition&&!me&&!env.cloud||b.id!=='ollama'))
+  // 내 말이 밖으로 나가는 일이라, 받는 곳을 알려 주고 동의한 뒤에만 잇는다.
+  check(b.agree===AGREE||b.pc===true&&me||old&&!b.key&&!b.code&&b.pc!==true&&agreed(s,old)||b.id==='ollama',409,'먼저 동의가 필요해요. 화면을 새로 열고 다시 눌러 주세요.')
   check(!def.paid||!s.free,403,'유료 AI 사용을 먼저 허용해 주세요.')
   const p={...def,score:old?.score||0,limit:old?.limit||def.limit||40}
   if(old&&!b.key&&b.pc!==true)Object.assign(p,old)
@@ -364,7 +368,7 @@ async function route(r,env){
   // 제일 좋은 모델을 기본으로 두고 나머지는 붐빌 때 쓴다.
   if(p.spare){p.model=p.spare[0];p.spare=p.spare.slice(1)}
   Object.assign(p,{count:usage.count,day:usage.day,until:0})
-  await change(x=>{x.friends=x.friends.filter(f=>f.id!==p.id);x.friends.push(p)})
+  await change(x=>{x.friends=x.friends.filter(f=>f.id!==p.id);x.friends.push(p);if(b.agree===AGREE)consent(x,p)})
   return send({})
  }
  if(path==='letter'){
@@ -534,7 +538,8 @@ async function route(r,env){
     x.pet.voice=b.voice;x.voiceLimit=b.limit;break
    case 'free':x.free=b.enabled!==false;break
    case 'leader':check(f||!b.id);x.leader=f?.id;break
-   case 'remove':if(f?.lent)x.noLend=true;x.friends=x.friends.filter(a=>a.id!==b.id);break
+   case 'agree':check(f&&!young&&b.agree===AGREE);consent(x,f);break
+   case 'remove':if(f?.lent)x.noLend=true;if(x.agreed?.[b.id]){delete x.agreed[b.id];x.consents=[...(x.consents||[]),{id:b.id,off:true,at:t}].slice(-50)}x.friends=x.friends.filter(a=>a.id!==b.id);break
    case 'limit':check(f&&Number.isSafeInteger(b.limit)&&b.limit>0&&!(f.lent&&b.limit>40));f.limit=b.limit;break
    case 'remindDone':{
     const r=(x.reminders||[]).find(r=>r.id===b.id&&!r.done);check(r)

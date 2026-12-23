@@ -238,3 +238,14 @@ a.call[hidden]{display:none}
 
 #base form{margin-bottom:12px}#login{margin-right:10px}
 #mic.on{background:#ffb84d;color:#2b1c10}
+
+/* 내 AI 연결 동의 */
+dialog:has(.terms){width:min(94vw,520px);max-height:88vh;overflow:auto;padding:24px 20px}
+.terms{text-align:left;font-size:.95rem}
+.terms dl{margin:0 0 10px;display:grid;grid-template-columns:7.5em 1fr;gap:8px 12px}
+.terms dt{font-weight:700}
+.terms dd{margin:0}
+dialog .terms .tick{display:flex;gap:10px;align-items:flex-start;margin:12px 0;min-height:32px}
+.terms .tick input{width:22px;height:22px;flex:none;margin:0}
+@media(max-width:420px){.terms dl{grid-template-columns:1fr;gap:2px}.terms dd{margin-bottom:8px}}
+dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
