@@ -8,7 +8,7 @@ const still=s=>!list[s]?.idle&&!!poses[s]
 const has=s=>!!list[s]?.idle||still(s)
 // 동작 하나의 그림: 영상이 있으면 영상, 없으면 그려 둔 모습. 높이는 선 키를 1로 본 비율이다.
 function picture(s,name){
- if(name!=='char'&&list[s]?.[name])return {src:'img/film/'+s+'_'+name+'.webp',ratio:list[s][name][0],time:list[s][name][1]}
+ if(name!=='char'&&list[s]?.[name])return {src:'img/film/'+s+'_'+name+'.webp',ratio:list[s][name][0],time:list[s][name][1],speed:list[s][name][2]}
  if(poses[s]?.[name])return {src:'img/pose/'+s+'_'+name+'.webp',ratio:poses[s][name]}
  return null
 }

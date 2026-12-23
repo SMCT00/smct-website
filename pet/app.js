@@ -292,12 +292,43 @@ async function api(path,data){
  if(r.status===401){
   if(P){pip?.close();location.reload();fail('기기 연결이 끊겼어요.')}
   P=null;lists={};etag='';speech='';pip?.close();show('join')
-  if(path==='state')return
+  if(path==='state'){const home=await r.json().catch(()=>({}));firstChoice(!guest||home.adult===true,home.share===true);return}
  }
  const value=await r.json()
  if(!r.ok)fail(value.error)
  if(path==='state')value.tag=r.headers.get('etag')
  return value
+}
+// 처음 태어날 때 고르는 AI. 어린이의 집에는 띄우지 않는다.
+function firstChoice(adult,share){
+ $('#pickAI').hidden=$('#pickNote').hidden=!adult
+ if(!adult||$('#firstAI').options.length)return
+ const list=[...(share?[['share','초대한 사람의 제미나이 같이 쓰기']]:[]),['openrouter','로그인으로 연결 (무료 AI 모음 · 오픈라우터)'],['gemini','제미나이 (내 열쇠)'],['openai','챗GPT (내 열쇠 · 유료)'],['anthropic','클로드 (내 열쇠 · 유료)'],['groq','그록 (내 열쇠)'],['','나중에 고르기']]
+ $('#firstAI').replaceChildren(...list.map(([v,n])=>new Option(n,v)))
+ const note=()=>{const v=$('#firstAI').value;$('#pickNote').textContent=v==='share'?'하루 40번까지 바로 이야기할 수 있어요.':v==='openrouter'?'태어나면 로그인 화면이 열려요. 구글 계정으로도 들어갈 수 있고, 무료로 하루 50번이에요.':v?'태어나면 열쇠를 넣는 곳이 열려요.':'AI가 없으면 간단한 말만 해요.'}
+ $('#firstAI').onchange=note;note()
+}
+async function linkFirst(){
+ const v=$('#pickAI').hidden?'':$('#firstAI').value
+ $('#pickAI').hidden=$('#pickNote').hidden=true
+ if(v==='openrouter')return login()
+ if(!v||v==='share')return
+ location.hash='friends';route();connect(v)
+}
+// 로그인으로 연결: 열쇠를 복사하지 않고, 로그인하고 돌아오면 바로 이어진다.
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+async function login(){
+ const verifier=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(16)))
+ localStorage.setItem('ailogin',JSON.stringify({verifier,state,at:now()}))
+ const back=(away?location.origin:'http://localhost:'+location.port)+location.pathname
+ location.assign('https://openrouter.ai/auth?'+new URLSearchParams({callback_url:back,code_challenge:b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))),code_challenge_method:'S256',state,key_label:'천지창조'}))
+}
+async function loggedIn(q){
+ const saved=JSON.parse(localStorage.getItem('ailogin')||'{}');localStorage.removeItem('ailogin')
+ if(!P||!saved.state||saved.state!==q.get('state')||now()-saved.at>600000)return notice('로그인을 확인하지 못했어요. 친구들(AI)에서 다시 눌러 주세요.')
+ notice('AI를 잇고 있어요. 30초쯤 걸려요.')
+ await save('connect',{id:'openrouter',code:q.get('code'),verifier:saved.verifier,quick:true})
+ notice('연결됐어요! 이제 말을 걸어 보세요.')
 }
 let liveId=null
 async function sync(){
@@ -317,10 +348,15 @@ async function save(path,data={}){
  await sync()
  return result
 }
+// 화면이 바뀔 때마다 돌아다니는 아이에게 알려 준다.
 function route(){
+ draw()
+ globalThis.Roam?.set({species:P?.species||'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids'].includes(page)})
+}
+function draw(){
  if(!P||adopting){show('join');return}
  if(guest){$('nav a[href="#friends"]').hidden=!lists.kin?.adult;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
- $('#kidsTab').hidden=!lists.parent;$('#together').hidden=!lists.kin||lists.kin.adult
+ $('#kidsTab').hidden=!lists.parent;$('#noAI').hidden=!lists.kin?.adult||lists.friends.length>0;$('#together').hidden=!lists.kin||lists.kin.adult
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=location.hash.slice(1)
@@ -369,7 +405,9 @@ if(guest){$('#joinDevice').hidden=true;$('#joinDevice').previousElementSibling.h
 form('#intro',(name,owner)=>guest?born(name,owner):editFields('이 기기 이름',[['기기 이름','내 컴퓨터']],async device=>{
  const r=await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined,device:device||'내 컴퓨터'})
  adopting=false;location.hash='home';await sync()
- if(r.recovery)popup('복구 글자를 안전한 곳에 적어 두세요. 한 번만 보여 드려요.',r.recovery)
+ // 복구 글자를 적고 닫은 다음에 AI를 잇는다.
+ if(r.recovery){popup('복구 글자를 안전한 곳에 적어 두세요. 한 번만 보여 드려요.',r.recovery);$('dialog').addEventListener('close',()=>run(linkFirst),{once:true})}
+ else await linkFirst()
 }))
 click('#joinDevice',()=>editFields('기기 연결',[['연결 번호 또는 복구 글자'],['기기 이름','새 기기']],async(code,device)=>{
  if(code){adopting=false;await save('join',{code,device:device||'새 기기'})}
@@ -381,21 +419,25 @@ form('#command',async(text,url)=>{await save('memory',{text,url});$('#command').
 // 식구 휴대폰에서는 기기 이름을 묻지 않고 바로 태어난다.
 async function born(name,owner){
  await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined})
- adopting=false;await sync()
+ adopting=false;await sync();await linkFirst()
 }
 // 가족 초대: 초대 링크를 만들어 식구에게 보내면 각자 자기 집을 갖는다.
 async function kinfolk(path='kin',data={}){
  const r=await api(path,data)
  if(r.link){
   const box=$('#kinLink');box.hidden=false
-  box.querySelector('b').textContent=r.name+'에게 보낼 초대 링크'
+  box.querySelector('b').textContent=r.name+'의 초대'
   box.querySelector('input').value=r.link
+  const g=QR(r.link),draw=(tag,a)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n}
+  const pic=draw('svg',{viewBox:'0 0 49 49',role:'img','aria-label':r.name+' 초대 QR','shape-rendering':'crispEdges'})
+  pic.append(draw('rect',{width:49,height:49,fill:'#fff'}),draw('path',{d:g.flatMap((l,y)=>l.map((v,x)=>v?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join(''),fill:'#000'}))
+  $('#kinQR').replaceChildren(pic);box.scrollIntoView({block:'nearest'})
   return kinfolk()
  }
  $('#kinList').replaceChildren(...r.kin.map(k=>{
   const row=el('div',null,'item')
-  row.append(el('span',k.name+' · '+(k.adult?'어른':'어린이')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 링크',()=>kinfolk('invite',{id:k.id})),
-   ...(k.adult?[button(k.parent?'부모 해제':'부모로 정하기',()=>kinfolk('parent',{id:k.id,on:!k.parent}))]:[]),
+  row.append(el('span',k.name+' · '+(k.adult?'어른':'어린이')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 초대',()=>kinfolk('invite',{id:k.id})),
+   ...(k.adult?[button(k.share?'제미나이 같이 쓰기 끄기':'제미나이 같이 쓰기 켜기',()=>k.share?kinfolk('share',{id:k.id,on:false}):ask(k.name+'님과 내 제미나이를 같이 쓸까요?','하루 40번까지 쓰고, 요금은 내 열쇠로 나와요.','같이 쓰기',()=>kinfolk('share',{id:k.id,on:true}))),button(k.parent?'부모 해제':'부모로 정하기',()=>kinfolk('parent',{id:k.id,on:!k.parent}))]:[]),
    button('초대 거두기',()=>ask(k.name+'의 초대를 거둘까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','거두기',()=>kinfolk('uninvite',{id:k.id}))))
   return row
  }))
@@ -493,6 +535,7 @@ function activity(ids){
  for(const n of document.querySelectorAll('[data-ai]'))n.classList.toggle('busy',ids.includes(n.dataset.ai))
 }
 async function chat(text,team,turn=0){
+ if(busy&&text&&!turn)notice('아직 생각하고 있어요. 대답한 뒤에 보내 주세요.')
  if(!text||busy||session&&!turn)return
  if(!turn&&$('#sound').checked)unlock()
  busy=true
@@ -507,7 +550,8 @@ async function chat(text,team,turn=0){
   if(!turn&&!$('#sound').checked)mime(speech)
   if(turn?turn===session:$('#sound').checked&&!session){
    if(turn)phase('말하는 중')
-   await say(speech)
+   // 글로 말할 때는 소리가 끝나길 기다리지 않고 다음 말을 바로 받는다.
+   if(turn)await say(speech);else say(speech).catch(()=>{})
   }
  }finally{clearInterval(timer);busy=false;activity([]);$('#send').textContent='보내기'}
 }
@@ -569,7 +613,7 @@ function guide(){
  $('#customName').hidden=$('#address').hidden=switching||c.id!=='custom'
  $('#model').replaceChildren()
  $('#test').disabled=true
- $('#go').hidden=switching
+ $('#go').hidden=switching;$('#login').hidden=switching||c.id!=='openrouter'
  $('#connect details').open=switching
 }
 // 휴대폰에서는 열쇠를 이 자리에서 잠가 컴퓨터만 풀 수 있게 보낸다.
@@ -591,7 +635,7 @@ async function loadModels(){
  $('#test').disabled=!models.length
  if(!models.length)notice('대화할 수 있는 모델이 없어요.')
 }
-click('#add',()=>connect('gemini'))
+click('#add',()=>connect('gemini'));click('#login',login)
 $('#kind').onchange=guide
 click('#models',loadModels)
 async function quick(btn,body){
@@ -646,8 +690,11 @@ run(async()=>{
   history.replaceState(null,'',location.pathname)
   try{await api('enter',{token})}catch(e){$('#gate h2').textContent=e.userMessage||'초대 링크를 열지 못했어요.';return}
  }
+ const back=/[?&]code=/.test(location.search||'')?new URLSearchParams(location.search):new Map()
+ if(back.has('code'))history.replaceState(null,'',location.pathname)
  await globalThis.Film?.ready
  try{await sync()}catch(e){if(guest&&!P)$('#gate h2').textContent=e.userMessage||'잠시 뒤 다시 열어 주세요.';throw e}
+ if(back.has('code'))await loggedIn(back)
  seen()
 })
 setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)

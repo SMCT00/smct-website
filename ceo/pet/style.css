@@ -204,3 +204,14 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .talkbox .mine{align-self:flex-end;background:#ffd89b;color:#402719}
 .talkbox .help{outline:2px solid #e5484d}
 #together{display:block;margin:6px 0}#together[hidden]{display:none}
+
+/* 돌아다니는 아이: 손가락을 받지 않아 단추를 가리지 않는다. */
+.rover{position:fixed;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none;opacity:0;will-change:transform}
+.roaming .rover{opacity:1}
+.rover .flip{position:absolute;left:0;bottom:0;width:0;height:0;display:block}
+.rover img{position:absolute;left:0;bottom:0;max-width:none;width:auto;transform:translateX(-50%);filter:drop-shadow(0 5px 4px #40271955)}
+.rover .word{position:absolute;bottom:92px;left:0;transform:translateX(-50%);background:#fffdfa;color:#402719;border-radius:14px;padding:3px 11px;font-size:14px;white-space:nowrap}
+#touch .art{transition:opacity .35s}
+.roaming #touch .art{opacity:0}
+#kinQR svg{width:min(240px,70vw);height:auto;aspect-ratio:1;display:block;margin:10px 0;border-radius:12px}
+#scene{background:linear-gradient(#f3d3a4 0 66%,#d79a5d 66%)}

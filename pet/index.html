@@ -19,6 +19,7 @@
 <label>친구 이름<input required maxlength="16" placeholder="보리" id="petName"></label>
 <label>나를 뭐라고 부르면 좋을까요?<input required maxlength="16" placeholder="언니" id="owner"></label>
 <label>나는 <select id="ownerSex"><option value="">고르지 않음</option><option value="m">남자</option><option value="f">여자</option></select></label><small>친구도 같은 성별로 태어나요.</small>
+<label id="pickAI" hidden>말을 가르쳐 줄 AI <select id="firstAI"></select></label><small id="pickNote" hidden></small>
 <button class="primary">태어나기</button>
 <hr><button id="joinDevice" type="button">연결 번호나 복구 글자로 들어오기</button>
 </form>
@@ -29,6 +30,7 @@
 <div class="row" id="identity"><strong></strong><span></span></div>
 <label>성격 <select id="homePersona"></select></label><div id="daily" class="accent" hidden></div>
 <div id="bars"></div><div id="care"></div>
+<small id="noAI" hidden>아직 AI가 연결되지 않아 간단한 말만 해요. <a href="#friends">내 AI 연결하기</a></small>
 <small id="together" hidden>엄마 아빠도 이 대화를 함께 보고, 가끔 이 친구가 되어 말해요.</small>
 <div id="history"></div>
 <div id="compose">
@@ -68,14 +70,14 @@
 <div id="orbit"></div><button id="add" class="primary">친구 추가</button>
 <section id="connect" hidden><select id="kind" aria-label="종류"></select><div id="guide"></div>
 <input id="account" placeholder="계정 아이디"><input id="customName" placeholder="친구 이름"><input id="address" placeholder="공개 HTTPS 기본 주소"><input type="password" autocomplete="off" id="key" placeholder="열쇠 붙여넣기">
-<button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
+<button id="login" class="primary" hidden>로그인으로 연결</button><button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
 <main id="setup" hidden>
 <a class="shut" href="#home">닫기</a>
-<section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 링크를 만들어 카톡으로 보내면 그 휴대폰에서 바로 열려요.</p>
+<section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
 <form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="0">18세 미만</option></select>
 <label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden>구글이 18세 미만은 쓰지 못하게 해서, 말하기 AI 없이 키우고 놀아요.</small>
-<button class="primary">초대 링크 만들기</button></form>
-<div id="kinLink" hidden><b></b><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
+<button class="primary">초대 만들기</button></form>
+<div id="kinLink" hidden><b></b><div id="kinQR"></div><small>카톡이 없으면 휴대폰이나 태블릿 카메라로 이 그림을 비추고, 뜨는 주소를 누르세요.</small><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
 <div id="kinList"></div></section>
 <section><h2>목소리</h2>
 <label>말할 때 소리 <select id="talkSound"><option value="cry">울음소리 (말은 글로)</option><option value="human">사람 목소리</option></select></label>
@@ -99,4 +101,4 @@
 <div role="status" id="notice"></div>
 <script src="engine.js"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js"></script><script src="film.js"></script><script src="yard.js"></script><script src="app.js"></script></body></html>
+<script src="face.js"></script><script src="film.js"></script><script src="yard.js"></script><script src="roam.js"></script><script src="qr.js"></script><script src="app.js"></script></body></html>

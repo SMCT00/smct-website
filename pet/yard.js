@@ -31,11 +31,11 @@ function rest(k){
 }
 function walk(k){
  const w=box.clientWidth,to=16+Math.random()*68,far=Math.abs(to-k.x)/100*w
- const ms=Math.max(900,far/(speed[k.species]||40)*1000)
- face(k,'char');k.doing='walk'
- k.body.className='body '+(gait[k.species]||'trot')
+ const film=Film.picture(k.species,'roam'),ms=Math.max(900,far/(film?film.speed*.9*k.node.clientHeight:speed[k.species]||40)*1000)
+ face(k,film?'roam':'char');k.doing='walk'
+ k.body.className='body '+(film?'':gait[k.species]||'trot')
  k.flip.style.transform=to<k.x?'scaleX(-1)':''
- k.node.style.transition='left '+ms+'ms ease-in-out'
+ k.node.style.transition='left '+ms+'ms '+(film?'linear':'ease-in-out')
  k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
  if(Math.random()<.15)say(k,one(words.walk))
 }

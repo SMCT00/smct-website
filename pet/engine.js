@@ -20,7 +20,7 @@ function level(p,t){
 }
 const voiceOf=(p,t)=>voices[level(p,t)]
 function create(species,name,owner,t){
- return {persona:'auto',species,name,owner,bornAt:t,lastAt:t,food:70,energy:90,hygiene:100,fun:85,love:85,meals:[],poop:0,sleeping:false,passed:false}
+ return {persona:'auto',species,name,owner,bornAt:t,lastAt:t,food:50,energy:50,hygiene:50,fun:50,love:50,meals:[],poop:0,sleeping:false,passed:false}
 }
 const night=t=>{const h=new Date(t).getHours();return h<7||h>=22}
 // 7시와 22시를 경계로 나눠 야간에 지난 시간만 절반으로 센다.
