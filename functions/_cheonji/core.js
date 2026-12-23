@@ -2,7 +2,7 @@ import {smalltalk} from './smalltalk.js'
 import {kinOf} from './kin.js'
 import {voice,voices} from './voice.js'
 import {cry} from './cry.js'
-import {KEY as BASE,HARD,usable,friendOf,reveal,safe,guarded,since,spend,setBase,showBase} from './base.js'
+import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from './base.js'
 import {catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
 import {day,status,roster,talk,study} from './team.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
@@ -147,7 +147,7 @@ async function route(r,env){
  })
  const friend=(x,id)=>x.friends.find(p=>p.id===id)
  // 기본 AI: 내가 더한 친구가 없거나 모두 쉴 때 대신 답한다. 켜져 있으면 제미나이는 쓰지 않는다.
- const base=await store.get(BASE),young=!!me&&!me.adult
+ const base=await current(env),young=!!me&&!me.adult
  const own=x=>base?.on?x.friends.filter(f=>f.id!=='gemini'):x.friends
  const crew=x=>({...(young?since(x,me.teenAt||0):x),friends:[...(young?[]:own(x)),...(usable(base,me)?[friendOf(base,me)]:[])]})
  // 부모: 주인, 또는 주인이 부모로 정한 어른. 어린이의 집만 볼 수 있다.
@@ -201,10 +201,10 @@ async function route(r,env){
    return x?.pet?{id:k.id,name:k.name,home:true,pet:x.pet.name,species:x.pet.species,paused:!!x.guide?.paused,fresh:fresh(x),chat:x.chat.map(c=>({id:c.id,role:c.role,text:c.text,at:c.at,from:c.from,help:c.help}))}:{id:k.id,name:k.name,home:false}
   }))})
  }
- // 앱 기본 AI는 주인만 넣고 끈다. 열쇠는 돌려주지 않는다.
+ // 앱 기본 AI는 주인만 켜고 끈다.
  if(path==='base'){
   check(localEdition&&!me,404)
-  if(Object.keys(b).length)await setBase({...env,now},b,check,update)
+  if(Object.keys(b).length)check(env.ai,409);if(Object.keys(b).length)await setBase({...env,now},b,check,update)
   return send(await showBase({...env,now}))
  }
  // 가족 초대는 주인집에서만 한다.
@@ -256,11 +256,7 @@ async function route(r,env){
   const show=!!system&&!trial
   if(show)await change(x=>{x.calling??={};x.calling[p.id]=now()+25000})
   try{
-   const token=p.id==='base'?await reveal(base,secret):await encrypt(secret,slot,null,p.box)
-   if(p.id==='base'){
-    check(await spend(update,store,now(),base),429)
-    p={...p,who:(await hash('천지창조'+owner)).slice(0,40)}
-   }
+   const token=p.id==='base'?'':await encrypt(secret,slot,null,p.box)
    // 붐비거나(5xx) 없어진 모델이면 다른 모델로 바로 이어서 답한다.
    const spare=system&&!trial?[...new Set([...(p.id==='gemini'?[LITE,'models/gemini-3.5-flash-lite']:[]),...(p.spare||[])])].filter(m=>m!==p.model).slice(0,4):[]
    // 말로 주고받을 때는 빠른 모델이 먼저 답한다.
@@ -300,6 +296,7 @@ async function route(r,env){
    if(show)await change(x=>{delete x.calling[p.id]})
   }
  }
+ const OUT=' 오늘은 말을 많이 해서, 아침 9시까지는 짧게만 말할게.'
  let broke=false,far=false
  const call=async(p,...args)=>{
   try{
@@ -392,8 +389,7 @@ async function route(r,env){
    check(roster(crew(s),t).length,409,me?'아직 말을 배우는 중이라 공부는 조금 뒤에 할게요.':'AI 친구를 하나 연결해 줘')
    try{
     // 청소년의 공부는 묻는 말과 배운 글을 모두 안전 검사한다.
-    const key=young&&await reveal(base,secret)
-    const card=await study(crew(s),t,young?guarded(env,key,call):call,step,text,article)
+    const card=await study(crew(s),t,young?guarded(env,call):call,step,text,article)
     await change(x=>{x.cards.unshift(card);x.job={stage:'완료'};x.studySec=Math.max(1,Math.round((now()-t)/1000))})
     return send({card})
    }catch{
@@ -418,10 +414,10 @@ async function route(r,env){
    return send({say,act:'nod'})
   }
   // 청소년과 기본 AI: 보내는 말을 먼저 검사한다. 검사하지 못하면 AI를 부르지 않는다.
-  let mute=false,key=''
+  let mute=false
   if(young&&usable(base,me)){
    let bad=''
-   try{key=await reveal(base,secret);bad=await safe(env,key,text)}catch{mute=true}
+   try{bad=await safe(env,text)}catch(e){mute=true;broke=e?.code===402}
    if(bad){
     const say=bad==='help'?helpSay:HARD
     await change(x=>{x.chat=[...x.chat.slice(-58),{role:'user',text,at:t,help:true},{id:uuid(),role:'assistant',text:say,at:t}]})
@@ -430,13 +426,13 @@ async function route(r,env){
   }
   const cmd=s.memory.find(m=>m.kind==='command'&&m.text===text)
   const reply=cmd?{say:'여기를 누르면 열 수 있어요.',sources:[{url:cmd.url,title:'열기'}]}:
-   mute||!crew(s).friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(crew(s),t,young?guarded(env,key,call):call,text,b.team===true,b.spoken===true).catch(e=>{
+   mute||!crew(s).friends.length?{say:me||mute?smalltalk(text,s.pet,s.chat)+(broke?OUT:''):'AI 친구를 하나 연결해 줘',canned:true}:await talk(crew(s),t,young?guarded(env,call):call,text,b.team===true,b.spoken===true).catch(e=>{
     if(e?.bad)return {say:e.bad==='help'?helpSay:HARD,canned:true}
     // 충전이 떨어지면 까닭을 알려 주고 짧게라도 대답한다.
     if(far&&!broke)return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI와 연결이 잘 안 돼서 짧게만 말할게.',canned:true}
     if(!broke&&!usable(base,me))throw e
     if(!broke)return {say:smalltalk(text,s.pet,s.chat),canned:true}
-    return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI 충전이 떨어져서 긴 이야기는 못 해.',canned:true}
+    return {say:smalltalk(text,s.pet,s.chat)+(usable(base,me)?OUT:' 지금은 AI 충전이 떨어져서 긴 이야기는 못 해.'),canned:true}
    })
   const item={id:uuid(),role:'assistant',text:reply.say,question:text,by:reply.by,canned:reply.canned,answers:reply.answers,team:reply.team,sources:reply.sources}
   await change(x=>{

@@ -1009,29 +1009,18 @@ $('#kinAdult').onchange=()=>{
  $('#kinYoung').hidden=v==='1'
  $('#kinYoung').textContent=v==='2'?'초대하면 보호자로서 AI와의 대화를 허락하는 거예요. 주고받는 말은 안전 검사를 하고, 부모가 볼 수 있어요.':'아직 AI와는 이야기하지 못해요. 간단한 말로 놀고, 부모가 동물이 되어 말해 줄 수 있어요.'
 }
-// 앱 기본 AI: 주인이 열쇠를 한 번 넣으면 식구 모두 등록 없이 이야기한다.
+// 앱 기본 AI: 우리 서버의 무료 AI. 식구 모두 등록 없이 이야기한다.
 async function basics(change){
  if(guest)return
- if(change?.key)change=await locked(change)
  const b=baseSet=await api('base',change||{}),box=$('#base')
- box.hidden=false
- box.querySelector('p').textContent=b.on?'켜져 있어요. 식구들은 아무것도 등록하지 않고 바로 이야기해요. 오늘 모두 합쳐 '+b.used+'번 썼어요(하루 '+b.total+'번까지).':b.set?'꺼져 있어요.':'열쇠를 한 번만 넣으면 식구 모두 등록 없이 바로 이야기할 수 있어요. 켜면 제미나이는 쓰지 않아요.'
- box.querySelector('ol').hidden=b.set
- box.querySelector('form button').textContent=b.set?'열쇠 바꾸기':'열쇠 넣고 켜기'
- $('#baseSwitch').hidden=!b.set;$('#baseLimit').hidden=!b.set
+ box.hidden=!b.set
+ box.querySelector('p').textContent=b.on?'켜져 있어요. 식구 모두 등록 없이 무료로 이야기해요. 오늘 무료로 쓸 수 있는 양의 '+b.used+'%를 썼고, 아침 9시에 새로 채워져요. 다 쓰면 요금 대신 짧은 말로만 대답해요.':'꺼져 있어요. 각자 연결한 AI로만 이야기하고, 제미나이는 쓴 만큼 요금이 나가요.'
  $('#baseSwitch').textContent=b.on?'기본 AI 끄기':'기본 AI 켜기'
  $('#kinAdult').onchange()
  return b
 }
-$('#base form').onsubmit=e=>{
- e.preventDefault()
- const input=$('#base form input'),key=input.value.trim(),b=$('#base form button')
- if(!key)return
- input.value='';b.disabled=true;b.textContent='확인하는 중'
- run(async()=>{try{await basics({key});await sync();if(!away)await kinfolk();notice('켜졌어요! 이제 바로 이야기해 보세요.')}finally{b.disabled=false;if(b.textContent==='확인하는 중')b.textContent='열쇠 넣고 켜기'}})
-}
 click('#baseSwitch',async()=>{await basics({on:!baseSet.on});await sync();if(!away)await kinfolk()})
-click('#baseLimit',()=>editFields('하루 대화 횟수',[['어른 한 사람',baseSet.adult],['청소년 한 사람',baseSet.teen],['모두 합쳐',baseSet.total]],(adult,teen,total)=>basics({adult:Number(adult),teen:Number(teen),total:Number(total)})))
+click('#baseLimit',()=>editFields('하루 대화 횟수',[['어른 한 사람',baseSet.adult],['청소년 한 사람',baseSet.teen]],(adult,teen)=>basics({adult:Number(adult),teen:Number(teen)})))
 click('#advanced',()=>{$('#connect').hidden=false;connect('openrouter');friends()})
 $('#kinForm').onsubmit=e=>{
  e.preventDefault()

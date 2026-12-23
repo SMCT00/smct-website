@@ -1,4 +1,5 @@
 // 휴대폰에서 온 부탁에 답한다. 노트북에서도 인터넷 서버에서도 똑같이 쓴다.
+import {current} from './base.js'
 import {handle} from './core.js'
 import {editKin} from './kin.js'
 const HOME='http://127.0.0.1:8960'
@@ -22,7 +23,7 @@ export function answers(base,kin,session){
  // 주인이 같이 쓰기로 허락한 어른에게만 주인의 제미나이를 이어 준다. 하루 40번까지.
  // 구글이 붐벼 실패하면 다음에 말을 걸 때 다시 잇는다.
  const lend=async()=>{
-  if((await env.store.get('base/ai'))?.on)return
+  if((await current(env))?.on)return
   const k=kin&&await env.store.get('kin/'+kin.id),h=k?.owner&&await env.store.get('owner/'+k.owner)
   if(!k?.adult||!k.share||!h||h.noLend||h.friends.length)return
   const at=base.lent??=new Map()
@@ -37,7 +38,7 @@ export function answers(base,kin,session){
   const {name,method}=job
   if(!(method==='POST'?kin?kinWrites:writes:method==='GET'?reads:[]).includes(name))return no(403,'이 일은 컴퓨터에서 해 주세요.')
   // 처음 한 번만 저절로 잇는다. 컴퓨터에서 끊으면 연결 번호를 넣어야 다시 들어온다.
-  if(kin&&!cookie&&name!=='adopt')return no(401,'아직 함께 사는 친구가 없어요.',{adult:kin.adult,share:kin.share,base:!!(await env.store.get('base/ai'))?.on})
+  if(kin&&!cookie&&name!=='adopt')return no(401,'아직 함께 사는 친구가 없어요.',{adult:kin.adult,share:kin.share,base:!!(await current(env))?.on})
   if(!kin&&!cookie&&name!=='join')await keep(await ask('desktop','POST',JSON.stringify({key:env.desktopKey,device:'대표님 휴대폰'})))
   let body=job.body
   if(name==='models'||name==='connect'||name==='base')try{
