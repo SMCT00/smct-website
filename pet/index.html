@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#setup">설정</a></nav></header>
+<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
 <div id="mode"></div>
 <main id="gate"><h2>친구의 집을 열고 있어요.</h2></main>
 <main id="join" hidden>
@@ -29,6 +29,7 @@
 <div class="row" id="identity"><strong></strong><span></span></div>
 <label>성격 <select id="homePersona"></select></label><div id="daily" class="accent" hidden></div>
 <div id="bars"></div><div id="care"></div>
+<small id="together" hidden>엄마 아빠도 이 대화를 함께 보고, 가끔 이 친구가 되어 말해요.</small>
 <div id="history"></div>
 <div id="compose">
 <form id="talk"><input id="words" required maxlength="3000" placeholder="오늘은 어떤 하루였어?" aria-label="말 걸기"><button type="button" id="mic" aria-label="말로 입력하기"></button><button class="primary" id="send">보내기</button></form>
@@ -41,6 +42,14 @@
 <div id="yard"></div>
 <section id="chosenKid" hidden><strong></strong> <span></span> <button class="primary">이 아이랑 놀기</button></section>
 <section id="bring"><h2>새 친구 데려오기</h2><div class="row"></div></section>
+</main>
+<main id="kids" hidden>
+<h1>우리 집 아이</h1><p>아이가 키우는 동물이 되어 말할 수 있어요. 아이 화면에는 엄마 아빠도 함께 본다고 늘 적혀 있어요.</p>
+<div class="row" id="kidPick"></div>
+<section id="kidRoom" hidden><div class="row"><strong></strong><button id="kidPause"></button></div>
+<div id="kidChat" class="talkbox"></div>
+<form id="kidSay"><input required maxlength="500" aria-label="동물이 되어 말하기"><button class="primary">말하기</button></form>
+<small>말한 뒤 10분 동안은 동물이 혼자 대답하지 않고 내 말을 기다려요.</small></section>
 </main>
 <main id="memory" hidden>
 <h1>배움 책</h1><section><input id="topic" placeholder="무엇을 공부할까요?"><textarea id="article" placeholder="근거로 쓸 글을 붙여 넣어도 돼요. 참여하는 AI에게 보내요."></textarea>

@@ -299,11 +299,18 @@ async function api(path,data){
  if(path==='state')value.tag=r.headers.get('etag')
  return value
 }
+let liveId=null
 async function sync(){
  const s=await api('state')
  if(!s||s.pet.id===P?.id&&s.rev<lists.rev)return
  if(P?.id!==s.pet.id){speech='';actual='';if(P)endDialogue()}
- lists=s;P=s.pet;etag=s.tag;route()
+ // 부모가 동물이 되어 한 말은 도착하는 대로 아이에게 들려준다.
+ const live=s.chat.findLast(c=>c.live),heard=liveId;liveId=live?.id||''
+ lists=s;P=s.pet;etag=s.tag
+ const arrived=live&&heard!==null&&heard!==live.id
+ if(arrived)speech=told=live.text
+ route()
+ if(arrived&&$('#sound').checked&&!session)say(speech).catch(()=>{});else if(arrived)mime(speech)
 }
 async function save(path,data={}){
  const result=await api(path,data)
@@ -312,13 +319,15 @@ async function save(path,data={}){
 }
 function route(){
  if(!P||adopting){show('join');return}
- if(guest){$('nav a[href="#friends"]').hidden=true;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
+ if(guest){$('nav a[href="#friends"]').hidden=!lists.kin?.adult;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
+ $('#kidsTab').hidden=!lists.parent;$('#together').hidden=!lists.kin||lists.kin.adult
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=location.hash.slice(1)
  if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
  if(hash==='family'){show(hash);family(q);return}
+ if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
  if(hash==='setup'){show(hash);setup(q);return}
@@ -386,10 +395,42 @@ async function kinfolk(path='kin',data={}){
  $('#kinList').replaceChildren(...r.kin.map(k=>{
   const row=el('div',null,'item')
   row.append(el('span',k.name+' · '+(k.adult?'어른':'어린이')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 링크',()=>kinfolk('invite',{id:k.id})),
+   ...(k.adult?[button(k.parent?'부모 해제':'부모로 정하기',()=>kinfolk('parent',{id:k.id,on:!k.parent}))]:[]),
    button('초대 거두기',()=>ask(k.name+'의 초대를 거둘까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','거두기',()=>kinfolk('uninvite',{id:k.id}))))
   return row
  }))
 }
+// 육아: 아이의 대화를 보고 동물이 되어 말한다.
+let kidId='',kidSeen=''
+async function kids(path='kids',data={}){
+ let r=await api(path,data)
+ const home=r.kids.filter(k=>k.home)
+ if(!home.some(k=>k.id===kidId))kidId=home[0]?.id||''
+ if(home.find(k=>k.id===kidId)?.fresh)r=await api('kids',{id:kidId})
+ if(page!=='kids')return
+ $('#kidPick').replaceChildren(...r.kids.map(k=>{
+  const b=button(k.name+(k.home?k.fresh?' · 새 말 '+k.fresh:'':' · 아직 안 들어옴'),()=>{kidId=k.id;return kids()},k.id===kidId?'primary':'')
+  b.disabled=!k.home;return b
+ }))
+ const k=r.kids.find(k=>k.id===kidId)
+ $('#kidRoom').hidden=!k
+ if(!k)return
+ $('#kidRoom strong').textContent=k.name+'의 '+k.pet
+ $('#kidPause').textContent=k.paused?'대화 다시 열기':'대화 쉬게 하기'
+ click('#kidPause',()=>kids('guide',{id:k.id,paused:!k.paused}))
+ $('#kidSay input').placeholder=k.pet+' 말투로 말해 주세요'
+ const box=$('#kidChat'),sign=k.id+k.chat.length+(k.chat.at(-1)?.at||'')+(k.chat.at(-1)?.text||'')
+ if(sign===kidSeen&&box.childNodes.length)return
+ kidSeen=sign
+ box.replaceChildren(...(k.chat.length?k.chat.map(c=>{
+  const row=el('p',c.text,(c.role==='user'?'':'mine')+(c.help?' help':''))
+  row.prepend(el('small',c.role==='user'?k.name+(c.help?' · 꼭 살펴봐 주세요':''):c.from?k.pet+' · '+c.from+'의 말':k.pet))
+  return row
+ }):[el('p','아직 나눈 이야기가 없어요.')]))
+ box.scrollTop=box.scrollHeight
+}
+form('#kidSay',async text=>{await kids('speak',{id:kidId,text});$('#kidSay input').value=''})
+setInterval(()=>{if(P&&page==='kids'&&!document.hidden)run(()=>kids())},5000)
 function setup(q){
  $('#kin').hidden=away
  if(!away&&!$('#kin').dataset.ready){$('#kin').dataset.ready=1;run(()=>kinfolk())}
@@ -503,7 +544,7 @@ function friends(){
   orbit.append(n)
  }
  const none=!lists.friends.length
- $('#easy').hidden=!none;$('#pcBox').hidden=!lists.pcKey
+ $('#easy').hidden=!none;$('#pcBox').hidden=!lists.pcKey||away
  if(none&&$('#connect').hidden)connect('gemini',false,false)
 }
 $('#free').onchange=()=>run(()=>save('free',{enabled:$('#free').checked}))
@@ -531,13 +572,21 @@ function guide(){
  $('#go').hidden=switching
  $('#connect details').open=switching
 }
+// 휴대폰에서는 열쇠를 이 자리에서 잠가 컴퓨터만 풀 수 있게 보낸다.
+async function locked(body){
+ if(!away||!body.key)return body
+ const {key,...rest}=body,bytes=new TextEncoder().encode(key)
+ if(!lists.seal||bytes.length>440)fail('이 열쇠는 컴퓨터에서 등록해 주세요.')
+ const lock=await crypto.subtle.importKey('jwk',{...lists.seal,alg:'RSA-OAEP-256'},{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+ return {...rest,sealed:btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},lock,bytes))))}
+}
 function config(){
  const id=$('#kind').value
  if(switching)return {id}
  return {id,key:$('#key').value.trim(),account:$('#account').value.trim(),url:$('#address').value.trim(),name:$('#customName').value.trim()}
 }
 async function loadModels(){
- const {models}=await api('models',config())
+ const {models}=await api('models',await locked(config()))
  $('#model').replaceChildren(...models.map(m=>new Option(m,m)))
  $('#test').disabled=!models.length
  if(!models.length)notice('대화할 수 있는 모델이 없어요.')
@@ -549,7 +598,7 @@ async function quick(btn,body){
  const label=btn.textContent
  btn.disabled=true;btn.textContent='연결하는 중… 30초쯤 걸려요'
  try{
-  await save('connect',{...body,quick:true})
+  await save('connect',{...await locked(body),quick:true})
   $('#connect').hidden=true;$('#key').value='';notice('연결됐어요! 이제 말을 걸어 보세요.');location.hash=''
  }finally{btn.disabled=false;btn.textContent=label}
 }
@@ -558,7 +607,7 @@ click('#go',()=>quick($('#go'),config()))
 click('#test',async()=>{
  $('#test').disabled=true
  try{
-  await save('connect',{...config(),model:$('#model').value})
+  await save('connect',{...await locked(config()),model:$('#model').value})
   $('#connect').hidden=true;$('#key').value='';notice('연결됐어요.')
  }finally{$('#test').disabled=false}
 })
@@ -611,7 +660,8 @@ setInterval(()=>{if(!document.hidden)seen()},4000)
 // 비서 알람: 휴대폰 화면이 열려 있으면 때가 된 알람을 아이가 말해 준다(바탕화면과 함께 써도 한 번만).
 let lastRemind=''
 setInterval(()=>{if(P&&!adopting&&!document.hidden)run(async()=>{
- const r=(await api('mini')).remind
+ const m=await api('mini'),r=m.remind
+ $('#kidsTab').textContent='육아'+(m.kidsNew?' '+m.kidsNew:'')
  if(!r||r.id===lastRemind)return
  lastRemind=r.id;const line='⏰ '+r.what+' 시간이야!'
  notice(line);try{navigator.vibrate?.([250,120,250])}catch{}
