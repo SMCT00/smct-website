@@ -213,7 +213,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .rover .word{position:absolute;bottom:92px;left:0;transform:translateX(-50%);background:#fffdfa;color:#402719;border-radius:14px;padding:3px 11px;font-size:14px;white-space:nowrap}
 #touch .art{transition:opacity .35s}
 .roaming #touch .art{opacity:0}
-#kinQR svg{width:min(240px,70vw);height:auto;aspect-ratio:1;display:block;margin:10px 0;border-radius:12px}
+#kinQR svg,.qr svg{width:min(240px,70vw);height:auto;aspect-ratio:1;display:block;margin:10px 0;border-radius:12px}
 
 
 /* 입체 방과 마당 */

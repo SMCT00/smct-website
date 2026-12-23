@@ -42,7 +42,7 @@
 <main id="family" hidden>
 <div class="row" id="familyTop"><h1>우리 아이들</h1><span class="row"><button id="allEat">다 같이 먹기</button><button id="allPlay">놀기</button><button id="allWash">씻기</button><button id="allSleep">낮잠</button><button id="allHome">모두 집에 보내기</button></span></div>
 <div id="yard"></div>
-<section id="chosenKid" hidden><strong></strong> <span></span> <button class="primary">이 아이랑 놀기</button><button id="oneHome">집에 보내기</button><a id="oneOut" class="call" hidden>바탕화면에 꺼내기</a></section>
+<section id="chosenKid" hidden><strong></strong> <span></span> <button class="primary">이 아이랑 놀기</button><button id="oneHome">집에 보내기</button></section>
 <section id="atHome" hidden><h2>집에서 쉬는 아이들</h2><p>누르면 마당으로 나와요. 기억과 나이는 그대로예요.</p><div class="row"></div></section>
 <section id="bring"><h2>새 친구 데려오기</h2><div class="row"></div></section>
 </main>
@@ -74,9 +74,11 @@
 <button id="login" class="primary" hidden>로그인으로 연결</button><button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
 <main id="setup" hidden>
 <a class="shut" href="#home">닫기</a>
-<section id="outside" hidden><h2>휴대폰 바탕화면에 꺼내기</h2><p>이 앱을 닫아도 화면 위를 걸어 다녀요. 갤럭시 같은 안드로이드 휴대폰과 태블릿에서만 돼요.</p>
+<section id="outside" hidden><h2>휴대폰 바탕화면에 꺼내기</h2><p>지금 같이 노는 친구가 화면 위를 걸어 다녀요. 다른 기기에서 친구를 바꾸면 여기서도 바뀌어요. 갤럭시 같은 안드로이드 휴대폰과 태블릿에서만 돼요.</p>
 <ol><li><a class="get" href="/pet/cheonji.apk" download="cheonji.apk">바탕화면 앱 받기</a>를 눌러 설치해요. "출처를 알 수 없는 앱"이라고 나오면 설정에서 이 인터넷 앱을 허용해요. 그래도 막히면 휴대폰 설정의 "보안 및 개인정보 보호"에서 "보안 위험 자동 차단"을 잠깐 끄고, 설치한 뒤 다시 켜요.</li><li>아래 단추를 누르고 "다른 앱 위에 표시"를 켜요.</li></ol>
 <div class="row"><a class="call primary" href="#setup">바탕화면에 꺼내기</a></div></section>
+<section id="more"><h2>다른 기기에서 같이 키우기</h2><p>휴대폰, 태블릿, 컴퓨터 어디서 열어도 같은 친구들이 나와요. 한 곳에서 바꾸면 모두 바뀌어요.</p><button class="primary">다른 기기 연결하기</button>
+<div hidden><div class="qr"></div><small></small><div class="row"><input readonly aria-label="연결 주소"><button>복사</button></div></div></section>
 <section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
 <form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="0">18세 미만</option></select>
 <label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden>구글이 18세 미만은 쓰지 못하게 해서, 말하기 AI 없이 키우고 놀아요.</small>

@@ -6,14 +6,14 @@ const PC_HASH="09495001fd45790c6d3447bc2215c2b1d83f329013ad8c312a4256389f0e6fff"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
 const need=(ok,status=400)=>{if(!ok)throw status}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
-const DDL=["CREATE TABLE IF NOT EXISTS pet_jobs(id TEXT PRIMARY KEY,at INTEGER,state TEXT,req TEXT,res TEXT)","CREATE TABLE IF NOT EXISTS pet_meta(k TEXT PRIMARY KEY,v INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin(id TEXT PRIMARY KEY,invite TEXT,until INTEGER,uses INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin_in(hash TEXT PRIMARY KEY,id TEXT,at INTEGER)"]
+const DDL=["CREATE TABLE IF NOT EXISTS pet_link(hash TEXT PRIMARY KEY,id TEXT,kind TEXT,until INTEGER)","CREATE TABLE IF NOT EXISTS pet_jobs(id TEXT PRIMARY KEY,at INTEGER,state TEXT,req TEXT,res TEXT)","CREATE TABLE IF NOT EXISTS pet_meta(k TEXT PRIMARY KEY,v INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin(id TEXT PRIMARY KEY,invite TEXT,until INTEGER,uses INTEGER)","CREATE TABLE IF NOT EXISTS pet_kin_in(hash TEXT PRIMARY KEY,id TEXT,at INTEGER)"]
 let ready=false
 // 초대 목록을 그대로 맞춘다. 초대가 거두어지면 들어온 표도 함께 지운다.
 async function setKin(db,list){
  const q=(sql,...a)=>a.length?db.prepare(sql).bind(...a):db.prepare(sql)
  need(Array.isArray(list)&&list.length<=12&&list.every(k=>/^[a-f0-9-]{36}$/.test(k.id)&&/^[0-9a-f]{64}$/.test(k.invite)&&Number.isSafeInteger(k.until)))
  const keep=list.map(()=>"?").join(",")||"''",ids=list.map(k=>k.id)
- await db.batch([q("DELETE FROM pet_kin WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_kin_in WHERE id NOT IN ("+keep+")",...ids),
+ await db.batch([q("DELETE FROM pet_kin WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_kin_in WHERE id NOT IN ("+keep+")",...ids),q("DELETE FROM pet_link WHERE id<>'owner' AND id NOT IN ("+keep+")",...ids),
   ...list.map(k=>q("INSERT INTO pet_kin VALUES(?,?,?,0) ON CONFLICT(id) DO UPDATE SET uses=CASE WHEN invite=excluded.invite THEN uses ELSE 0 END,invite=excluded.invite,until=excluded.until",k.id,k.invite,k.until))])
 }
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")
@@ -42,7 +42,7 @@ export async function onRequest({request:r,env,waitUntil}){
   else{
    if(post)need(r.headers.get("origin")===url.origin,403)
    need(/^[a-zA-Z]{1,20}$/.test(op),404)
-   if(!guest&&!await checkPass(env,r,"ceo"))return json({error:"휴대폰 인증이 필요해요. 슈퍼앱을 먼저 열어 주세요."},403)
+   if(op!=="look"&&!guest&&!await checkPass(env,r,"ceo"))return json({error:"휴대폰 인증이 필요해요. 슈퍼앱을 먼저 열어 주세요."},403)
   }
   if(!ready){await db.batch([...DDL,...CLOUD_DDL].map(s=>q(s)));ready=true}
   const now=Date.now()
@@ -89,7 +89,9 @@ export async function onRequest({request:r,env,waitUntil}){
    if(op==="enter"){
     need(post,405)
     const {token}=JSON.parse(await read(r,1000))
-    const k=/^[0-9a-f]{64}$/.test(token||"")&&await q("UPDATE pet_kin SET uses=uses+1 WHERE invite=? AND until>? AND uses<5 RETURNING id",await sha(token),now).first()
+    const good=/^[0-9a-f]{64}$/.test(token||"")
+    // 내 다른 기기를 잇는 표는 한 번 쓰면 없어진다.
+    const k=good&&(await q("DELETE FROM pet_link WHERE hash=? AND kind='home' AND until>? AND id IN (SELECT id FROM pet_kin) RETURNING id",await sha(token),now).first()||await q("UPDATE pet_kin SET uses=uses+1 WHERE invite=? AND until>? AND uses<5 RETURNING id",await sha(token),now).first())
     if(!k)return json({error:"초대 링크가 끝났어요. 새 링크를 보내 달라고 해 주세요."},403)
     const pass=hex(crypto.getRandomValues(new Uint8Array(32)))
     await q("INSERT INTO pet_kin_in VALUES(?,?,?)",await sha(pass),k.id,now).run()
@@ -98,6 +100,26 @@ export async function onRequest({request:r,env,waitUntil}){
    const pass=(r.headers.get("cookie")||"").match(/(?:^|;\s*)pet_kin=([0-9a-f]{64})(?:;|$)/)?.[1]
    who=pass&&(await q("SELECT id FROM pet_kin_in WHERE hash=?",await sha(pass)).first())?.id
    if(!who)return json({error:"초대받은 휴대폰에서만 열려요. 받은 초대 링크를 눌러 주세요."},403)
+  }
+  // 내 다른 기기 잇기(10분, 한 번)와, 바탕화면 앱이 지금 같이 노는 친구만 알아보는 표.
+  if(op==="link"&&guest||op==="lookKey"){
+   need(post,405)
+   const token=hex(crypto.getRandomValues(new Uint8Array(32))),kind=op==="link"?"home":"look",id=who||"owner"
+   await db.batch([q("DELETE FROM pet_link WHERE until<?",now),
+    q("DELETE FROM pet_link WHERE id=? AND kind=? AND hash NOT IN (SELECT hash FROM pet_link WHERE id=? AND kind=? ORDER BY until DESC LIMIT 9)",id,kind,id,kind),
+    q("INSERT INTO pet_link VALUES(?,?,?,?)",await sha(token),id,kind,now+(kind==="home"?600000:3600000))])
+   return json(kind==="home"?{link:url.origin+"/pet/#in="+token}:{look:token})
+  }
+  if(op==="look"){
+   const key=r.headers.get("x-look")||"",h=/^[0-9a-f]{64}$/.test(key)&&await sha(key)
+   const k=h&&await q("SELECT id,until FROM pet_link WHERE hash=? AND kind='look' AND until>?",h,now).first()
+   if(!k)return json({},410)
+   if(k.until<now+180*86400000)await q("UPDATE pet_link SET until=? WHERE hash=?",now+365*86400000,h).run()
+   need(await cloudOn(),503)
+   const m=await fromPhone(cloud,{name:"mini",method:"GET",body:"",kin:k.id==="owner"?undefined:k.id})
+   need(m.ok,503)
+   const p=await m.json()
+   return json({species:p.species,name:p.name,asleep:!!p.asleep})
   }
   if(op==="pc/pull"){
    const b=JSON.parse(await read(r,1000)),gap=b.busy===true?500:1500

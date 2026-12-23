@@ -366,12 +366,13 @@ function draw(){
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
- if(hash==='setup'){show(hash);setup(q);$('#outside').hidden=!droid;$('#outside .call').href=outside(q);return}
+ if(hash==='setup'){show(hash);setup(q);$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
  show('home');home(q);historyView()
 }
 // 안드로이드에서는 바탕화면 앱에 아이의 종류와 이름만 건넨다. 앱이 없으면 받는 곳으로 간다.
 const droid=away&&/Android/i.test(navigator.userAgent||'')
-const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
+let look=''
+const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+(look?'&look='+look:'')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
 let kid
 function family(q){
  const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
@@ -384,8 +385,6 @@ function family(q){
  const m=out.find(m=>m.id===kid),box=$('#chosenKid')
  box.hidden=!m
  $('#oneHome').hidden=!m||m.id===P.id
- $('#oneOut').hidden=!m||!droid
- if(m&&droid)$('#oneOut').href=outside(m)
  $('#oneHome').onclick=()=>run(()=>save('house',{id:m.id,home:true}))
  if(m){
   box.querySelector('strong').textContent=m.name
@@ -433,6 +432,20 @@ async function born(name,owner){
  await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined})
  adopting=false;await sync();await linkFirst()
 }
+function qrPic(link,label){
+ const g=QR(link),draw=(tag,a)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n}
+ const pic=draw('svg',{viewBox:'0 0 49 49',role:'img','aria-label':label,'shape-rendering':'crispEdges'})
+ pic.append(draw('rect',{width:49,height:49,fill:'#fff'}),draw('path',{d:g.flatMap((l,y)=>l.map((v,x)=>v?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join(''),fill:'#000'}))
+ return pic
+}
+// 내 다른 기기 잇기: 식구는 한 번 쓰는 그림을, 주인은 자기 주소를 비춘다(주인은 문자 인증이 문을 지킨다).
+click('#more>button',async()=>{
+ const link=guest?(await api('link',{})).link:'https://www.smct00.co.kr/ceo/pet/',box=$('#more>div')
+ box.querySelector('.qr').replaceChildren(qrPic(link,'다른 기기 연결 QR'))
+ box.querySelector('small').textContent='새 기기의 카메라로 비추고, 뜨는 주소를 누르면 끝나요. '+(guest?'10분 안에 한 번만 쓸 수 있어요. 기기마다 새로 눌러 주세요.':'처음 한 번만 휴대폰 문자 인증을 해요.')
+ box.querySelector('input').value=link;box.hidden=false;box.scrollIntoView({block:'nearest'})
+})
+click('#more .row button',()=>navigator.clipboard.writeText($('#more input').value).then(()=>notice('복사했어요.')))
 // 가족 초대: 초대 링크를 만들어 식구에게 보내면 각자 자기 집을 갖는다.
 async function kinfolk(path='kin',data={}){
  const r=await api(path,data)
@@ -440,9 +453,7 @@ async function kinfolk(path='kin',data={}){
   const box=$('#kinLink');box.hidden=false
   box.querySelector('b').textContent=r.name+'의 초대'
   box.querySelector('input').value=r.link
-  const g=QR(r.link),draw=(tag,a)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n}
-  const pic=draw('svg',{viewBox:'0 0 49 49',role:'img','aria-label':r.name+' 초대 QR','shape-rendering':'crispEdges'})
-  pic.append(draw('rect',{width:49,height:49,fill:'#fff'}),draw('path',{d:g.flatMap((l,y)=>l.map((v,x)=>v?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join(''),fill:'#000'}))
+  const pic=qrPic(r.link,r.name+' 초대 QR')
   $('#kinQR').replaceChildren(pic);box.scrollIntoView({block:'nearest'})
   return kinfolk()
  }
