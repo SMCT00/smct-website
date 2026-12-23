@@ -3,3 +3,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
+
+/pet/cheonji.apk
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: no-cache

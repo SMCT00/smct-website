@@ -366,9 +366,12 @@ function draw(){
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
- if(hash==='setup'){show(hash);setup(q);return}
+ if(hash==='setup'){show(hash);setup(q);$('#outside').hidden=!droid;$('#outside .call').href=outside(q);return}
  show('home');home(q);historyView()
 }
+// 안드로이드에서는 바탕화면 앱에 아이의 종류와 이름만 건넨다. 앱이 없으면 받는 곳으로 간다.
+const droid=away&&/Android/i.test(navigator.userAgent||'')
+const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
 let kid
 function family(q){
  const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
@@ -381,6 +384,8 @@ function family(q){
  const m=out.find(m=>m.id===kid),box=$('#chosenKid')
  box.hidden=!m
  $('#oneHome').hidden=!m||m.id===P.id
+ $('#oneOut').hidden=!m||!droid
+ if(m&&droid)$('#oneOut').href=outside(m)
  $('#oneHome').onclick=()=>run(()=>save('house',{id:m.id,home:true}))
  if(m){
   box.querySelector('strong').textContent=m.name

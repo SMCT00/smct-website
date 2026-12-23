@@ -231,3 +231,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .kid.air::before{bottom:-60%;opacity:.5}
 .night .kid img{filter:brightness(.82) drop-shadow(0 4px 3px #0b1a2266)}
 .rover::before{content:'';position:absolute;left:-52px;top:-9px;width:104px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#40271966,transparent)}
+a.call{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:16px;background:#4a3226;color:#fff4e4;text-decoration:none;font-weight:700}
+a.call.primary{background:#ffba54;color:#402719}
+a.call[hidden]{display:none}
+#outside li{margin:.5em 0;line-height:1.6}
