@@ -77,6 +77,8 @@ export async function requestAI(env,p,key,system,input,trial=false){
  if(!r.ok||r.redirected){
   // 오픈AI는 충전이 떨어져도 429로 알려 준다.
   if(open&&r.status===429){if(/insufficient_quota|billing/i.test(await readBounded(r,65536).catch(()=>'')))throw {code:402}}
+  // 요청이 홍콩 같은 곳의 서버를 거치면 AI 회사가 지역을 이유로 거절한다. 열쇠 잘못과 구별한다.
+  else if(r.status===400||r.status===403){if(/location is not supported|unsupported_country|country, region/i.test(await readBounded(r,65536).catch(()=>'')))throw {code:451}}
   else await r.body?.cancel()
   const h=r.headers.get('retry-after')
   throw {code:r.status,wait:r.status===429?Math.max(1000,h&&isFinite(+h)?+h*1000:Date.parse(h)-env.now()||60000):0}

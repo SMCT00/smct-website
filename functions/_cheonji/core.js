@@ -289,7 +289,7 @@ async function route(r,env){
    return {out,usage}
   }catch(e){
    // 붐벼서 답을 못 받은 것은 하루 횟수에서 빼지 않는다.
-   if(e.code>=500||e.name==='TimeoutError'){await update(store,slot,a=>{if(a.day===usage.day&&a.count>0)a.count--});usage.count--}
+   if(e.code>=500||e.code===451||e.name==='TimeoutError'){await update(store,slot,a=>{if(a.day===usage.day&&a.count>0)a.count--});usage.count--}
    if(e.wait){
     usage.until=now()+e.wait
     await update(store,slot,a=>{a.until=usage.until})
@@ -300,14 +300,14 @@ async function route(r,env){
    if(show)await change(x=>{delete x.calling[p.id]})
   }
  }
- let broke=false
+ let broke=false,far=false
  const call=async(p,...args)=>{
   try{
    const latest=await store.get(key);auth(latest)
    const f=p.id==='base'?p:friend(latest,p.id)
    if(!f||latest.pet.id!==pid||f.paid&&latest.free)return
    return (await invoke(f,...args)).out
-  }catch(e){if(e?.code===402)broke=true}
+  }catch(e){if(e?.code===402)broke=true;if(e?.code===451)far=true}
  }
  if(path==='models'||path==='connect'){
   // 18세 미만의 집에는 제미나이를 붙이지 않는다(구글 API 약관).
@@ -341,6 +341,7 @@ async function route(r,env){
   // 왜 안 되는지 알아들을 수 있게 알려 준다.
   const attempt=async(...a)=>{
    try{return await invoke(p,...a)}catch(e){
+    check(e?.code!==451,409,'지금은 AI에 닿지 못하는 곳을 거쳤어요. 조금 뒤에 다시 눌러 주세요.')
     check(![400,401,403].includes(e?.code),409,'열쇠가 맞지 않아요. 처음부터 끝까지 다시 복사해 붙여 주세요.')
     check(e?.code!==429,429,'오늘 쓸 수 있는 횟수를 다 썼거나 잠시 쉬는 중이에요. 조금 뒤에 다시 눌러 주세요.')
     throw e
@@ -432,6 +433,7 @@ async function route(r,env){
    mute||!crew(s).friends.length?{say:me?smalltalk(text,s.pet,s.chat):'AI 친구를 하나 연결해 줘',canned:true}:await talk(crew(s),t,young?guarded(env,key,call):call,text,b.team===true,b.spoken===true).catch(e=>{
     if(e?.bad)return {say:e.bad==='help'?helpSay:HARD,canned:true}
     // 충전이 떨어지면 까닭을 알려 주고 짧게라도 대답한다.
+    if(far&&!broke)return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI와 연결이 잘 안 돼서 짧게만 말할게.',canned:true}
     if(!broke&&!usable(base,me))throw e
     if(!broke)return {say:smalltalk(text,s.pet,s.chat),canned:true}
     return {say:smalltalk(text,s.pet,s.chat)+' 지금은 AI 충전이 떨어져서 긴 이야기는 못 해.',canned:true}

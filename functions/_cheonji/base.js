@@ -60,6 +60,7 @@ export async function setBase(env,b,check,update){
   }catch(e){
    check(e?.code!==401,409,'열쇠가 맞지 않아요. 처음부터 끝까지 다시 복사해 붙여 주세요.')
    check(e?.code!==402,409,'오픈AI에 충전된 금액이 없어요. 충전한 뒤 다시 눌러 주세요.')
+   check(e?.code!==451,409,'지금은 우리 서버가 오픈AI에 닿지 못하는 곳을 거쳤어요. 열쇠는 괜찮을 수 있으니 조금 뒤에 다시 눌러 주세요.')
    check(e?.code!==403&&e?.code!==404,409,'이 열쇠로는 기본 모델을 쓸 수 없어요. 열쇠 권한을 "All"로 만들어 주세요.')
    check(e?.code!==429,429,'오픈AI가 잠시 붐벼요. 1분 뒤에 다시 눌러 주세요.')
    throw e
