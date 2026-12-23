@@ -150,6 +150,10 @@ export async function check(ctx,colo){
  })
  return out
 }
+// 우리 서버의 무료 AI를 견주어 볼 때만 쓴다. 지어낸 시험 문장만 넣는다.
+export async function tries({ai},list){
+ return Promise.all(list.slice(0,30).map(async({model,...o})=>{const t=Date.now();try{const r=await ai.run(model,o);return {model,ms:Date.now()-t,text:r?.choices?.[0]?.message?.content??r?.response??JSON.stringify(r).slice(0,300),usage:r?.usage}}catch(e){return {model,ms:Date.now()-t,error:String(e?.message||e).slice(0,200)}}}))
+}
 // 노트북에 두는 사본, 그리고 되돌아갈 때 가져갈 자료. 비밀값은 노트북에 이미 있으므로 보내지 않는다.
 export async function give({db,master}){
  return (await openD1(db,master).list('')).filter(([k])=>k!=='vault')
