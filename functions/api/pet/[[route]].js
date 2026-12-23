@@ -53,7 +53,7 @@ export async function onRequest({request:r,env,waitUntil}){
   const moving=()=>json({error:"지금 이사하는 중이에요. 1분 뒤에 다시 해 주세요."},503)
   const cloudOn=async()=>(await q("SELECT v FROM pet_meta WHERE k='cloud'").first())?.v===1
   const later=p=>{if(p)waitUntil(Promise.resolve(p).catch(()=>{}))}
-  const cloud={db,master:env.GATE_SECRET,assets:env.ASSETS,origin:url.origin,push:list=>setKin(db,list),later}
+  const cloud={db,master:env.GATE_SECRET,assets:env.ASSETS,origin:url.origin,push:list=>setKin(db,list),later,tokyo:env.TOKYO}
   if(["pc/take","pc/leave","pc/backup","pc/app","pc/check"].includes(op)){
    const on=await cloudOn()
    if(op==="pc/take"){

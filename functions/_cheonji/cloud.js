@@ -43,10 +43,12 @@ export function openD1(db,master){
  }
 }
 // 밖으로 나가는 문: https만, 다른 곳으로 넘겨 보내는 답은 받지 않는다. 우리 홈페이지로는 되돌아오지 못한다.
-async function safe(url,options={}){
+const FAR=['api.openai.com','generativelanguage.googleapis.com']
+async function safe(url,options={},tokyo){
  const u=new URL(url)
  if(u.protocol!=='https:'||u.port||/(^|\.)smct00\.co\.kr$/i.test(u.hostname.replace(/\.$/,'')))throw Error()
- const r=await fetch(u,{...options,redirect:'manual'})
+ // 홍콩을 막는 회사에는 도쿄에 있는 우리 프로그램이 대신 물어본다. 아직 잇지 않았으면 바로 묻는다.
+ const r=await (tokyo&&FAR.includes(u.hostname)?tokyo.fetch('https://tokyo/',{...options,headers:{...options.headers,'x-to':u.href},redirect:'manual'}):fetch(u,{...options,redirect:'manual'}))
  if(r.status>=300&&r.status<400){await r.body?.cancel();throw Error()}
  return r
 }
@@ -66,13 +68,13 @@ async function unsealer(pem){
  return sealed.key
 }
 const lent=new Map()
-async function setup({db,master,assets,origin,push,later}){
+async function setup({db,master,assets,origin,push,later,tokyo}){
  const store=openD1(db,master),vault=await store.get('vault')
  if(!vault)throw Error('이사한 자료 없음')
  const kin=family(store),secret=un64(vault.secret)
  kin.push=async()=>push(await kin.list())
  kin.drop=id=>store.delete('in/'+id)
- return {store,kin,secret,fetch:safe,now:Date.now,localEdition:true,inside:true,cloud:true,later,lent,seal:vault.seal,desktopKey:crypto.randomUUID()+crypto.randomUUID().slice(0,28),
+ return {store,kin,secret,fetch:(u,o)=>safe(u,o,tokyo),now:Date.now,localEdition:true,inside:true,cloud:true,later,lent,seal:vault.seal,desktopKey:crypto.randomUUID()+crypto.randomUUID().slice(0,28),
   unseal:async s=>new TextDecoder().decode(await crypto.subtle.decrypt('RSA-OAEP',await unsealer(vault.pem),un64(s))),
   // 어른 식구에게 빌려 주는 열쇠: 주인이 자기 집에 이어 둔 제미나이.
   pcKey:async()=>{
@@ -121,7 +123,7 @@ export async function askGemini(go,key){
 }
 // 스스로 점검: 시험용 집을 만들어 써 보고 지운다. 주인의 제미나이가 이 서버에서도 답하는지 한 번 물어본다. 결과는 되는지 여부와 걸린 시간뿐이다.
 export async function check(ctx,colo){
- const env=await setup(ctx),{store}=env,out={colo},id=crypto.randomUUID(),t0=Date.now()
+ const env=await setup(ctx),{store}=env,out={colo,tokyo:!!ctx.tokyo},id=crypto.randomUUID(),t0=Date.now()
  const timed=async(name,f)=>{const t=Date.now();try{out[name]=[await f(),Date.now()-t]}catch(e){out[name]=['실패 '+(e?.message||e),Date.now()-t]}}
  let owner
  try{
@@ -139,11 +141,12 @@ export async function check(ctx,colo){
   if(s?.kinId===id)await store.delete('owner/'+owner)
   await store.delete('in/'+id);await store.delete('kin/'+id)
  }
+ if(ctx.tokyo)await timed('연결',async()=>(await ctx.tokyo.fetch('https://tokyo/',{headers:{'x-to':'where'}})).text())
  const on=(await store.get('base/ai'))?.on
  if(on)await timed('기본AI',()=>askBase(env))
  else await timed('제미나이',async()=>{
   const key=await env.pcKey();if(!key)return '연결 안 됨'
-  return askGemini(safe,key)
+  return askGemini(env.fetch,key)
  })
  return out
 }
