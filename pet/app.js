@@ -178,7 +178,7 @@ function home(q){
  $('#daily').hidden=q.farewellAt==null
  $('#daily').textContent=E.farewellDay(q,t)+'일째 · '+E.farewellLine(q,records('memory'),t)
  $('#bars').replaceChildren()
- for(const [key,label] of Object.entries({food:'배부름',energy:'기운',hygiene:'깨끗함',fun:'재미',love:'사랑'})){
+ for(const [key,label] of Object.entries({food:'먹이',energy:'체력',hygiene:'청결',fun:'재미',love:'사랑'})){
   const box=el('label',label),meter=el('meter')
   meter.max=100;meter.value=q[key];meter.title=Math.round(q[key])+'점'
   box.append(meter);$('#bars').append(box)
@@ -655,9 +655,11 @@ click('#test',async()=>{
   $('#connect').hidden=true;$('#key').value='';notice('연결됐어요.')
  }finally{$('#test').disabled=false}
 })
+const spent=n=>n<60?n+'초':Math.floor(n/60)+'분'+(n%60?' '+n%60+'초':'')
 function book(){
  const box=$('#cards'),j=lists.job
  $('#progress').textContent=j?.stage||''
+ $('#studyTime').textContent='공부 한 번에 보통 20초에서 1분쯤 걸려요.'+(lists.studySec?' 지난번에는 '+spent(lists.studySec)+' 걸렸어요.':'')
  $('#study').disabled=!!j?.active
  if(j?.stage==='멈춤'&&!$('#topic').value){$('#topic').value=j.topic;$('#article').value=j.article}
  $('#study').textContent=j?.stage==='멈춤'?'다시 시작':$('#article').value?'이걸로 공부해':'공부시키기'
@@ -677,15 +679,26 @@ click('#study',async()=>{
  if(!text)return notice('주제나 글을 넣어 주세요.')
  $('#study').disabled=true
  activity(lists.friends.filter(f=>f.state==='깨어 있음').map(f=>f.id))
- const timer=setInterval(()=>run(async()=>{const p=await api('progress');$('#progress').textContent=p.stage||'';activity(p.calling)}),away?3000:700)
+ const timer=setInterval(()=>run(async()=>{const p=await api('progress');$('#progress').textContent=(p.stage||'')+(p.sec!=null?' · '+spent(p.sec)+'째':'');activity(p.calling)}),away?3000:700)
  try{
-  await api('study',{text,article})
+  try{await api('study',{text,article})}catch(e){
+   // 휴대폰에서는 오래 걸리면 연결이 먼저 끊긴다. 공부는 계속되니 끝날 때까지 지켜본다.
+   let p=await api('progress')
+   if(!p.active&&p.stage!=='완료')throw e
+   while(p.active){await new Promise(r=>setTimeout(r,3000));p=await api('progress')}
+   if(p.stage!=='완료')throw e
+  }
   $('#topic').value=$('#article').value=''
  }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync()}
 })
 selectPet('dog')
 run(async()=>{
  const token=guest&&location.hash.match(/^#in=([a-f0-9]{64})$/)?.[1]
+ // 카톡 안에서는 말로 대화와 아이콘 만들기가 안 되어, 초대를 쓰기 전에 크롬·사파리로 옮긴다.
+ if(token&&inKakao){
+  $('#gate h2').textContent='크롬이나 사파리로 옮겨 열게요.'
+  await new Promise(go=>{$('#gate').append(button('다른 브라우저로 열기',openOut,'primary'),button('그냥 여기서 열기',go));openOut()})
+ }
  if(token){
   history.replaceState(null,'',location.pathname)
   try{await api('enter',{token})}catch(e){$('#gate h2').textContent=e.userMessage||'초대 링크를 열지 못했어요.';return}
@@ -824,9 +837,10 @@ async function say(text){
  if(first&&text.length>45){parts.push(first.trim());text=text.slice(first.length)}
  parts.push(...(text.match(/.{1,600}/gs)||[]))
  async function get(part){
-  if(!globalThis.Face||!natural()&&P.talk==='human'||!context||!parts[part]||signal.aborted)return
+  // 말로 대화할 때는 울음소리 대신 사람 말로 대답한다.
+  if(!globalThis.Face||!natural()&&(P.talk==='human'||session)||!context||!parts[part]||signal.aborted)return
   try{
-   const r=await fetch(API+'voice',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({text:parts[part],part})})
+   const r=await fetch(API+'voice',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({text:parts[part],part,human:!!session||undefined})})
    if(r.ok){
     const sound=await context.decodeAudioData(await r.arrayBuffer())
     sound.cry=r.headers.has('X-Cry')
@@ -837,7 +851,8 @@ async function say(text){
  try{
   let next=get(0)
   for(let i=0;i<parts.length&&!signal.aborted;i++){
-   const audio=await next
+   // 목소리가 늦으면 기다리지 않고 휴대폰 목소리로 바로 대답한다.
+   const audio=await(session?Promise.race([next,new Promise(r=>setTimeout(r,2500))]):next)
    next=get(i+1)
    await play(parts[i],audio,signal)
   }
@@ -858,38 +873,62 @@ function interrupt(e){
  silence()
 }
 document.addEventListener('click',interrupt,true)
+const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
+const openOut=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+let bad=0
+function micTrouble(code){
+ if(code==='not-allowed')return '마이크가 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.'
+ if(code==='service-not-allowed')return navigator.standalone?'바탕화면 아이콘으로 열면 아이폰이 듣기를 막아요. 사파리에서 열어 주세요.':'휴대폰 설정에서 Siri와 받아쓰기를 켜 주세요.'
+ if(code==='audio-capture')return '마이크를 찾지 못했어요. 다른 앱이 쓰고 있는지 봐 주세요.'
+ return '듣기 연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.'
+}
 function listen(id){
  if(session!==id)return
  const mic=recognizer=new (window.SpeechRecognition||window.webkitSpeechRecognition)()
- mic.lang='ko-KR'
- phase('듣는 중')
- let text=''
- mic.onresult=e=>{text=e.results[0][0].transcript.trim()}
- mic.onerror=e=>{
-  if(id===session&&!['no-speech','aborted'].includes(e.error))endDialogue('마이크 권한과 연결을 확인해 주세요.')
+ mic.lang='ko-KR';mic.interimResults=true
+ phase('말해 주세요. 듣고 있어요')
+ let text='',error=''
+ mic.onresult=e=>{
+  text=[...e.results].map(r=>r[0].transcript).join(' ').trim()
+  if(text&&id===session)$('#phase').textContent='“'+text+'”'
  }
- const timeout=setTimeout(()=>{if(recognizer===mic)mic.stop()},15000)
+ mic.onerror=e=>{
+  if(id!==session||['no-speech','aborted'].includes(e.error))return
+  error=e.error
+ }
+ const timeout=setTimeout(()=>{if(recognizer===mic)mic.stop()},20000)
  mic.onend=async()=>{
   clearTimeout(timeout)
   if(id!==session)return
   recognizer=null
+  // 잠깐 끊긴 것은 두 번까지 다시 듣는다.
+  if(error&&!text){
+   if(error==='network'&&++bad<3){setTimeout(()=>listen(id),600);return}
+   const line=micTrouble(error);endDialogue(line);return notice(line)
+  }
   if(/^그만[.!? ]*$/.test(text))return endDialogue()
   if(!text){
-   if(++quiet>3)return endDialogue('잠시 쉴게요.')
+   if(++quiet>5)return endDialogue('잠시 쉴게요. 다시 누르면 들을게요.')
   }else{
-   quiet=0;phase('생각 중')
+   quiet=bad=0;phase('생각 중')
    $('#speech').textContent='생각 중…'
-   await run(()=>chat(text,false,id))
+   try{await chat(text,false,id)}catch(e){
+    if(id!==session)return
+    speech=told=e.userMessage||'지금은 생각이 잘 안 나. 다시 한번 말해 줄래?'
+    $('#speech').textContent=speech;await say(speech).catch(()=>{})
+   }
   }
-  if(id===session)setTimeout(()=>listen(id),180)
+  if(id===session)setTimeout(()=>listen(id),250)
  }
  try{mic.start()}catch{endDialogue('마이크를 시작할 수 없어요.')}
 }
 click('#dialogue',()=>{
  if(session)return endDialogue()
- if(!window.SpeechRecognition&&!window.webkitSpeechRecognition)return notice('음성 인식을 지원하는 엣지나 크롬에서 열어 주세요.')
+ if(!window.SpeechRecognition&&!window.webkitSpeechRecognition)return ask('여기서는 말을 들을 수 없어요.',inKakao?'카톡 안에서는 듣기가 안 돼요. 크롬이나 사파리로 열어야 해요. 그쪽에서 처음 여는 거라면 새 초대를 받아 들어와 주세요.':'크롬이나 사파리에서 열어 주세요. 글 쓰는 칸을 누르고 키보드의 마이크로 말해도 돼요.',inKakao?'다른 브라우저로 열기':'알겠어요',()=>{if(inKakao)openOut()})
  if(busy)return
- silence();unlock();quiet=0
+ silence();unlock();quiet=bad=0
+ // 아이폰은 누른 순간에 한 번 소리를 열어 두어야 나중에 말할 수 있다.
+ try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}
  listen(session=++serial)
 })
 

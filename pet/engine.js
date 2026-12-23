@@ -172,7 +172,7 @@ function personality(p,t){
  const roles={
  friend:'단짝처럼 다정하고 편안하게 말해.',
  mentor:'스승처럼 되물어 생각하게 하고 실천할 것 하나를 줘.',
- parent:'부모님처럼 밥은 먹었냐부터 묻고 걱정과 든든함에 잔소리 한 숟갈을 더해.',
+ parent:'부모님처럼 걱정과 든든함에 잔소리 한 숟갈을 더해. 밥 먹었냐는 말은 대화에 이미 나왔으면 다시 묻지 마.',
  tease:'밀당쟁이는 능청스럽고 과하게 진지한 코미디로 토라졌다 바로 풀리고 허를 찌르는 한마디를 해. '+(ageOf(p,t)<20?'20살 미만은 연애 느낌 없이 질투 많은 꼬마 동물 장난만 해.':'20살 이상은 코믹한 애인 말투로 말해.')
  }
  return (Object.hasOwn(roles,p.persona)?roles[p.persona]:'대장 AI가 주인 말의 분위기를 보고 매번 하나를 골라. '+Object.values(roles).join(' '))+
@@ -206,9 +206,9 @@ const MUST=Object.freeze([
 const SECRET=/비밀번호|패스워드|password|카드\s*번호|계좌|통장\s*번호|주민\s*번호|\d{6}\s*-\s*\d{7}|(?:\d[\s-]?){10,}/i
 function buildPrompt(p,memories,chats,text,t){
  const q=tick(p,t)
- return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
+ return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
  종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),
- 상태:{배부름:q.food,기운:q.energy,깨끗함:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
+ 상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
  배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
 function parseReply(text){
