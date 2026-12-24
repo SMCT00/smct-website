@@ -489,7 +489,7 @@ function qrPic(link,label){
 click('#more>button',async()=>{
  const link=guest?(await api('link',{})).link:'https://www.smct00.co.kr/mypet/',box=$('#more>div')
  box.querySelector('.qr').replaceChildren(qrPic(link,'다른 기기 연결 QR'))
- box.querySelector('small').textContent='새 기기의 카메라로 비추고, 뜨는 주소를 누르면 끝나요. '+(guest?'10분 안에 한 번만 쓸 수 있어요. 기기마다 새로 눌러 주세요.':'처음 한 번만 휴대폰 문자 인증을 해요. 내 기기에만 쓰고, 식구 휴대폰은 아래 가족 초대로 열어 주세요.')
+ box.querySelector('small').textContent='새 기기의 카메라로 비추고, 뜨는 주소를 누르면 끝나요. '+(guest?'10분 안에 한 번만 쓸 수 있어요. 기기마다 새로 눌러 주세요.':'처음 한 번만 휴대폰 문자 인증을 해요. 내 기기에만 쓰고, 식구 휴대폰은 위의 가족 초대로 열어 주세요.')
  box.querySelector('input').value=link;box.hidden=false;box.scrollIntoView({block:'nearest'})
 })
 click('#more .row button',()=>navigator.clipboard.writeText($('#more input').value).then(()=>notice('복사했어요.')))

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=b9c28cca"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=7ff2f649"><link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
@@ -84,16 +84,16 @@
 <div id="appleSteps" hidden><ol><li>이 화면 그대로 사파리의 <b>공유</b> 단추(네모에서 화살표가 올라가는 그림)를 눌러요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.</li><li><b>홈 화면에 추가</b>를 누르고, <b>추가</b>를 눌러요.</li><li>10분 안에 새로 생긴 <b>천지창조</b> 그림을 눌러 열어요.</li></ol>
 <div id="appleCopy"><p>새 그림을 열었을 때 연결 주소를 묻는다면, 이 주소를 복사해서 붙여 넣으세요.</p><div class="row"><input readonly aria-label="아이폰 연결 주소"><button>복사</button></div></div></div>
 <p>아이폰은 앱이 다른 앱 위를 걸어 다니는 것을 막아 두었어요. 친구는 이 앱 안에서 걸어 다녀요.</p></section>
-<section id="more"><h2>다른 기기에서 같이 키우기</h2><p>휴대폰, 태블릿, 컴퓨터 어디서 열어도 같은 친구들이 나와요. 한 곳에서 바꾸면 모두 바뀌어요.</p><button class="primary">다른 기기 연결하기</button>
-<div hidden><div class="qr"></div><small></small><div class="row"><input readonly aria-label="연결 주소"><button>복사</button></div></div></section>
-<section id="base" hidden><h2>앱 기본 AI</h2><p></p>
-<div class="row"><button id="baseLimit">하루 횟수</button><button id="baseSwitch"></button></div></section>
-<section id="kin" hidden><h2>가족 초대</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
+<section id="kin" hidden><h2>가족 초대 (식구 휴대폰·태블릿)</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
 <form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="2">만 14~17세</option><option value="0">만 14세 미만</option></select>
 <label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden></small>
 <button class="primary">초대 만들기</button></form>
 <div id="kinLink" hidden><b></b><div id="kinQR"></div><small>카톡이 없으면 휴대폰이나 태블릿 카메라로 이 그림을 비추고, 뜨는 주소를 누르세요.</small><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
 <div id="kinList"></div></section>
+<section id="more"><h2>내 다른 기기 연결 (본인만)</h2><p>휴대폰, 태블릿, 컴퓨터 어디서 열어도 같은 친구들이 나와요. 한 곳에서 바꾸면 모두 바뀌어요.</p><button class="primary">다른 기기 연결하기</button>
+<div hidden><div class="qr"></div><small></small><div class="row"><input readonly aria-label="연결 주소"><button>복사</button></div></div></section>
+<section id="base" hidden><h2>앱 기본 AI</h2><p></p>
+<div class="row"><button id="baseLimit">하루 횟수</button><button id="baseSwitch"></button></div></section>
 <section><h2>목소리</h2>
 <label>말할 때 소리 <select id="talkSound"><option value="cry">울음소리 (말은 글로)</option><option value="human">사람 목소리</option></select></label>
 <label>친구 성별 <select id="petSex"><option value="">고르지 않음</option><option value="m">수컷</option><option value="f">암컷</option></select></label>
@@ -115,6 +115,6 @@
 <main id="memorial" hidden></main><main id="mini" hidden></main>
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=b9c28cca"></script>
+<script src="engine.js?v=7ff2f649"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js?v=b9c28cca"></script><script src="film.js?v=b9c28cca"></script><script src="yard.js?v=b9c28cca"></script><script src="roam.js?v=b9c28cca"></script><script src="qr.js?v=b9c28cca"></script><script src="ear.js?v=b9c28cca"></script><script src="app.js?v=b9c28cca"></script></body></html>
+<script src="face.js?v=7ff2f649"></script><script src="film.js?v=7ff2f649"></script><script src="yard.js?v=7ff2f649"></script><script src="roam.js?v=7ff2f649"></script><script src="qr.js?v=7ff2f649"></script><script src="ear.js?v=7ff2f649"></script><script src="app.js?v=7ff2f649"></script></body></html>
