@@ -129,7 +129,7 @@ export async function onRequest({request:r,env,waitUntil}){
    const m=await fromPhone(cloud,{name:"mini",method:"GET",body:"",kin:k.id==="owner"?undefined:k.id})
    need(m.ok,503)
    const p=await m.json()
-   return json({species:p.species,name:p.name,asleep:!!p.asleep})
+   return json({species:p.species,name:p.name,asleep:!!p.asleep,stage:p.stage})
   }
   if(op==="pc/pull"){
    const b=JSON.parse(await read(r,1000)),gap=b.busy===true?500:1500
