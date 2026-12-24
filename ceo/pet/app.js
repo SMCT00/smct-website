@@ -415,7 +415,12 @@ if(!(apple&&guest)){const l=el('link');l.rel='manifest';l.href='manifest.webmani
 // 아이폰 화면에 넣기: 주소에 입장표가 붙은 채로 넣어야 새 앱에서 같은 친구가 나온다.
 let putDone
 async function put(){
- $('#putWhere').textContent=/iPhone|iPod/i.test(navigator.userAgent||'')?'화면 아래에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.':'화면 위에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.'
+ // 사파리 27부터 공유는 주소 왼쪽 세 줄(≡) 안에 있다. 26은 오른쪽 점 세 개, 아이패드는 위쪽에 바로 있다.
+ const ua=navigator.userAgent||'',phone=/iPhone|iPod/i.test(ua),lines=+(ua.match(/Version\/(\d+)/)?.[1]||27)>=27
+ $('#putMenu').hidden=!phone;$('#putMenu i').textContent=lines?'≡':'⋯'
+ $('#putMenu b').textContent=lines?'세 줄':'점 세 개 버튼'
+ $('#putMenu small').textContent=lines?'화면 아래 주소 바로 왼쪽에 있어요.':'화면 아래 주소 오른쪽에 있어요.'
+ $('#putWhere').textContent=phone?'이 그림이 화면 아래에 바로 보이면 그걸 눌러도 돼요.':'화면 위쪽에 있어요.'
  let address=entry()
  if(guest){
   const token=new URL((await api('link',{app:true})).link).searchParams.get('in')

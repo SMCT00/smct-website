@@ -268,7 +268,7 @@ dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
 #put li{display:flex;align-items:center;gap:14px;padding:14px;margin:10px 0;background:#fff;border-radius:20px;font-size:20px;line-height:1.35}
 #put li>svg,#put li>i{width:52px;height:52px;padding:11px;flex:none;border-radius:15px;background:#e3efff;color:#0a6cff}
 #put li>i{font:700 16px/30px 'Noto Sans KR',sans-serif;text-align:center;padding:11px 4px}
-#put li span{flex:1}#put li small{display:block;font-size:15px;line-height:1.4;color:#74543d}
+#put #putMenu[hidden]{display:none}#put #putMenu i{font-size:34px}#put li small b{display:inline}#put li span{flex:1}#put li small{display:block;font-size:15px;line-height:1.4;color:#74543d}
 #put details{margin-top:20px;font-size:15px}#put input{background:#fff;color:#402719;border-color:#dec9b2}#put button{background:#f5e7d6;color:#402719}
 #appleTip{width:100%}
 #gameList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
