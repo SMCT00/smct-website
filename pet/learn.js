@@ -65,6 +65,12 @@ function make(subject,level){
  const picked=mix(spelling[level<2?0:1]).slice(0,5)
  return {title:'헷갈리는 우리말',points:picked.slice(0,2).map(x=>x[2]),quiz:picked.map(([a,b,why])=>ask('바르게 쓴 것은?',a,[b],why))}
 }
+// 큰 과목은 누를 때마다 다른 주제로 배운다. 앞은 초등학생, 뒤는 중학생부터.
+const topics={
+ 과학:['무지개가 생기는 까닭,달의 모양이 바뀌는 까닭,화산,자석,개미의 생활,얼음과 수증기,그림자,태양계 행성,씨앗이 퍼지는 방법,심장과 피,지진,고래가 물고기가 아닌 까닭','판 구조론,산과 염기,관성의 법칙,유전과 DNA,광합성과 세포 호흡,전류와 저항,블랙홀,백신의 원리,밀도와 부력,원소 주기율표,빛의 굴절,호르몬'],
+ 역사:['고인돌,광개토대왕,첨성대,장영실의 발명품,이순신과 거북선,한글이 만들어진 까닭,고려청자,유관순과 3·1 운동,피라미드,조선 시대 아이들의 놀이','신라의 삼국 통일,고려와 몽골의 전쟁,병자호란,정조의 개혁,갑신정변과 동학 농민 운동,대한민국 임시 정부,프랑스 혁명,산업 혁명,제1차 세계 대전의 원인,실크로드,로마 공화정,냉전'],
+ '생활 상식':['불이 났을 때,교통 표지판,이 닦기,분리배출,날씨와 옷차림,돈과 저축,인터넷 안전,음식이 상하는 까닭','전세와 월세의 차이,신용 점수,전기 요금 아끼기,심폐 소생술,식품 보관,감기와 독감의 차이,세탁 기호,물가와 금리,보이스 피싱 막기,소비 기한,자외선 차단제,수면과 건강']}
+const wide=(name,level)=>Object.hasOwn(topics,name)?one(topics[name][level<2?0:1].split(',')):name
 const own=['수학','영어 단어','맞춤법'],smart=['과학','역사','생활 상식']
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
@@ -92,12 +98,13 @@ function start(){
  if(s.total)parts.push(el('small','지금까지 '+s.total+'문제를 풀어 '+s.right+'개 맞혔어요 · '+s.days+'일째 함께 공부'))
  scene('idle','오늘은 내가 선생님이야! 뭐부터 배울래?',...parts)
 }
-async function teach(subject,level){
+async function teach(want,level){
+ const subject=wide(want,level)
  const mine=++turn;busy=true
  if(own.includes(subject))return show(make(subject,level))
  scene('talk','"'+subject+'" 이야기를 준비하고 있어. 20초쯤 걸려!',el('div',null,'thinking'),button('그만두기',start))
  try{const l=await hooks.lesson(subject,level);if(mine===turn)show({...l,ai:true})}
- catch(e){if(mine===turn)scene('idle',e?.userMessage||'지금은 이야기가 잘 안 떠올라. 조금 뒤에 다시 해 보자!',button('다시 해 보기',()=>teach(subject,level),'primary'),button('다른 것 배우기',start))}
+ catch(e){if(mine===turn)scene('idle',e?.userMessage||'지금은 이야기가 잘 안 떠올라. 조금 뒤에 다시 해 보자!',button('다시 해 보기',()=>teach(want,level),'primary'),button('다른 것 배우기',start))}
 }
 function show(l){
  if(!l.points.length)return play(l)
@@ -131,5 +138,5 @@ function play(l){
  }
  next()
 }
-globalThis.Learn={LEVELS,make,words,spelling,connect(b,h){box=b;hooks=h},show(){if(!busy&&box)start()}}
+globalThis.Learn={LEVELS,make,words,spelling,wide,connect(b,h){box=b;hooks=h},show(){if(!busy&&box)start()}}
 })()

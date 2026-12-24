@@ -68,7 +68,7 @@ export async function lesson(s,t,call0,subject,level){
   }
   throw Error()
  }
- const got=await ask('너는 '+level+'을 가르치는 다정한 선생님이다. 배울 것에 대해 한국어로 확실히 알려진 사실만 가르쳐. 배울 것이나 자료 자체를 설명하지 말고 바로 내용을 가르쳐. JSON만 답해: {"title":"짧은 제목","points":["재미있고 쉬운 설명 한두 문장", 모두 3개],"quiz":[{"q":"설명한 내용에서 낸 문제","choices":["보기","보기","보기","보기"],"answer":"맞는 보기 그대로","why":"까닭 한 문장"}, 모두 5개]}. 맞는 보기는 꼭 하나여야 한다.',{배울것:subject,학년:level},read)
+ const got=await ask('너는 '+level+'을 가르치는 다정한 선생님이다. 배울 것에 대해 한국어로 확실히 알려진 사실만 가르쳐. 배울 것이나 자료 자체를 설명하지 말고 바로 내용을 가르쳐. 그 학년에 알맞은 깊이로, 누구나 아는 뻔한 말 대신 새로 알게 되는 것을 담아. JSON만 답해: {"title":"짧은 제목","points":["재미있고 쉬운 설명 한두 문장", 모두 3개],"quiz":[{"q":"설명한 내용에서 낸 문제","choices":["보기","보기","보기","보기"],"answer":"맞는 보기 그대로","why":"까닭 한 문장"}, 모두 5개]}. 맞는 보기는 꼭 하나여야 한다.',{배울것:subject,학년:level},read)
  const again=await ask('아래 문제를 하나씩 풀어. 맞는 보기가 없거나 둘 이상이면 0으로 적어. JSON만 답해: {"answers":[맞는 보기의 번호(1~4), …]}',{문제:got.quiz.map(q=>({q:q.q,보기:q.choices.map((c,i)=>(i+1)+') '+c)}))},v=>Array.isArray(v?.answers)&&v.answers.length===got.quiz.length&&v.answers.map(Number))
  got.quiz=got.quiz.filter((q,i)=>again[i]===q.answer+1)
  if(got.quiz.length<2)throw Error()
