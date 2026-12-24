@@ -88,3 +88,38 @@
 }
 .stage.hide .stump i:nth-child(2) {inset:62% 65% 1% -4%; border-radius:100% 0 70% 0; background:linear-gradient(145deg,#d3e866,#559136 60%,#34662b)}
 .stage.hide .stump i:last-child {inset:69% 46% 0 20%; border-radius:0 90% 0 90%; background:linear-gradient(35deg,#38793b,#aacc48)}
+.stage.hide .modes {
+ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(8px,2vh,18px);
+ background:radial-gradient(ellipse at top,#fff8c8,#d6edaa 65%,#9cc878); padding:10px;
+}
+.stage.hide .modes strong {font-size:clamp(20px,4vh,28px)}
+.stage.hide .modes button {
+ display:grid; grid-template-columns:1fr auto; align-content:center; align-items:center; gap:5px;
+ width:min(100%,390px); height:clamp(72px,18vh,112px); min-height:66px; padding:6px 14px;
+ border:2px solid white; border-radius:20px; box-shadow:0 4px 0 #34482133; background:#fffdf0;
+ color:#305729; text-align:left; font:inherit; line-height:1.25; touch-action:manipulation;
+}
+.stage.hide .modes button:nth-of-type(2) {background:#fff0c3; color:#834310}
+.stage.hide .modes button:last-child {background:#edeaff; color:#483486}
+.stage.hide .modes button:active {transform:translateY(3px); box-shadow:none}
+.stage.hide .modes b {font-size:clamp(18px,4vw,22px)}
+.stage.hide .modes small {font-size:13px; font-weight:bold}
+.stage.hide .modes span {grid-column:1/-1; font-size:14px}
+.stage.hide .challenge {
+ background:linear-gradient(#f9efc926,#ffda7120),url(img/scene_yard_day.webp) 48% 66%/cover,#94bc68;
+}
+.stage.hide .challenge .hint,.stage.hide .lives {
+ display:flex; align-items:center; justify-content:center; box-sizing:border-box; position:absolute;
+ top:9px; height:42px; padding:0 7px; border-radius:16px; white-space:nowrap; font-size:clamp(13px,3.8vw,17px);
+}
+.stage.hide .challenge .hint {left:3%; transform:none; gap:4px; width:56%}
+.stage.hide .lives {right:3%; width:36%; color:#a52549; background:#fff5f1; z-index:4}
+.stage.hide .clockBar {
+ position:absolute; top:57px; left:4%; width:92%; height:7px; border-radius:6px;
+ transform-origin:left; background:#ffdf59; box-shadow:0 1px 3px #52462899;
+}
+.stage.hide .challenge .pet {z-index:3; transform-origin:bottom}
+.stage.hide .challenge .pet img {pointer-events:none; max-width:min(24vw,28vh); object-fit:contain; object-position:bottom}
+.stage.hide .challenge .hint .pet {position:relative; width:32px; max-height:32px}
+.stage.hide .challenge .hint .pet img {left:50%; max-width:32px}
+.stage.hide .challenge .lit .cover {outline:4px solid #fff9bd; filter:drop-shadow(0 0 9px #ffb300)}

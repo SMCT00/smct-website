@@ -66,7 +66,7 @@ function open(id){
   me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
-  every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;if(!document.hidden)fn(dt,t);id=requestAnimationFrame(step)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
+  every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
   // 끝: 점수를 남기고 함께 기뻐한다. 점수가 없는 놀이는 score를 빼고 부른다.
   end({score:n,unit='점',line='재미있었어! 고마워!',species=api.me.species}={}){
    if(signal.aborted||api.over)return
@@ -84,5 +84,5 @@ function open(id){
  how.append(pet,make('h2',null,g.name),make('p',null,g.how),button('시작',()=>{unlock();how.remove();g.start(stage,api)},'primary'))
  stage.append(how)
 }
-globalThis.Games={add:(id,g)=>list.set(id,g),list,open,close,get playing(){return !!now},connect:h=>{hooks=h}}
+globalThis.Games={ding(){unlock();tone(660,120);if(audio&&!quiet())tone(880,180,{at:audio.currentTime+.11})},add:(id,g)=>list.set(id,g),list,open,close,get playing(){return !!now},connect:h=>{hooks=h}}
 })()

@@ -10,7 +10,7 @@ export const FREE_INFO={
  ollama:'완전 무료 · 올라마를 깐 내 PC에서만',
  mistral:'충전해야 쓸 수 있어요 · 유료',
  nvidia:'무료 조건을 확인하지 못했어요 · 유료로 다룸',
- openai:'내 유료 계정',anthropic:'내 유료 계정',custom:'유료로 다룸'}
+ openai:'쓴 만큼 내 계정으로 요금이 나와요.',anthropic:'쓴 만큼 내 계정으로 요금이 나와요.',custom:'유료로 다룸'}
 // 동의 화면에 적는 받는 곳. 내용이 바뀌면 AGREE를 올려 다시 동의를 받는다.
 export const AGREE=1
 const TO={
@@ -35,8 +35,8 @@ export const catalog=[
  ['nvidia','엔비디아','integrate.api.nvidia.com/v1','build.nvidia.com','paid'],
  ['cloudflare','클라우드플레어','api.cloudflare.com/client/v4/accounts/{계정}/ai/v1','dash.cloudflare.com/profile/api-tokens'],
  ['ollama','올라마 · 내 PC','','ollama.com','local'],
- ['openai','오픈AI','api.openai.com/v1','platform.openai.com/api-keys','paid'],
- ['anthropic','앤트로픽','api.anthropic.com/v1','console.anthropic.com/settings/keys','paid'],
+ ['openai','챗GPT(오픈AI)','api.openai.com/v1','platform.openai.com/api-keys','paid'],
+ ['anthropic','클로드(앤트로픽)','api.anthropic.com/v1','console.anthropic.com/settings/keys','paid'],
  ['custom','직접 추가','','','paid']
 ].map(([id,name,base,site,tier='standard'])=>({id,to:TO[id],name,baseURL:base?'https://'+base:id==='ollama'?'http://127.0.0.1:11434/v1':'',link:site?'https://'+site:'',paid:tier==='paid',info:FREE_INFO[id],limit:id==='cohere'?30:40,training:id==='ollama'?'말이 이 PC 밖으로 나가지 않아요.':id==='gemini'?'무료로 쓰면 넣은 말을 구글이 제품 개선에 써요. 회사 비밀이나 개인정보는 넣지 마세요.':'넣은 말이 학습에 쓰일 수 있어요. 회사 비밀이나 개인정보는 넣지 마세요.'}))
 
@@ -84,7 +84,7 @@ export function suggest(id,models){
  return best
 }
 export async function requestAI(env,p,key,system,input,trial=false){
- if(p.id==='base')return free(env,system+DATA,typeof input==='string'?input:JSON.stringify(input),700,p.wait||20000)
+ if(p.id==='base')return free(env,system+DATA,typeof input==='string'?input:JSON.stringify(input),p.max||700,p.wait||20000)
  const headers={'Content-Type':'application/json'}
  if(key)headers.Authorization='Bearer '+key
  if(p.id==='anthropic'){headers['anthropic-version']='2023-06-01';headers['x-api-key']=key}

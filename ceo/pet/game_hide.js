@@ -5,13 +5,54 @@ function pickSpot(previous,random,count=5){
  const n=Math.floor(random*(count-Number(skip)))
  return skip&&n>=previous?n+1:n
 }
+const spots=[0,1,2,3,4]
+function shuffle(items,rng){
+ const bag=items.slice(),out=[]
+ while(bag.length)out.push(bag.splice(Math.floor(rng()*bag.length),1)[0])
+ return out
+}
+function flashRound(round,rng=Math.random){
+ const [from,to,...rest]=shuffle(spots,rng)
+ return {from,answer:round<3?from:to,peek:Math.max(450,900-(round-1)*41),decoys:rest.slice(0,round<5?1:2)}
+}
+function memoryRound(level,species,rng=Math.random){
+ const n=Math.min(5,3+Math.floor((level-1)/2))
+ const kinds=shuffle([...new Set(species)],rng).slice(0,n)
+ const start=shuffle(spots,rng).slice(0,n),answers=start.slice(),swaps=[]
+ for(let i=0;i<Math.min(12,level);i++){
+  const a=Math.floor(rng()*n),last=swaps[i-1]||[]
+  const options=spots.slice(0,n).filter(b=>b!==a&&!(last.includes(a)&&last.includes(b)))
+  const b=options[Math.floor(rng()*options.length)]
+  swaps.push([a,b])
+  ;[answers[a],answers[b]]=[answers[b],answers[a]]
+ }
+ return {kinds,start,swaps,answers,order:shuffle(spots.slice(0,n),rng),speed:Math.max(360,960-65*(level-1))}
+}
+const flashScore=(ms,streak)=>5+Math.ceil(Math.max(0,6000-ms)/500)+Math.min(10,streak*2)
+const memoryScore=level=>32+level*8
 Games.add('hide',{
- name:'동물 숨바꼭질',age:'9세 이하',icon:'rabbit',
- how:'마당에 숨은 친구 다섯을 찾아요. 귀나 꼬리가 보이거나 살랑이는 곳을 눌러 봐요.',
- logic:{score,pickSpot},
+ name:'동물 숨바꼭질',age:'모든 나이',icon:'rabbit',
+ how:'숨은 친구를 천천히 찾거나 번개처럼 빠르게 따라가 봐요. 기억 놀이에서는 친구들이 자리를 바꾼 뒤 어디에 숨었는지 맞혀 봐요.',
+ logic:{score,pickSpot,flashRound,memoryRound,flashScore,memoryScore},
  start(stage,api){
-  const {make,signal}=api,team=[api.me.species]
-  for(const pool of [api.pets.map(p=>p.species),api.species]){
+  const {make,signal}=api,menu=make('div','seek modes')
+  menu.append(make('strong',null,'어떻게 놀까?'))
+  const modes=[
+   ['아장아장','7살까지','살랑살랑, 다섯 친구를 찾아요'],
+   ['번개 숨기','초등학생','6초 안에 쏙! 세 판째부터 움직여요'],
+   ['기억 숨바꼭질','중고생·어른','바뀐 자리를 기억해요']
+  ]
+  modes.forEach(([title,age,tip],mode)=>{
+   const btn=make('button')
+   btn.type='button'
+   btn.append(make('b',null,title),make('small',null,age),make('span',null,tip))
+   btn.addEventListener('click',()=>{menu.remove();play(mode)},{signal,once:true})
+   menu.append(btn)
+  })
+  stage.append(menu)
+  function play(mode){
+  const team=mode?[]:[api.me.species]
+  if(!mode)for(const pool of [api.pets.map(p=>p.species),api.species]){
    const bag=[...new Set(pool)].filter(s=>s&&!team.includes(s))
    while(team.length<5&&bag.length)team.push(bag.splice(Math.floor(Math.random()*bag.length),1)[0])
   }
@@ -33,8 +74,9 @@ Games.add('hide',{
    hit.setAttribute('aria-label',label)
    art.append(make('i'),make('i'),make('i'))
    hit.append(art)
-   hit.addEventListener('pointerdown',e=>{if(e.isPrimary!==false&&e.button===0)choose(i)},{signal})
-   hit.addEventListener('click',e=>{if(e.detail===0)choose(i)},{signal})
+   const tap=()=>mode?answer(i):choose(i)
+   hit.addEventListener('pointerdown',e=>{if(e.isPrimary!==false&&e.button===0)tap()},{signal})
+   hit.addEventListener('click',e=>{if(e.detail===0)tap()},{signal})
    yard.append(hit)
    return {hit,art,u,v,k,color}
   })
@@ -161,6 +203,164 @@ Games.add('hide',{
     }
    }
   }
+  const memory=mode===2
+  let hearts=3,streak=0,plan,index,elapsed,positions,actors,bar,badge,resume
+  function status(){
+   badge.textContent=(memory?round+'단계':round+'/12판')+'  '+'♥'.repeat(hearts)+'♡'.repeat(3-hearts)
+   api.score(total+'점')
+  }
+  function next(){
+   actors?.forEach(p=>p.remove())
+   index=time=elapsed=0
+   const pool=Object.keys(api.names)
+   plan=memory?memoryRound(round,pool):flashRound(round)
+   if(memory)positions=plan.start.slice()
+   else kind=pool[Math.floor(Math.random()*pool.length)]
+   actors=(memory?plan.kinds:[kind]).map(s=>{
+    const p=api.animal(s,'idle',64)
+    yard.append(p)
+    return p
+   })
+   phase=memory?'enter':'peek'
+   note.textContent=memory?'한 마리씩 기억해 봐!':round<3?'어디에 숨을까?':'움직임을 따라가 봐!'
+   status()
+   arrange()
+  }
+  function arrange(){
+   w=yard.clientWidth
+   h=yard.clientHeight
+   span=Math.min(w,h*1.5)
+   size=Math.min(span*.25,h*.21)
+   holes.forEach((a,i)=>{
+    a.x=w/2+([-.26,.26,0,-.29,.29][i])*span
+    a.y=h*[.48,.48,.27,.055,.055][i]
+    Object.assign(a.hit.style,{left:px(a.x-size*.56),bottom:px(a.y-6),width:px(size*1.12),height:px(size+6)})
+    Object.assign(a.art.style,{width:px(size),height:px(size*.62)})
+   })
+   actors.forEach(p=>{
+    p.set('idle',size*.83)
+    p.style.maxHeight=px(size*.86)
+    p.firstElementChild.style.maxWidth=px(size*1.3)
+   })
+   paint()
+  }
+  function show(id,from,to,f,lift,scale=1){
+   const a=holes[from],b=holes[to],p=actors[id]
+   p.style.opacity=1
+   p.style.transform='scale('+scale+')'
+   place(p,mix(a.x,b.x,f),mix(a.y,b.y,f)+size*lift)
+  }
+  function paint(){
+   actors.forEach(p=>p.style.opacity=0)
+   if(!memory)bar.style.transform='scaleX('+Math.max(0,1-elapsed/6000)+')'
+   holes.forEach((a,i)=>{
+    const sway=!memory&&phase!=='result'&&plan.decoys.includes(i)?Math.sin(elapsed*.025+i)*7:0
+    a.art.style.transform='rotate('+sway+'deg)'
+    a.hit.classList.toggle('lit',phase==='result'&&i===spot)
+   })
+   if(phase==='peek'){
+    const f=Math.min(1,time/90,(plan.peek-time)/110)
+    show(0,plan.from,plan.from,0,.34*f,f)
+   }else if(phase==='dash'){
+    const f=time/500
+    show(0,plan.from,plan.answer,f,.14+.12*Math.sin(Math.PI*f),.63)
+   }else if(phase==='enter'){
+    const f=time/800,k=Math.min(1,(1-f)*4)
+    show(index,positions[index],positions[index],0,.18+.54*(1-f),k)
+   }else if(phase==='swap'){
+    const [a,b]=plan.swaps[index],f=time/plan.speed
+    const t=Math.max(0,Math.min(1,(f-.14)/.72)),arc=Math.sin(Math.PI*t)
+    const k=Math.min(1,f*10,(1-f)*10)
+    show(a,positions[a],positions[b],t,.27+.46*arc,k*.83)
+    show(b,positions[b],positions[a],t,.27-.4*arc,k*.83)
+   }else if(phase==='result')show(memory?plan.order[index]:0,spot,spot,0,.35)
+  }
+  function ask(){
+   phase='ask'
+   spot=plan.answer
+   if(!memory){note.textContent='숨은 곳을 눌러 봐!';return}
+   const id=plan.order[index]
+   spot=plan.answers[id]
+   kind=plan.kinds[id]
+   const name=api.names[kind],particle=(name.charCodeAt(name.length-1)-44032)%28?'은':'는'
+   note.replaceChildren(api.animal(kind,'idle',28),name+particle+' 어디?')
+  }
+  function answer(i){
+   if(phase!=='ask'||signal.aborted||api.paused)return
+   phase='result'
+   time=0
+   wrong=i!==spot
+   if(wrong){
+    hearts--
+    streak=0
+    note.textContent='여기 숨었어!'
+   }else{
+    const gain=memory?memoryScore(round):flashScore(elapsed,streak++)
+    total+=gain
+    note.textContent=(!memory&&streak>1?streak+'연속! ':'찾았다! ')+'+'+gain+'점'
+    api.cry(kind)
+   }
+   status()
+   paint()
+  }
+  function tick(dt){
+   if(signal.aborted||api.paused||phase==='done')return
+   if(resume){resume=false;return}
+   time+=dt
+   if(phase==='result'){
+    if(time<(wrong?1250:800))return
+    if(!hearts||(!memory&&round===12)){
+     phase='done'
+     yard.remove()
+     api.end({score:total,line:(memory?round+'단계':round+'판')+'까지 왔어! 함께 놀아 줘서 고마워!'})
+     return
+    }
+    time=0
+    if(memory&&!wrong&&++index<plan.order.length)ask()
+    else{
+     if(!memory||!wrong)round++
+     next()
+    }
+   }else if(!memory){
+    elapsed+=dt
+    if(phase==='peek'&&time>=plan.peek){
+     time-=plan.peek
+     if(round<3)ask()
+     else phase='hide'
+    }
+    if(phase==='hide'&&time>=120){time-=120;phase='dash'}
+    if(phase==='dash'&&time>=500)ask()
+    if(elapsed>=6000)answer(-1)
+   }else if(phase==='enter'&&time>=800){
+    time-=800
+    if(++index===actors.length){
+     phase='swap'
+     index=0
+     note.textContent='둘이 자리를 바꿔요!'
+    }
+   }else if(phase==='swap'&&time>=plan.speed){
+    time-=plan.speed
+    const [a,b]=plan.swaps[index]
+    ;[positions[a],positions[b]]=[positions[b],positions[a]]
+    if(++index===plan.swaps.length){index=0;ask()}
+   }
+   paint()
+  }
+  if(mode){
+   yard.classList.add('challenge')
+   badge=make('b','lives')
+   bar=make('i','clockBar')
+   yard.append(badge)
+   if(!memory)yard.append(bar)
+   round=1
+   next()
+   const resize=new ResizeObserver(arrange)
+   resize.observe(yard)
+   signal.addEventListener('abort',()=>resize.disconnect(),{once:true})
+   api.onpause=()=>{resume=true}
+   api.every(tick)
+   return
+  }
   layout()
   begin()
   const observer=new ResizeObserver(layout)
@@ -204,6 +404,7 @@ Games.add('hide',{
    }
    draw()
   })
+  }
  }
 })
 })()

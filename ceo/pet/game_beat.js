@@ -67,13 +67,13 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
  const group=[api.animal(me.species,'roam')],friends=Object.keys(tempos).filter(s=>s!==me.species).reverse()
  world.append(group[0])
  let width,x,step,height,notes=[],index=0,perfect=0,good=0,combo=0,bonus=0
- let mode='menu',time=0,count=0,last=0,sourceClock,held,pointer,flash=-5,jump=-5
- let buffer,source,master
+ let mode='menu',time=0,count=0,last=0,held,pointer,flash=-5,jump=-5
+ let buffer,source,master,began=0
  const running=()=>audio?.state==='running'
  function clock(reset=false){
-  const use=running(),now=use?audio.currentTime:performance.now()/1000
-  const dt=reset||sourceClock!==use?0:Math.max(0,now-last)
-  last=now;sourceClock=use
+  // 시간은 늘 화면 시계로 잰다. 아이폰은 소리 시계가 켜진 척 멈춰 있을 때가 있어 발자국까지 함께 섰다(2026-12-24).
+  const now=performance.now()/1000,dt=reset?0:Math.min(.25,Math.max(0,now-last))
+  last=now
   if(mode==='count'){
    count-=dt
    if(count<=0){mode='play';time-=count;count=0}
@@ -81,18 +81,22 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
   return time
  }
  function silence(){
-  source?.stop();source?.disconnect();source=null
+  try{source?.stop()}catch{}
+  source?.disconnect();source=null
   master?.disconnect();master=null
  }
  function music(){
   if(!running()){silence();return}
   if(!buffer||time-count<-.2)return
+  // 소리가 끊겼다 이어져 박자와 어긋나면 지금 자리에서 다시 튼다.
+  if(source&&audio.currentTime>began&&Math.abs(audio.currentTime-began-(time-count))>.09)silence()
   if(!source){
    master=audio.createGain();master.connect(audio.destination)
    source=audio.createBufferSource();source.buffer=buffer;source.loop=true
    source.connect(master)
    const pos=time-count
    source.start(audio.currentTime+Math.max(0,-pos),Math.max(0,pos)%buffer.duration)
+   began=audio.currentTime-pos
   }
   master.gain.value=document.querySelector('#sound')?.checked===false?0:.48
  }
@@ -193,7 +197,9 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
  signal.addEventListener('abort',cleanup,{once:true})
  api.every(()=>{
   if(mode!=='play'&&mode!=='count')return
-  clock();music()
+  clock()
+  // 소리가 말썽이어도 걸음은 멈추지 않는다.
+  try{music()}catch{source=null}
   if(mode==='play')advance()
   hint.textContent=held?'띠가 사라질 때까지 꾹':notes[index]?.type==='pair'?'보라색은 톡톡':notes[index]?.duration?'긴 띠는 꾹':'발자국이 원에 오면 톡'
   draw()

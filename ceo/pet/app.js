@@ -47,7 +47,7 @@ function consent(id,url=''){
   ['보관',(c.training||'')+' 얼마나 두는지는 그 회사의 개인정보 방침을 따라요.'],
   ['요금','내 계정으로 나와요. 천지창조가 받는 돈은 없어요.'],
   ['동의하지 않으면',lists.base?.on?'기본 AI로 그대로 이야기해요.':'이 AI만 쓰지 않아요.'],
-  ['거두기','우리 팀에서 언제든 끊을 수 있고, 그때 열쇠도 지워요. 이미 보낸 말은 그 회사에 지워 달라고 해야 해요.']
+  ['거두기','AI 화면에서 언제든 끊을 수 있고, 그때 열쇠도 지워요. 이미 보낸 말은 그 회사에 지워 달라고 해야 해요.']
  ])list.append(el('dt',k),el('dd',v))
  box.append(list);if(policy)box.append(link(policy,who+' 개인정보 방침'))
  const ticks=['만 18세 이상이에요.','내 말이 위와 같이 '+(land==='그 회사에 확인해 주세요'?'다른 회사':'외국 회사')+'로 가는 데 동의해요.'].map(t=>{const l=el('label',null,'tick'),i=el('input');i.type='checkbox';l.append(i,el('span',t));box.append(l);return i})
@@ -246,9 +246,11 @@ $('#touch').onclick=()=>run(()=>care('pet'))
 
 function learned(){
  const box=$('#learned')
+ $('#storyTitle').textContent=P.name+((P.name.charCodeAt(P.name.length-1)-44032)%28?'이가':'가')+' 기억하는 이야기'
  box.replaceChildren()
- for(const [k,label] of Object.entries({fact:'배운 것',command:'아는 명령',moment:'함께한 추억'})){
+ for(const [k,label] of Object.entries({fact:'나에 대해 아는 것',moment:'함께한 날들',command:'말로 여는 사이트'})){
   const a=records('memory').filter(m=>m.kind===k)
+  if(k==='command'&&!a.length)continue
   box.append(el('h2',label))
   if(!a.length)box.append(el('p','아직 기록이 없어요.'))
   for(const m of a){
@@ -357,7 +359,7 @@ async function login(){
 }
 async function loggedIn(q){
  const saved=JSON.parse(localStorage.getItem('ailogin')||'{}');localStorage.removeItem('ailogin')
- if(!P||!saved.state||saved.state!==q.get('state')||now()-saved.at>600000)return notice('로그인을 확인하지 못했어요. 친구들(AI)에서 다시 눌러 주세요.')
+ if(!P||!saved.state||saved.state!==q.get('state')||now()-saved.at>600000)return notice('로그인을 확인하지 못했어요. AI 화면에서 다시 눌러 주세요.')
  notice('AI를 잇고 있어요. 30초쯤 걸려요.')
  await save('connect',{id:'openrouter',code:q.get('code'),verifier:saved.verifier,quick:true,agree:saved.agree})
  notice('연결됐어요! 이제 말을 걸어 보세요.')
@@ -397,7 +399,8 @@ function draw(){
  if(hash==='family'){show(hash);family(q);return}
  if(hash==='games'){show(hash);gameList();return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
- if(hash==='memory'){show(hash);learned();book();return}
+ if(hash==='memory'){show(hash);globalThis.Learn?.show();book();return}
+ if(hash==='story'){show(hash);learned();return}
  if(hash==='friends'){show(hash);friends();return}
  if(hash==='setup'){show(hash);setup(q);$('#apple').hidden=!apple||installed;$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
  show('home');home(q);historyView()
@@ -611,6 +614,9 @@ function setup(q){
 }
 // 쓰다듬으면 하트가 떠오른다.
 // 놀이터: 게임 고르는 화면. 최고 기록은 서버에 있어서 어느 기기에서나 같다.
+// 동물 선생님
+globalThis.Learn?.connect($('#class'),{me:()=>({species:P.species,name:P.name}),adult:()=>!lists.kin||lists.kin.adult===true,ai:()=>!!lists.base?.on||(!lists.kin||lists.kin.adult)&&lists.friends?.some(f=>f.state==='깨어 있음'),saved:()=>lists.learn,
+ save:x=>run(()=>save('learn',x)),done:x=>run(()=>save('learn',x)),lesson:(subject,level)=>api('lesson',{subject,level}),cheer:good=>{if(good)globalThis.Games?.ding()}})
 function gameList(){
  const g=globalThis.Games;if(!g||g.playing)return
  $('#gameList').replaceChildren(...[...g.list].map(([id,v])=>{
@@ -731,13 +737,23 @@ function friends(){
  }
  const ready=!!lists.base?.on,none=!lists.friends.length&&!ready
  $('#baseOn').hidden=!ready
- $('#advanced').hidden=!ready||!!lists.friends.length||!$('#connect').hidden
- $('#add').hidden=ready&&!lists.friends.length
+ const top=lists.friends.filter(f=>f.state==='깨어 있음'&&!f.ask).sort((a,b)=>b.leader-a.leader||b.score-a.score)[0]
+ $('#whoAnswers').textContent=top?top.name+' (내가 연결한 AI)':'천지창조 기본 AI. 무료이고 따로 할 일이 없어요.'
+ $('#mine').hidden=!ready
+ $('#myAI').replaceChildren(...[['openrouter','로그인만 하면 끝','무료 AI 모음 · 구글 계정으로 돼요 · 하루 50번'],['openai','챗GPT','열쇠 필요 · 쓴 만큼 요금'],['anthropic','클로드','열쇠 필요 · 쓴 만큼 요금'],['groq','다른 AI','그록, 코히어, 미스트랄 등에서 골라요']]
+  .filter(([id])=>!lists.friends.some(f=>f.id===id)).map(([id,name,line])=>{const b=button('',()=>pick(id),id==='openrouter'?'primary':'');b.append(el('strong',name),el('small',line));return b}))
+ $('#add').hidden=ready
  $('#freeBox').hidden=ready&&!lists.friends.length&&$('#connect').hidden
  $('#easy').hidden=!none;$('#pcBox').hidden=!lists.pcKey||away
  if(none&&$('#connect').hidden)connect('gemini',false,false)
 }
 $('#free').onchange=()=>run(()=>save('free',{enabled:$('#free').checked}))
+// 내 AI 고르기: 요금이 나오는 것은 먼저 물어 본 뒤에만 켠다.
+function pick(id){
+ if(id==='openrouter')return login()
+ if(lists.free&&lists.catalog.find(c=>c.id===id)?.paid)return ask('요금이 나오는 AI예요','쓴 만큼 그 회사의 내 계정으로 나와요. 유료 AI를 쓸 수 있게 바꾸고 이어 갈까요?','이어 가기',async()=>{await save('free',{enabled:false});connect(id);friends()})
+ connect(id);friends()
+}
 let switching=false
 function connect(id,change=false,move=true){
  switching=change
@@ -809,12 +825,14 @@ const spent=n=>n<60?n+'초':Math.floor(n/60)+'분'+(n%60?' '+n%60+'초':'')
 function book(){
  const box=$('#cards'),j=lists.job
  $('#progress').textContent=j?.stage||''
- $('#studyTime').textContent='공부 한 번에 보통 20초에서 1분쯤 걸려요.'+(lists.studySec?' 지난번에는 '+spent(lists.studySec)+' 걸렸어요.':'')
+ $('#studyTime').textContent='보통 20초에서 1분쯤 걸려요.'+(lists.studySec?' 지난번에는 '+spent(lists.studySec)+' 걸렸어요.':'')
  const none=!!lists.kin&&!lists.kin.adult&&!lists.base?.on
+ // 어른에게만 보인다. 아이는 선생님 수업만 한다.
+ $('#research').hidden=!!lists.kin&&!lists.kin.adult
  $('#study').disabled=!!j?.active||none
  if(none)$('#studyTime').textContent='지금은 AI와 하는 공부를 할 수 없어요. 엄마 아빠와 같이 해 보자!'
  if(j?.stage==='멈춤'&&!$('#topic').value){$('#topic').value=j.topic;$('#article').value=j.article}
- $('#study').textContent=j?.stage==='멈춤'?'다시 시작':$('#article').value?'이걸로 공부해':'공부시키기'
+ $('#study').textContent=j?.stage==='멈춤'?'다시 시작':$('#article').value?'요점 뽑아 줘':'조사해 와'
  box.replaceChildren()
  for(const c of lists.cards){
   const n=el('article')
@@ -825,7 +843,7 @@ function book(){
   box.append(n)
  }
 }
-$('#article').oninput=()=>$('#study').textContent=$('#article').value?'이걸로 공부해':'공부시키기'
+$('#article').oninput=()=>$('#study').textContent=$('#article').value?'요점 뽑아 줘':'조사해 와'
 click('#study',async()=>{
  const article=$('#article').value.trim(),text=$('#topic').value.trim()||article.slice(0,50)
  if(!text)return notice('주제나 글을 넣어 주세요.')
@@ -1136,7 +1154,6 @@ async function basics(change){
 }
 click('#baseSwitch',async()=>{await basics({on:!baseSet.on});await sync();if(!away)await kinfolk()})
 click('#baseLimit',()=>editFields('하루 대화 횟수',[['어른 한 사람',baseSet.adult],['청소년 한 사람',baseSet.teen]],(adult,teen)=>basics({adult:Number(adult),teen:Number(teen)})))
-click('#advanced',()=>{$('#connect').hidden=false;connect('openrouter');friends()})
 $('#kinForm').onsubmit=e=>{
  e.preventDefault()
  const adult=$('#kinAdult').value==='1'

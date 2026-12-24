@@ -4,7 +4,7 @@ import {voice,voices} from './voice.js'
 import {cry} from './cry.js'
 import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from './base.js'
 import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
-import {day,status,roster,talk,study} from './team.js'
+import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 // 돌봄 맡기기: 바쁠 때 맡기면 돌보미가 챙기고, 다녀왔다고 하면 바로 데려온다.
@@ -272,7 +272,7 @@ async function route(r,env){
    const quick=path==='talk'&&b.spoken===true&&spare.includes(LITE)?[LITE]:[],late=m=>down.get(p.id+m)>now()?1:0
    const line=[...new Set([...quick,p.model,...spare])].sort((x,y)=>late(x)-late(y))
    // 대화는 3초 안에 답이 없으면 다음 모델에게도 물어, 먼저 온 답을 쓴다.
-   const hurry=path==='talk'?b.spoken===true?3000:5000:path==='study'?8000:0
+   const hurry=path==='talk'?b.spoken===true?3000:5000:path==='study'?8000:path==='lesson'?20000:0
    const out=await new Promise((done,stop)=>{
     let i=0,open=0,timer,over=false
     const next=()=>{
@@ -280,7 +280,7 @@ async function route(r,env){
      if(over||i>=line.length)return
      const model=line[i++];open++
      if(hurry&&i<line.length)timer=setTimeout(next,hurry)
-     requestAI(env,{...p,model,wait:hurry?15000:0},token,system,input,trial).then(x=>{over=true;clearTimeout(timer);done(x)},e=>{
+     requestAI(env,{...p,model,wait:path==='lesson'?40000:hurry?15000:0},token,system,input,trial).then(x=>{over=true;clearTimeout(timer);done(x)},e=>{
       open--
       if(over)return
       const busy=e.code>=500||e.code===404||e.name==='TimeoutError'
@@ -312,7 +312,7 @@ async function route(r,env){
    const latest=await store.get(key);auth(latest)
    const f=p.id==='base'?p:friend(latest,p.id)
    if(!f||latest.pet.id!==pid||f.paid&&latest.free)return
-   return (await invoke(f,...args)).out
+   return (await invoke(p.max?{...f,max:p.max}:f,...args)).out
   }catch(e){if(e?.code===402)broke=true;if(e?.code===451)far=true}
  }
  // 언제 어디에 동의했고 언제 거두었는지 남긴다.
@@ -389,6 +389,19 @@ async function route(r,env){
   const letter=lead&&await call(lead,'AI 반려동물이 주인에게 보내는 따뜻한 마지막 편지를 한국어 네 문장으로만 써 줘. 죄책감이나 돈 이야기는 하지 마.',{이름:m.name,종:E.species[m.species],추억:m.moments})
   await change(x=>{x.memorial.find(a=>a.id===b.id).letter ||= letter||'나 '+m.name+'야. '+(m.moments[0]?m.moments[0]+', 기억나? ':'')+'함께한 날들이 참 따뜻했어. 가끔 그때를 떠올리며 웃어 줘. 고마워.'})
   return send({})
+ }
+ // 동물 선생님: 배우고 싶은 것을 짧게 가르치고 문제를 낸다. 셈·영어·맞춤법은 화면이 직접 내서 여기로 오지 않는다.
+ if(path==='lesson'){
+  const LEVEL=['초등학교 1~3학년','초등학교 4~6학년','중학생','고등학생','어른']
+  const subject=str(b.subject,60);check(Object.hasOwn(LEVEL,b.level))
+  check(!E.tick(s.pet,t).passed)
+  check(roster(crew(s),t).length,409,'지금은 이 수업을 할 수 없어. 수학이나 영어 단어, 맞춤법을 같이 하자!')
+  if(young){
+   let bad='';try{bad=HELP.test(subject)?'help':await safe(env,subject)}catch{check(false,503,'지금은 선생님이 쉬는 중이야. 수학이나 영어 단어를 같이 하자!')}
+   check(!bad,409,bad==='help'?helpSay:HARD)
+  }
+  try{return send(await lesson(crew(s),t,young?guarded(env,call):call,subject,LEVEL[b.level]))}
+  catch(e){check(!e?.bad,409,e?.bad==='help'?helpSay:HARD);check(!broke,409,'오늘은 이야기를 많이 해서 이 수업은 내일 아침 9시부터 할 수 있어. 수학이나 영어 단어, 맞춤법은 지금도 돼!');check(false,503,'이번에는 문제를 잘 못 만들었어. 한 번만 더 눌러 줘!')}
  }
  if(path==='talk'||path==='study'){
   check(!E.tick(s.pet,t).passed)
@@ -503,6 +516,24 @@ async function route(r,env){
     x.pet=result.pet;grow(x,t)
     if(b.action==='feed')moment(x,'feed','처음 '+(b.type||'밥')+' 먹은 날',t)
     if(b.action==='play')moment(x,'play','처음 같이 놀았던 날 · '+(b.type||'공놀이'),t)
+    break
+   }
+   // 함께 공부한 기록: 학년, 푼 문제와 맞힌 수, 틀린 문제 모음(많아야 40개).
+   case 'learn':{
+    const l=x.learn={level:null,total:0,right:0,days:0,last:'',wrong:[],...x.learn}
+    if(b.level!==undefined){check(Number.isInteger(b.level)&&b.level>=0&&b.level<5);l.level=b.level}
+    if(b.total===undefined)break
+    check(Number.isInteger(b.total)&&b.total>0&&b.total<=10&&Number.isInteger(b.right)&&b.right>=0&&b.right<=b.total)
+    const list=v=>{check(v===undefined||Array.isArray(v)&&v.length<=10);return v||[]}
+    const solved=list(b.solved).map(q=>str(q,300)),wrong=list(b.wrong).map(w=>{
+     check(w&&Array.isArray(w.choices)&&w.choices.length>=2&&w.choices.length<=4&&Number.isInteger(w.answer)&&w.answer>=0&&w.answer<w.choices.length)
+     return {q:str(w.q,300),choices:w.choices.map(c=>str(c,120)),answer:w.answer,why:w.why?str(w.why,400):''}
+    })
+    l.total+=b.total;l.right+=b.right;if(l.last!==day(t)){l.last=day(t);l.days++}
+    // 맞춤법은 물음이 모두 같아 보기까지 보고 가린다.
+    const id=w=>w.q+[...w.choices].sort().join(),now=new Set(wrong.map(id))
+    l.wrong=[...wrong,...l.wrong.filter(w=>!now.has(id(w))&&!solved.includes(id(w)))].slice(0,40)
+    if(!q.passed){q.fun=Math.min(100,q.fun+5);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'learn','처음 같이 공부한 날',t)}
     break
    }
    // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.

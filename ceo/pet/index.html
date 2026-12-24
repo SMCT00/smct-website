@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=6a10eb60"><link rel="stylesheet" href="game_hide.css?v=6a10eb60"><link rel="stylesheet" href="game_block.css?v=6a10eb60"><link rel="stylesheet" href="game_beat.css?v=6a10eb60"><link rel="stylesheet" href="game_charade.css?v=6a10eb60"><link rel="stylesheet" href="game_match.css?v=6a10eb60"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
+<link rel="stylesheet" href="style.css?v=5ab5d213"><link rel="stylesheet" href="game_hide.css?v=5ab5d213"><link rel="stylesheet" href="game_block.css?v=5ab5d213"><link rel="stylesheet" href="game_beat.css?v=5ab5d213"><link rel="stylesheet" href="game_charade.css?v=5ab5d213"><link rel="stylesheet" href="game_match.css?v=5ab5d213"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
 </head>
 <body>
-<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#friends">친구들(AI)</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
+<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
 <div id="mode"></div>
 <div id="arena" hidden></div>
 <div id="put" role="dialog" aria-label="아이폰 화면에 넣기" hidden><div>
@@ -67,21 +67,25 @@
 <small>말한 뒤 10분 동안은 동물이 혼자 대답하지 않고 내 말을 기다려요.</small></section>
 </main>
 <main id="memory" hidden>
-<h1>배움 책</h1><section><input id="topic" placeholder="무엇을 공부할까요?"><textarea id="article" placeholder="근거로 쓸 글을 붙여 넣어도 돼요. 참여하는 AI에게 보내요."></textarea>
-<button class="primary" id="study">공부시키기</button> <strong id="progress"></strong><p id="studyTime"></p></section><div id="cards"></div>
-<h1>추억과 배움</h1>
-<form id="teach"><input required maxlength="500" placeholder="기억해 줬으면 하는 이야기" aria-label="가르칠 내용"><button class="primary">가르치기</button></form>
-<section><h2>명령 가르치기</h2>
-<p>정해 둔 말을 하면 주소를 열 수 있는 단추가 나타나요. 아직 TV를 직접 켤 수는 없어요.</p>
-<form id="command"><input required maxlength="80" placeholder="TV 켜" aria-label="명령"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form></section>
-<div id="learned"></div>
+<h1>선생님이랑 공부하기</h1><div id="class"></div>
+<details id="research" class="fold"><summary>궁금한 것 조사시키기</summary><p>주제를 주면 AI가 찾아 정리해 와요. 글을 붙여 넣으면 그 글만 보고 요점을 뽑아요.</p><input id="topic" placeholder="예: 겨울철 콘크리트 양생" aria-label="조사할 것"><textarea id="article" placeholder="요점을 뽑을 글 (없어도 돼요)" aria-label="요점을 뽑을 글"></textarea>
+<button class="primary" id="study">조사해 와</button> <strong id="progress"></strong><p id="studyTime"></p><div id="cards"></div></details>
 </main>
-<main id="friends" hidden><h1>우리 팀</h1><div id="freeBox"><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
+<main id="story" hidden>
+<h1 id="storyTitle">기억하는 이야기</h1><p>여기 적어 두면 이야기할 때 떠올려요. 예: 유치원 때 별명은 콩이야. 김치찌개를 좋아해.</p>
+<form id="teach"><input required maxlength="500" placeholder="나에 대해 알려 주기" aria-label="기억할 이야기"><button class="primary">기억해 줘</button></form>
+<div id="learned"></div>
+<section><h2>말 한마디로 사이트 열기</h2>
+<p>아래에 말과 주소를 적어 두면, 그 말을 했을 때 바로 여는 단추가 나와요.</p>
+<form id="command"><input required maxlength="80" placeholder="날씨 보여 줘" aria-label="할 말"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form></section>
+</main>
+<main id="friends" hidden><h1>대답하는 AI</h1><div id="freeBox"><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
 <p>결제를 켠 계정은 비용이 생길 수 있어요. 시험과 목록 조회도 하루 횟수에 포함해요.</p></div>
-<section id="baseOn" hidden><h2>기본 AI가 켜져 있어요</h2><p>아무것도 등록하지 않아도 바로 이야기할 수 있어요.</p></section>
+<section id="baseOn" hidden><h2>지금은</h2><p id="whoAnswers"></p></section>
+<section id="mine" hidden><h2>내가 쓰는 AI 연결하기</h2><p>연결하면 내 AI가 먼저 대답하고, 끊으면 기본 AI로 돌아와요.</p><div id="myAI"></div><small>챗GPT나 클로드는 매달 내는 구독과 별개예요. 그 회사 사이트에서 열쇠를 만들어야 하고, 쓴 만큼 내 계정으로 요금이 나와요.</small></section>
 <section id="easy" hidden><h2>AI 연결하기</h2><p>아직 연결된 AI가 없어서 제대로 대답하지 못해요.</p>
 <div id="pcBox"><button id="pcGo" class="primary">이 컴퓨터의 제미나이로 바로 연결</button><p>이미 등록해 둔 회사 열쇠를 써요. 결제가 켜진 열쇠라 쓴 만큼 요금이 나올 수 있어요. 대화는 하루 100번까지만 불러요.</p></div></section>
-<div id="orbit"></div><button id="add" class="primary">친구 추가</button><button id="advanced" hidden>고급 설정: 내 AI 더하기</button>
+<div id="orbit"></div><button id="add" class="primary">친구 추가</button>
 <section id="connect" hidden><select id="kind" aria-label="종류"></select><div id="guide"></div>
 <input id="account" placeholder="계정 아이디"><input id="customName" placeholder="친구 이름"><input id="address" placeholder="공개 HTTPS 기본 주소"><input type="password" autocomplete="off" id="key" placeholder="열쇠 붙여넣기">
 <button id="login" class="primary" hidden>로그인으로 연결</button><button id="go" class="primary">이 열쇠로 바로 연결</button><details><summary>모델 직접 고르기</summary><button id="models">모델 불러오기</button><select id="model" aria-label="모델"></select><button id="test">시험하고 연결</button></details></section></main>
@@ -124,7 +128,7 @@
 <main id="memorial" hidden></main><main id="mini" hidden></main>
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=6a10eb60"></script>
+<script src="engine.js?v=5ab5d213"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js?v=6a10eb60"></script><script src="film.js?v=6a10eb60"></script><script src="yard.js?v=6a10eb60"></script><script src="roam.js?v=6a10eb60"></script><script src="qr.js?v=6a10eb60"></script><script src="ear.js?v=6a10eb60"></script><script src="games.js?v=6a10eb60"></script><script src="game_hide.js?v=6a10eb60"></script><script src="game_block.js?v=6a10eb60"></script><script src="game_beat.js?v=6a10eb60"></script><script src="game_charade.js?v=6a10eb60"></script><script src="game_match.js?v=6a10eb60"></script>
-<script src="app.js?v=6a10eb60"></script></body></html>
+<script src="face.js?v=5ab5d213"></script><script src="film.js?v=5ab5d213"></script><script src="yard.js?v=5ab5d213"></script><script src="roam.js?v=5ab5d213"></script><script src="qr.js?v=5ab5d213"></script><script src="ear.js?v=5ab5d213"></script><script src="learn.js?v=5ab5d213"></script><script src="games.js?v=5ab5d213"></script><script src="game_hide.js?v=5ab5d213"></script><script src="game_block.js?v=5ab5d213"></script><script src="game_beat.js?v=5ab5d213"></script><script src="game_charade.js?v=5ab5d213"></script><script src="game_match.js?v=5ab5d213"></script>
+<script src="app.js?v=5ab5d213"></script></body></html>

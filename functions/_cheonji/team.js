@@ -48,12 +48,38 @@ export async function talk(s,t,call0,text,team,spoken){
  if(answers.length)return {say:(answers.length===1?'답한 친구는 하나뿐이야. ':'종합하지 못했어. 첫 답을 보여 줄게. ')+answers[0].answer,answers,by:answers.map(a=>a.id),remember:[]}
  throw Error()
 }
+// 동물 선생님의 수업: 짧은 설명과 문제. 문제는 답을 가린 채 한 번 더 풀게 해서, 답이 갈리는 것은 빼 버린다.
+export async function lesson(s,t,call0,subject,level){
+ const call=must(call0),all=roster(s,t).map(p=>({...p,max:1500}))
+ const text=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
+ const read=v=>{
+  if(!Array.isArray(v?.points)||!Array.isArray(v?.quiz))return
+  const points=v.points.filter(x=>text(x,300)).slice(0,4),quiz=v.quiz.flatMap(q=>{
+   const choices=Array.isArray(q?.choices)?q.choices.map(c=>String(c).trim()):[],answer=choices.indexOf(String(q?.answer).trim())
+   return text(q?.q,300)&&choices.length===4&&new Set(choices).size===4&&choices.every(c=>text(c,120))&&answer>=0?[{q:q.q.trim(),choices,answer,why:text(q.why,400)?q.why.trim():''}]:[]
+  }).slice(0,5)
+  return points.length>=2&&quiz.length>=2&&{title:text(v.title,60)?v.title.trim():subject,points,quiz}
+ }
+ const ask=async(task,input,good)=>{
+  for(const p of all)for(let i=0;i<2;i++){
+   const out=await call(p,task,input),v=out&&good(json(out))
+   if(v)return v
+   if(out===undefined)break
+  }
+  throw Error()
+ }
+ const got=await ask('너는 '+level+'을 가르치는 다정한 선생님이다. 배울 것에 대해 한국어로 확실히 알려진 사실만 가르쳐. 배울 것이나 자료 자체를 설명하지 말고 바로 내용을 가르쳐. JSON만 답해: {"title":"짧은 제목","points":["재미있고 쉬운 설명 한두 문장", 모두 3개],"quiz":[{"q":"설명한 내용에서 낸 문제","choices":["보기","보기","보기","보기"],"answer":"맞는 보기 그대로","why":"까닭 한 문장"}, 모두 5개]}. 맞는 보기는 꼭 하나여야 한다.',{배울것:subject,학년:level},read)
+ const again=await ask('아래 문제를 하나씩 풀어. 맞는 보기가 없거나 둘 이상이면 0으로 적어. JSON만 답해: {"answers":[맞는 보기의 번호(1~4), …]}',{문제:got.quiz.map(q=>({q:q.q,보기:q.choices.map((c,i)=>(i+1)+') '+c)}))},v=>Array.isArray(v?.answers)&&v.answers.length===got.quiz.length&&v.answers.map(Number))
+ got.quiz=got.quiz.filter((q,i)=>again[i]===q.answer+1)
+ if(got.quiz.length<2)throw Error()
+ return got
+}
 export async function study(s,t,call0,step,topic,article){
  const call=must(call0)
- const all=roster(s,t),used=new Set(),data={topic,article}
+ const all=roster(s,t),used=new Set(),data={주제:topic,...(article?{붙인글:article}:{})}
  async function ask(order,task,input){
   for(const p of order){
-   const out=await call(p,task+(article?' 붙인 글만 근거로 삼아.':''),input)
+   const out=await call(p,task+' 주제나 자료 자체를 설명하지 말고 그 내용만 다뤄. 영어 낱말을 섞지 마.'+(article?' 붙인 글만 근거로 삼아.':''),input)
    if(out){used.add(p.name);return {id:p.id,out}}
   }
   throw Error()
