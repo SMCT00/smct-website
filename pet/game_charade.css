@@ -1,0 +1,13 @@
+.stage.charade{background:linear-gradient(#ffe3b0,#ffc98a);color:#402719}
+.stage.charade .ready{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-size:19px}
+.stage.charade .ready button{min-width:210px;min-height:56px;font-size:20px;background:#fff6e6;color:#402719}
+.stage.charade .ready .primary{background:#c2491d;color:#fff}
+.stage.charade .play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px}
+.stage.charade .clock{width:100%;height:12px;border-radius:9px;background:#fff8;overflow:hidden}
+.stage.charade .clock i{display:block;height:100%;width:100%;background:#c2491d}
+.stage.charade .card{position:relative;flex:1;width:min(100%,560px);border-radius:28px;background:radial-gradient(ellipse 60% 9% at 50% 84%,#7a451f40,transparent 70%),linear-gradient(#fffaf0 0 70%,#f3d9b1 70%);overflow:hidden}
+.stage.charade .card .pet{position:absolute;left:50%;bottom:15%}
+.stage.charade .play>strong{font-size:clamp(23px,6.500vw,34px);text-align:center}
+.stage.charade .play .row{width:min(100%,560px);flex-wrap:nowrap}
+.stage.charade .play .row button{flex:1;min-height:64px;font-size:21px;background:#fff6e6;color:#402719}
+.stage.charade .play .row .primary{flex:2;background:#2f7d4f;color:#fff}

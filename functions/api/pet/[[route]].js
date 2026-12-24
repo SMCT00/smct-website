@@ -112,10 +112,12 @@ export async function onRequest({request:r,env,waitUntil}){
   // 내 다른 기기 잇기(10분, 한 번)와, 바탕화면 앱이 지금 같이 노는 친구만 알아보는 표.
   if(op==="link"&&guest||op==="lookKey"){
    need(post,405)
+   // 아이폰 화면에 넣을 때는 하루, 곁에 있는 다른 기기를 이을 때는 10분 동안 쓸 수 있다.
+   const app=op==="link"&&JSON.parse(await read(r,1000)).app===true
    const token=hex(crypto.getRandomValues(new Uint8Array(32))),kind=op==="link"?"home":"look",id=who||"owner"
    await db.batch([q("DELETE FROM pet_link WHERE until<?",now),
     q("DELETE FROM pet_link WHERE id=? AND kind=? AND hash NOT IN (SELECT hash FROM pet_link WHERE id=? AND kind=? ORDER BY until DESC LIMIT 9)",id,kind,id,kind),
-    q("INSERT INTO pet_link VALUES(?,?,?,?)",await sha(token),id,kind,now+(kind==="home"?600000:3600000))])
+    q("INSERT INTO pet_link VALUES(?,?,?,?)",await sha(token),id,kind,now+(app?86400000:kind==="home"?600000:3600000))])
    return json(kind==="home"?{link:url.origin+"/pet/#in="+token}:{look:token})
   }
   if(op==="look"){

@@ -226,12 +226,12 @@ function home(q){
  }
 }
 function choose(k){
- const options={feed:['밥','간식'],play:['공놀이','간지럼','산책']}[k]
+ const options={feed:['밥','간식'],play:['공놀이','간지럼','산책','게임']}[k]
  if(!options)return care(k)
  const d=$('dialog')
  d.querySelector('h2').textContent=k==='feed'?'뭘 먹을까요?':'어떻게 놀까요?'
  d.querySelector('p').textContent=''
- d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();return care(k,type)},'primary')),button('취소',()=>d.close()))
+ d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();if(type==='게임'){location.hash='games';return}return care(k,type)},'primary')),button('취소',()=>d.close()))
  d.showModal()
 }
 function animate(act){
@@ -383,7 +383,7 @@ async function save(path,data={}){
 // 화면이 바뀔 때마다 돌아다니는 아이에게 알려 준다.
 function route(){
  draw()
- globalThis.Roam?.set({species:P?.species||'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids'].includes(page)})
+ globalThis.Roam?.set({species:P?.species||'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games'].includes(page)})
 }
 function draw(){
  if(!P||adopting){show('join');return}
@@ -395,6 +395,7 @@ function draw(){
  if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
  if(hash==='family'){show(hash);family(q);return}
+ if(hash==='games'){show(hash);gameList();return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
@@ -409,14 +410,21 @@ const droid=away&&/Android/i.test(navigator.userAgent||'')
 const apple=away&&(/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||/Macintosh/.test(navigator.userAgent||'')&&navigator.maxTouchPoints>1),installed=navigator.standalone===true
 // 홈 화면 앱이 지금 주소(연결 표가 붙은)로 열리도록 시작 주소를 정해 둔 파일을 뗀다.
 if(apple&&guest)$('link[rel=manifest]')?.remove()
-click('#appleGo',async()=>{
+// 아이폰 화면에 넣기: 주소에 입장표가 붙은 채로 넣어야 새 앱에서 같은 친구가 나온다.
+let putDone
+async function put(){
+ $('#putWhere').textContent=/iPhone|iPod/i.test(navigator.userAgent||'')?'화면 아래에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.':'화면 위에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.'
+ let address=location.origin+location.pathname
  if(guest){
-  const {link}=await api('link',{})
-  history.replaceState(null,'',new URL(link).hash)
-  $('#appleCopy input').value=link
+  const token=new URL((await api('link',{app:true})).link).hash.slice(4)
+  address+='#in='+token;history.replaceState(null,'','#in='+token)
  }
- $('#appleCopy').hidden=!guest;$('#appleSteps').hidden=false
-})
+ $('#appleCopy').hidden=!guest;$('#appleCopy input').value=address
+ $('#put').hidden=false
+ return new Promise(done=>{putDone=done})
+}
+click('#appleGo',()=>put());click('#appleTip',()=>put())
+click('#putStay',()=>{$('#put').hidden=true;try{localStorage.setItem('stay','1')}catch{};history.replaceState(null,'',location.pathname);if(P)route();putDone?.()})
 click('#appleCopy button',()=>navigator.clipboard.writeText($('#appleCopy input').value).then(()=>notice('복사했어요.')))
 let look=''
 const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+(look?'&look='+look:'')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
@@ -590,6 +598,17 @@ function setup(q){
  preview()
 }
 // 쓰다듬으면 하트가 떠오른다.
+// 놀이터: 게임 고르는 화면. 최고 기록은 서버에 있어서 어느 기기에서나 같다.
+function gameList(){
+ const g=globalThis.Games;if(!g||g.playing)return
+ $('#gameList').replaceChildren(...[...g.list].map(([id,v])=>{
+  const b=button('',()=>{silence();g.open(id)},'game '+id),img=el('img'),best=lists.games?.[id],text=el('span')
+  img.alt='';img.src='img/char_'+v.icon+'.png'
+  text.append(el('strong',v.name),el('small',v.age+(best?' · 내 최고 기록 '+best:'')));b.append(img,text);return b
+ }))
+}
+globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
+ best:id=>lists.games?.[id]||0,names:E.species,call:api,done:(id,score)=>run(()=>save('game',{id,score})),closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
  for(let i=0;i<5;i++)box.append(icon('pet'))
@@ -821,7 +840,7 @@ function again(line){
   await api('enter',{token});location.reload()
  })}
  $('#gate form')?.remove();$('#gate p')?.remove()
- $('#gate').append(el('p',installed?'사파리에서 키우던 친구는 사파리의 설정 → 아이폰 홈 화면에 넣기에서 주소를 복사해 오면 이어져요.':'받은 초대 주소가 있으면 여기에 붙여 넣어도 돼요.'),f)
+ $('#gate').append(el('p',installed?'사파리의 넣기 안내 맨 아래에서 주소를 복사해 와 붙여 넣으면 키우던 친구가 이어져요.':'받은 초대 주소가 있으면 여기에 붙여 넣어도 돼요.'),f)
 }
 run(async()=>{
  let late=''
@@ -836,6 +855,8 @@ run(async()=>{
   // 표가 끝났어도 이 기기가 이미 들어와 있으면 그대로 연다.
   // 아이폰 홈 화면 앱은 늘 같은 주소로 열린다. 이미 쓴 표면 다시 내지 않는다.
   if(localStorage.getItem('entered')!==token)try{await api('enter',{token});localStorage.setItem('entered',token)}catch(e){late=e.userMessage||'초대 링크를 열지 못했어요.'}
+  // 초대로 들어온 아이폰에는 화면에 넣는 그림 안내부터 보여 준다.
+  if(apple&&!installed&&!late&&!localStorage.getItem('stay'))await put().catch(()=>{})
  }
  const back=/[?&]code=/.test(location.search||'')?new URLSearchParams(location.search):new Map()
  if(back.has('code'))history.replaceState(null,'',location.pathname)

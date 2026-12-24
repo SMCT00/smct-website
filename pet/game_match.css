@@ -1,0 +1,13 @@
+.stage.match{background:linear-gradient(#c9e8f5,#eaf6e4 45%,#a8d18a 46%,#8bbd6b);color:#2c3a1f}
+.stage.match .mPage{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.stage.match h2{font-size:clamp(21px,5.800vw,30px);margin:0}.stage.match p{margin:0;font-size:17px}
+.stage.match .mPage>button{min-width:220px;min-height:56px;font-size:19px;background:#fffdf5;color:#2c3a1f}
+.stage.match .primary,.stage.match .mPage>.primary{background:#ffba54;color:#402719}
+.stage.match .board{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,520px)}
+.stage.match .choice{position:relative;flex-direction:column;justify-content:flex-end;height:clamp(128px,25dvh,215px);padding:8px;border-radius:24px;background:#fffdf5d9;color:#2c3a1f;overflow:hidden;opacity:1;border:4px solid #0000}
+.stage.match .choice strong{font-size:17px;line-height:1.2}.stage.match .choice small{font-size:15px;color:#a13a12;font-weight:700}
+.stage.match .choice.picked{border-color:#ff9f1c;background:#fff}
+.stage.match .mShow .choice:not(.picked){opacity:.5}
+.stage.match .verdict{font-size:20px;font-weight:700}.stage.match .verdict.yes{color:#a13a12;font-size:26px}
+.stage.match .people{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.stage.match .people span{padding:6px 13px;border-radius:20px;background:#fffc;font-size:16px}.stage.match .people .done{background:#ffba54}

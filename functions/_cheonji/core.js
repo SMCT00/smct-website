@@ -5,6 +5,7 @@ import {cry} from './cry.js'
 import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from './base.js'
 import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
 import {day,status,roster,talk,study} from './team.js'
+import {match,deal,ASK} from './match.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 // 돌봄 맡기기: 바쁠 때 맡기면 돌보미가 챙기고, 다녀왔다고 하면 바로 데려온다.
 function sitter(x,job,t){
@@ -155,6 +156,8 @@ async function route(r,env){
  const children=async()=>parent?(await store.list('kin/')).map(([,k])=>k).filter(k=>!k.adult):[]
  const fresh=x=>x.chat.filter(c=>c.role==='user'&&c.at>(x.guide?.seen||0)).length
  if(s.job?.active&&!busy(s,t))Object.assign(s.job,{active:false,stage:'멈춤'})
+ // 식구끼리 하는 게임에서 쓰는 자리: 이름과 지금 같이 노는 아이만 보인다.
+ const seat=()=>({id:me?.id||'main',name:me?.name||s.pet.owner,species:s.pet.species,pet:s.pet.name})
  if(!post){
   if(path==='mini'){
    let kidsNew=0
@@ -165,6 +168,7 @@ async function route(r,env){
     persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
+  if(path==='match')return send(await match(store,update,seat(),null,t,E.species,check))
   check(path==='state',404)
   if(t-s.devices.find(d=>d.id===session.id).last>=60000||E.ageOf(s.pet,t)>=1&&!s.pet.passed&&!s.memory.some(m=>m.id==='age'+Math.floor(E.ageOf(s.pet,t))))await change(x=>grow(x,t))
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
@@ -200,6 +204,11 @@ async function route(r,env){
    const x=k.owner&&await store.get('owner/'+k.owner)
    return x?.pet?{id:k.id,name:k.name,home:true,pet:x.pet.name,species:x.pet.species,paused:!!x.guide?.paused,fresh:fresh(x),chat:x.chat.map(c=>({id:c.id,role:c.role,text:c.text,at:c.at,from:c.from,help:c.help}))}:{id:k.id,name:k.name,home:false}
   }))})
+ }
+ if(path==='match'){
+  if(b.op==='deal'){const d=deal([...(s.family||[]).map(m=>m.pet),s.pet].reverse().map(p=>({species:p.species,pet:p.name})),E.species);return send({options:d.options,asks:d.asks.map(i=>ASK[i])})}
+  check(['enter','leave','start','pick','next'].includes(b.op))
+  return send(await match(store,update,seat(),b,t,E.species,check))
  }
  // 앱 기본 AI는 주인만 켜고 끈다.
  if(path==='base'){
@@ -496,6 +505,12 @@ async function route(r,env){
     if(b.action==='play')moment(x,'play','처음 같이 놀았던 날 · '+(b.type||'공놀이'),t)
     break
    }
+   // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.
+   case 'game':
+    check(['hide','block','beat','charade','match'].includes(b.id)&&(b.score===undefined||Number.isSafeInteger(b.score)&&b.score>=0&&b.score<=1e6))
+    if(b.score!==undefined)x.games={...x.games,[b.id]:Math.max(x.games?.[b.id]||0,b.score)}
+    if(!q.passed){q.fun=Math.min(100,q.fun+10);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'game','처음 같이 게임한 날',t)}
+    break
    case 'persona':check(typeof b.persona==='string'&&Object.hasOwn(E.personas,b.persona)&&!(me&&!me.adult&&b.persona==='tease'));p.persona=b.persona;break
    case 'rename':p.name=str(b.name,16);p.owner=str(b.owner,16);break
    case 'young':{

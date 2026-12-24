@@ -4,8 +4,8 @@ import {handle} from './core.js'
 import {editKin} from './kin.js'
 const HOME='http://127.0.0.1:8960'
 // 기기 번호·초대처럼 중요한 일은 컴퓨터에서만 한다. AI 열쇠는 잠근 것만 받는다.
-export const reads=['state','mini','progress']
-export const writes=['talk','study','voice','care','remindDone','persona','rename','young','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','base','free','limit','agree','remove']
+export const reads=['state','mini','progress','match']
+export const writes=['talk','study','voice','care','game','match','remindDone','persona','rename','young','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','base','free','limit','agree','remove']
 const pack=v=>new TextEncoder().encode(JSON.stringify(v))
 export const no=(status,error,more)=>({status,type:'application/json',bytes:pack({error,...more})})
 // 식구의 휴대폰: 입양은 할 수 있지만 다른 집으로 들어가거나 초대할 수는 없다.

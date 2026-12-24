@@ -1,0 +1,63 @@
+.stage.beat .walk {
+ position:absolute;inset:0;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;
+ background:linear-gradient(#7bd6ed,#ffefcd 60%,#bbde76 60%);color:#183f46;font:700 17px/1.4 system-ui,sans-serif
+}
+.stage.beat .sun {
+ position:absolute;right:12%;top:14%;width:clamp(60px,18vw,125px);aspect-ratio:1;border-radius:50%;
+ background:#fff9bf;box-shadow:0 0 0 12px #ffe99966,0 0 60px 25px #fff2a6
+}
+.stage.beat .layer {position:absolute;inset:0 -480px 0 0;background-size:480px 100%;will-change:transform}
+.stage.beat .clouds {
+ background-image:radial-gradient(ellipse 70px 16px at 125px 23%,#fffc 98%,transparent),
+ radial-gradient(circle 29px at 114px 21%,#fff 97%,transparent),
+ radial-gradient(ellipse 52px 13px at 376px 34%,#fffd 98%,transparent)
+}
+.stage.beat .hills {
+ background-image:radial-gradient(ellipse 240px 36% at 50% 87%,#84c592 99%,transparent),
+ radial-gradient(ellipse 240px 44% at 0 86%,#66b8aa 99%,transparent),
+ radial-gradient(ellipse 240px 44% at 100% 86%,#66b8aa 99%,transparent)
+}
+.stage.beat .grove {
+ bottom:29%;background-repeat:repeat-x;background-position:left bottom;
+ background-size:480px 100%,480px 100%,480px 100%,480px 100%,480px 19%;
+ background-image:linear-gradient(transparent 91%,#a5d664 91%),
+ radial-gradient(ellipse 47px 17% at 20% 72%,#529f71 96%,transparent),
+ radial-gradient(ellipse 34px 12% at 33% 78%,#78b749 96%,transparent),
+ radial-gradient(ellipse 55px 20% at 77% 67%,#35977d 96%,transparent),
+ linear-gradient(90deg,transparent 19%,#875e49 19% 21%,transparent 21% 32%,#875e49 32% 34%,transparent 34% 76%,#875e49 76% 78%,transparent 78%)
+}
+.stage.beat .road {
+ top:70%;background-color:#ffd89e;border-top:7px solid #fff0b2;border-bottom:9px solid #9fc961;
+ background-image:radial-gradient(ellipse 14px 3px at 13% 9%,#eab57f 95%,transparent),
+ radial-gradient(ellipse 9px 3px at 60% 75%,#e9b075 95%,transparent),
+ radial-gradient(ellipse 18px 4px at 86% 11%,#fff1cb 95%,transparent)
+}
+.stage.beat .walk .pet {position:absolute;width:0;display:block;pointer-events:none}
+.stage.beat .walk .pet img {position:absolute;bottom:0;left:0;transform:translateX(-50%);height:100%;width:auto;max-width:none}
+.stage.beat .target,.stage.beat .print {position:absolute;bottom:18%;border-radius:50%;box-sizing:border-box}
+.stage.beat .target {width:62px;height:62px;border:5px solid #164c58;background:#fffa;box-shadow:0 0 0 4px #fff9}
+.stage.beat .walk:active .target {background:#fff381}
+.stage.beat .print {
+ width:42px;height:42px;transform:translate(-21px,50%);border:3px solid white;background:#087a7a;
+ color:white;box-shadow:0 3px 0 #57392340;line-height:36px;text-align:center;z-index:7
+}
+.stage.beat .print:not(.hold)::after {
+ content:"";position:absolute;left:9px;top:16px;width:18px;height:13px;background:white;border-radius:60% 60% 45% 45%;
+ box-shadow:-9px -9px 0 -5px white,0 -13px 0 -4px white,9px -9px 0 -5px white;transform:rotate(30deg)
+}
+.stage.beat .pair,.stage.beat .second {background:#7645bb}
+.stage.beat .hold {border-radius:22px;background:linear-gradient(90deg,#ae4328 36px,#ff9351 36px);text-align:left;padding-left:10px}
+.stage.beat .choice,.stage.beat .stats,.stage.beat .reply,.stage.beat .hint {
+ position:absolute;left:50%;transform:translateX(-50%);z-index:10;white-space:nowrap;text-align:center;
+ padding:6px 16px;border-radius:24px;background:#fffdf2;box-shadow:0 4px 0 #2446481c
+}
+.stage.beat .choice {top:23%;padding:20px 12px;font-size:19px}
+.stage.beat .levels {display:flex;gap:6px;justify-content:center;margin-top:14px}
+.stage.beat .levels button {min-height:48px;min-width:78px;padding:8px 11px;background:#16585b;color:white;font-size:16px}
+.stage.beat .levels button:nth-child(2) {background:#ab4427}
+.stage.beat .stats {top:6%;background:#164c58;color:white}
+.stage.beat .reply {top:30%;font-size:clamp(23px,5vw,36px)}
+.stage.beat .reply:empty {display:none}
+.stage.beat .hint {bottom:2%;font-size:15px;padding:4px 12px}
+.stage.beat .track {position:absolute;inset:12px 7% auto;height:7px;border-radius:8px;background:#fff9;overflow:hidden}
+.stage.beat .distance {height:100%;background:#167469;transform-origin:left}

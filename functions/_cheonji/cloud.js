@@ -156,5 +156,5 @@ export async function tries({ai},list){
 }
 // 노트북에 두는 사본, 그리고 되돌아갈 때 가져갈 자료. 비밀값은 노트북에 이미 있으므로 보내지 않는다.
 export async function give({db,master}){
- return (await openD1(db,master).list('')).filter(([k])=>k!=='vault')
+ return (await openD1(db,master).list('')).filter(([k])=>k!=='vault'&&!k.startsWith('match/'))
 }

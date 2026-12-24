@@ -1,0 +1,90 @@
+.stage.hide .seek {
+ position:absolute; inset:0; overflow:hidden; isolation:isolate; touch-action:none; user-select:none;
+ background:linear-gradient(#f9efc926,#ffda7120),url(img/scene_yard_day.webp) 48% 66%/cover,#94bc68;
+ color:#343d25; font-size:17px;
+}
+.stage.hide .hint {
+ position:absolute; z-index:4; top:3%; left:50%; transform:translateX(-50%);
+ width:max-content; max-width:96%; padding:8px 16px; text-align:center; line-height:1.4;
+ background:#fff9df; color:#36471d; border:2px solid white; border-radius:24px;
+ box-shadow:0 4px 12px #43280833; pointer-events:none;
+}
+.stage.hide .seek .pet {position:absolute; display:block; width:0; pointer-events:none}
+.stage.hide .seek .pet img {
+ position:absolute; bottom:0; left:0; transform:translateX(-50%); height:100%; width:auto; max-width:none;
+ filter:drop-shadow(0 3px 2px #33230938); pointer-events:auto; touch-action:none;
+}
+.stage.hide .hideout {
+ position:absolute; z-index:2; display:block; padding:0; background:none; touch-action:none;
+ border:0; color:#2c421c; -webkit-tap-highlight-color:transparent;
+}
+.stage.hide .hideout:active {transform:none}
+.stage.hide .hideout:focus-visible {outline:3px solid #fff8bc}
+.stage.hide .hideout::before {
+ content:""; position:absolute; inset:81% 7% 0; border-radius:50%;
+ background:radial-gradient(ellipse,#30200b80,transparent 71%);
+}
+.stage.hide .cover {
+ display:block; position:absolute; bottom:6px; left:50%; translate:-50% 0; transform-origin:50% 95%;
+ box-shadow:inset 0 4px 3px #fff5, inset -6px -9px 9px #35160040,0 3px 2px #37240a44;
+}
+.stage.hide .cover i {position:absolute; display:block}
+.stage.hide .bush {
+ border-radius:52% 48% 32% 35% / 76% 73% 30% 25%;
+ background:radial-gradient(ellipse at 31% 17%,#cce86a,#6ba837 49%,#286233 88%);
+}
+.stage.hide .bush i {
+ width:47%; height:73%; left:-3%; bottom:3%; border-radius:55% 55% 45% 50%;
+ background:radial-gradient(ellipse at 36% 12%,#c6ec71,#69ac36 45%,#357533 82%);
+}
+.stage.hide .bush i:nth-child(2) {left:57%; height:81%}
+.stage.hide .bush i:last-child {
+ left:22%; width:58%; height:75%;
+ background:radial-gradient(circle at 41% 41%,#ffad38 5%,#fff6d9 6% 14%,transparent 15%),
+ radial-gradient(circle at 70% 57%,#ffd650 4%,#fff 5% 12%,transparent 13%),
+ radial-gradient(ellipse at 35% 10%,#a5d851,#387c2e 80%);
+}
+.stage.hide .crate {
+ border-radius:8%; border:4px solid #ab6835;
+ background:repeating-linear-gradient(#e4a456,#ffcc81 29%,#9a542b 32%,#ab6531 33.33%);
+}
+.stage.hide .crate i {
+ inset:0 auto 0 5%; width:13%; border-radius:3px;
+ background:radial-gradient(circle at 50% 12%,#71472a 5%,transparent 6%),
+ radial-gradient(circle at 50% 88%,#71472a 5%,transparent 6%),linear-gradient(90deg,#ffdb93,#da914d);
+ box-shadow:1px 1px 3px #62361988;
+}
+.stage.hide .crate i:nth-child(2) {left:82%}
+.stage.hide .crate i:last-child {inset:34% 35%; width:auto; border-radius:50%; background:#764024; box-shadow:inset 0 4px 3px #492815}
+.stage.hide .rock {
+ border-radius:49% 46% 28% 28% / 73% 64% 28% 24%;
+ background:linear-gradient(143deg,#f8eed4 13%,#bfc4b5 34%,#949e98 35% 61%,#737f80 62%);
+}
+.stage.hide .rock i {inset:15% 56% 68% 21%; border-radius:50%; background:#e4e5ce; rotate:-24deg}
+.stage.hide .rock i:nth-child(2) {inset:69% -4% -2% 65%; background:linear-gradient(#bfc3ac,#6b736d); rotate:7deg}
+.stage.hide .rock i:last-child {inset:80% 75% -3% -4%; background:linear-gradient(#bbc976,#657e32); rotate:0deg}
+.stage.hide .pot {
+ border-radius:9% 9% 30% 30% / 18% 18% 88% 88%;
+ background:linear-gradient(90deg,#b94e34,#ffac71 26%,#e57446 67%,#a84329);
+}
+.stage.hide .pot i:first-child {
+ inset:0 -3% 69%; border-radius:13%; background:linear-gradient(#ffd491,#ed8b53 30%,#d55e3a);
+ box-shadow:0 4px 3px #86331566;
+}
+.stage.hide .pot i:nth-child(2) {inset:55% 12% 36%; border-block:2px solid #ffe7aa}
+.stage.hide .pot i:last-child {
+ inset:37% 36% 17%; border-radius:50%;
+ background:radial-gradient(circle,#ffba32 24%,transparent 26%),radial-gradient(ellipse 22% 50%,#fff7d5 98%,transparent),
+ radial-gradient(ellipse 50% 23%,#fff7d5 98%,transparent);
+}
+.stage.hide .stump {
+ border-radius:46% 46% 23% 21% / 22% 22% 16% 18%;
+ background:linear-gradient(90deg,#4c230733,#ffc46955,transparent 60%,#40200566),
+ repeating-linear-gradient(97deg,#84441f,#bb753a 9%,#80401c 12%,#68371a 14%);
+}
+.stage.hide .stump i:first-child {
+ inset:0 1% 65%; border-radius:50%; border:3px solid #804322;
+ background:repeating-radial-gradient(ellipse,#f5c47b 0 12%,#c18245 14% 18%,#f9d28a 20% 27%);
+}
+.stage.hide .stump i:nth-child(2) {inset:62% 65% 1% -4%; border-radius:100% 0 70% 0; background:linear-gradient(145deg,#d3e866,#559136 60%,#34662b)}
+.stage.hide .stump i:last-child {inset:69% 46% 0 20%; border-radius:0 90% 0 90%; background:linear-gradient(35deg,#38793b,#aacc48)}
