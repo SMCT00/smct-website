@@ -131,9 +131,12 @@ function action(p,t,key,type){
  if(q.sleeping&&!['wake','clean','pet'].includes(key))return reject('지금은 자고 있어요. 먼저 깨워 주세요.')
  switch(key){
  case 'feed':
-  if(q.food>=90)return reject('아직 배가 불러요.')
-  q.food=cap(q.food+(type==='간식'?16:40))
-  q.meals=[...q.meals,t]
+  // 한 번에 조금씩 먹고 한 시간에 열 점쯤 소화한다. 배가 꽉 차도 한 시간쯤 지나면 또 줄 수 있다.
+  if(q.food>=90)return reject('배가 빵빵해요. 조금 놀고 나서 또 주세요.')
+  q.food=cap(q.food+(type==='간식'?8:20))
+  // 응가는 두 번 먹을 때 한 번
+  q.bites=(q.bites||0)+1
+  if(q.bites%2)q.meals=[...q.meals,t]
   break
  case 'play':
   if(q.energy<15||q.food<10)return reject('먼저 배를 채우고 조금 쉴래요.')

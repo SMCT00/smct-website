@@ -123,3 +123,4 @@
 .stage.hide .challenge .hint .pet {position:relative; width:32px; max-height:32px}
 .stage.hide .challenge .hint .pet :is(img,canvas) {left:50%; max-width:32px}
 .stage.hide .challenge .lit .cover {outline:4px solid #fff9bd; filter:drop-shadow(0 0 9px #ffb300)}
+.stage.hide .golden img,.stage.hide .golden canvas{filter:sepia(1) saturate(3.2) brightness(1.15) hue-rotate(-8deg)}

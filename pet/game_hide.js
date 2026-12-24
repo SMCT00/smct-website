@@ -121,7 +121,7 @@ Games.add('hide',{
   }
   function choose(i){
    if(phase!=='seek'||flash>210||signal.aborted||api.paused)return
-   api.tone(i===spot?740:380,135)
+   if(i===spot){api.chime(round);api.confetti(.5,.4,16)}else api.tone(330,135,{type:'triangle'})
    if(i!==spot){
     wrong=i
     flash=520
@@ -204,10 +204,10 @@ Games.add('hide',{
    }
   }
   const memory=mode===2
-  let hearts=3,streak=0,plan,index,elapsed,positions,actors,bar,badge,resume
+  let golden=false,hearts=3,streak=0,plan,index,elapsed,positions,actors,bar,badge,resume
   function status(){
    badge.textContent=(memory?round+'단계':round+'/12판')+'  '+'♥'.repeat(hearts)+'♡'.repeat(3-hearts)
-   api.score(total+'점')
+   api.points(total)
   }
   function next(){
    actors?.forEach(p=>p.remove())
@@ -223,6 +223,11 @@ Games.add('hide',{
    })
    phase=memory?'enter':'peek'
    note.textContent=memory?'한 마리씩 기억해 봐!':round<3?'어디에 숨을까?':'움직임을 따라가 봐!'
+   // 다섯 판에 한 번쯤은 금빛 친구가 나와 점수가 두 배다.
+   golden=!memory&&round>1&&Math.random()<.22
+   actors[0].classList.toggle('golden',golden)
+   if(golden)note.textContent='금빛 친구다! 찾으면 두 배!'
+   api.speed(1+Math.min(.28,(round-1)*.025))
    status()
    arrange()
   }
@@ -291,11 +296,13 @@ Games.add('hide',{
    time=0
    wrong=i!==spot
    if(wrong){
-    hearts--
+    hearts--;api.oops()
     streak=0
     note.textContent='여기 숨었어!'
    }else{
-    const gain=memory?memoryScore(round):flashScore(elapsed,streak++)
+    const gain=(memory?memoryScore(round):flashScore(elapsed,streak++))*(golden?2:1),a=holes[i],at=[a.x/w,1-(a.y+size*.8)/h]
+    api.chime(memory?index:streak-1);api.pop((!memory&&streak>1?streak+'연속! ':'')+'+'+gain,...at,golden||streak>=4)
+    api.confetti(...at,golden?30:streak>=3?20:10)
     total+=gain
     note.textContent=(!memory&&streak>1?streak+'연속! ':'찾았다! ')+'+'+gain+'점'
     api.cry(kind)

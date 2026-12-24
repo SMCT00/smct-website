@@ -32,8 +32,8 @@ function choose(b,round=1,r=[.1,.4,.8,.5]){
 }
 const skills={rabbit:'swap',monkey:'swap',whale:'row',parrot:'turn',turtle:'keep',lizard:'col',snake:'col',chameleon:'tiny'}
 const labels={swap:'모양 바꾸기',row:'가로 물줄기',turn:'블록 돌리기',keep:'블록 맡기기',col:'세로줄 지우기',tiny:'한 칸 받기',dig:'한 칸 파기'}
-Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
- how:'블록을 끌어 마당에 심어 봐요. 가로나 세로로 한 줄을 채우면 꽃을 거둬요. 여러 줄을 함께 또는 연달아 채우면 점수가 더 올라요. 모두 15묶음이에요.',
+Games.add('block',{name:'마당 블록',age:'초등학생부터',icon:'cat',
+ how:'블록을 끌어 마당에 심어 봐요. 가로나 세로로 한 줄을 채우면 꽃을 거둬요. 여러 줄을 함께 또는 연달아 채우면 점수가 더 올라요. 별이 든 칸을 거두면 도움이 하나 늘어요. 모두 15묶음이에요.',
  logic:{board,canPlace,place,clearLines,score,hasMove,choose,rotate},
  start(stage,api){
  const {make,signal,me}=api, skill=skills[me.species]||'dig', extra=['keep','tiny'].includes(skill)
@@ -43,44 +43,51 @@ Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
  const cells=range(64).map(()=>make('div','gbCell')), slots=range(extra?4:3).map(()=>make('div','gbSlot'))
  field.append(...cells);tray.append(...slots);top.append(pet,title,help);root.append(top,field,note,tray,ghost);stage.append(root)
  note.setAttribute('aria-live','polite')
- let b=board(),hand=[],colors=[],round=0,total=0,chain=0,left=2,mode=false,drag=null,joy=0,unit=0
+ let gifts=new Set(),b=board(),hand=[],colors=[],round=0,total=0,chain=0,left=2,mode=false,drag=null,joy=0,unit=0
  const randomHand=()=>choose(b,round,range(4).map(()=>Math.random()))
  function deal(){
   round++
   hand.splice(0,3,...randomHand())
   colors.splice(0,3,...range(3).map((_,i)=>1+(round*2+i)%5))
+  // 두 묶음에 한 번쯤 별이 숨어 온다.
+  if(round>1&&Math.random()<.55){const s=pick(hand.slice(0,3),Math.random());s.gift=Math.floor(Math.random()*s.length)}
+  api.speed(1+Math.min(.16,round*.011))
  }
  function layout(){
   cancel()
   const w=stage.clientWidth,h=stage.clientHeight,wide=w>h*1.25&&h<520
   const side=Math.max(80,Math.min(600,wide?Math.min(h-24,w-242):Math.min(w-24,h-176)))
-  unit=side/8
+  unit=side/8;drawn.length=0
   root.classList.toggle('gbWide',wide)
   root.style.setProperty('--side',side+'px')
   pet.set(pet.act,Math.min(76,wide?52:Math.max(46,(h-side-112)*.75)))
  }
+ const drawn=[]
  function shape(node,s,c,u){
   node.replaceChildren()
   node.style.width=size(s,0)*u+'px';node.style.height=size(s,1)*u+'px'
-  for(const [x,y] of s){
-   const tile=make('span','gbCell grow'+c)
+  for(const [k,[x,y]] of s.entries()){
+   const tile=make('span','gbCell grow'+c+(s.gift===k?' gbGift':''))
    Object.assign(tile.style,{left:x*u+'px',top:y*u+'px',width:u+'px',height:u+'px'})
    node.append(tile)
   }
  }
  function show(msg){
   if(!hand.slice(0,3).some(Boolean)&&round<15)deal()
-  api.score(total+'점')
+  api.points(total)
   title.textContent=me.name+'의 마당'
   help.textContent=mode?'도움 취소':labels[skill]+' '+left+'번'
   help.disabled=!left||(skill==='tiny'&&!!hand[3])
   help.setAttribute('aria-pressed',String(mode))
-  cells.forEach((n,i)=>n.className='gbCell grow'+b[i])
+  // 바뀐 칸과 바뀐 블록만 다시 그린다. 모두 다시 그리면 휴대폰이 한 박자 늦는다.
+  cells.forEach((n,i)=>{const c='gbCell grow'+b[i]+(gifts.has(i)?' gbGift':'');if(n.className!==c)n.className=c})
   slots.forEach((n,i)=>{
+   if(drawn[i]===(hand[i]||0)&&n.firstChild)return
+   drawn[i]=hand[i]||0
    n.replaceChildren();n.classList.toggle('gbSpare',i===3)
    if(hand[i]){
     const piece=make('div','gbPiece')
-    shape(piece,hand[i],colors[i],Math.min(20,(n.clientWidth-6)/size(hand[i],0),(n.clientHeight-6)/size(hand[i],1)))
+    shape(piece,hand[i],colors[i],Math.min(27,(n.clientWidth-10)/size(hand[i],0),(n.clientHeight-10)/size(hand[i],1)))
     n.append(piece)
    }else if(i===3)n.textContent=skill==='keep'?'보관':'한 칸'
   })
@@ -107,10 +114,11 @@ Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
   show(({row:'지울 가로줄을 골라요',col:'지울 세로줄을 골라요',dig:'파낼 칸을 골라요'})[skill]||'도움을 받을 블록을 골라요')
  }
  function change(i){
-  if(skill==='turn')hand[i]=rotate(hand[i])
+  const gift=hand[i].gift
+  if(skill==='turn'){hand[i]=rotate(hand[i]);hand[i].gift=gift}
   if(skill==='swap'){
    const options=shapes.filter(s=>key(s)!==key(hand[i])&&hasMove(b,[s]))
-   hand[i]=pick(options,Math.random())||shapes[0]
+   hand[i]=(pick(options,Math.random())||shapes[0]).map(p=>p.slice());if(gift!=null)hand[i].gift=0
   }
   if(skill==='keep'){
    if(i===3&&hand.slice(0,3).some(Boolean))return show('아래에서 맡길 블록을 골라요')
@@ -124,32 +132,44 @@ Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
  function cancel(){
   if(drag){
    slots[drag.i]?.classList.remove('gbHeld')
-   ghost.replaceChildren();drag=null
-   cells.forEach(n=>n.classList.remove('gbYes','gbNo','gbWater'))
+   ghost.replaceChildren();paint(drag,[],'');drag=null
   }
+ }
+ // 앞에서 칠한 칸만 지우고 새 칸만 칠한다.
+ function paint(d,on,cls){
+  for(const i of d.marks||[])cells[i].classList.remove(d.cls)
+  for(const i of on)cells[i].classList.add(cls)
+  d.marks=on;d.cls=cls
+ }
+ // 손가락이 조금 어긋나도 가장 가까운 빈자리에 맞춰 준다.
+ function snap(s,u,v){
+  const near=[]
+  for(const x of [Math.floor(u),Math.ceil(u)])for(const y of [Math.floor(v),Math.ceil(v)])near.push([Math.hypot(x-u,y-v),x,y])
+  near.sort((a,c)=>a[0]-c[0])
+  const ok=near.find(([far,x,y])=>far<.95&&canPlace(b,s,x,y))||near[0]
+  return [ok[1],ok[2]]
  }
  function move(e){
   const d=drag
   if(!d||d.id!==e.pointerId)return
-  const box=field.getBoundingClientRect(),x=(e.clientX-box.left)/unit,y=(e.clientY-box.top)/unit
-  cells.forEach(n=>n.classList.remove('gbYes','gbNo','gbWater'))
+  const x=(e.clientX-d.box.left)/unit,y=(e.clientY-d.box.top)/unit
   if(mode){
    const a=Math.floor(x),v=Math.floor(y)
    d.targets=x<0||x>=8||y<0||y>=8?[]:skill==='row'?lines[v]:skill==='col'?lines[8+a]:[8*v+a]
-   d.targets.forEach(i=>cells[i].classList.add(skill==='row'?'gbWater':'gbYes'))
+   if(String(d.targets)!==String(d.marks||[]))paint(d,d.targets,skill==='row'?'gbWater':'gbYes')
    return
   }
   const s=hand[d.i],u=x-size(s,0)/2
   const lift=Math.min(60,unit*1.6)/unit
-  const offset=root.classList.contains('gbWide')?Math.min(1,Math.max(0,(8-y)/2)):1
+  const offset=d.wide?Math.min(1,Math.max(0,(8-y)/2)):1
   const v=y-lift*offset-size(s,1)/2
-  d.x=Math.round(u);d.y=Math.round(v)
-  const valid=canPlace(b,s,d.x,d.y)
-  ghost.style.transform='translate('+(field.offsetLeft+u*unit)+'px,'+(field.offsetTop+v*unit)+'px)'
-  for(const [p,q] of s){
-   const a=d.x+p,c=d.y+q
-   if(a>=0&&a<8&&c>=0&&c<8)cells[c*8+a].classList.add(valid?'gbYes':'gbNo')
-  }
+  ghost.style.transform='translate3d('+(d.left+u*unit)+'px,'+(d.top+v*unit)+'px,0)'
+  const [nx,ny]=snap(s,u,v)
+  if(nx===d.x&&ny===d.y)return
+  d.x=nx;d.y=ny
+  const on=[]
+  for(const [p,q] of s){const a=nx+p,c=ny+q;if(a>=0&&a<8&&c>=0&&c<8)on.push(c*8+a)}
+  paint(d,on,canPlace(b,s,nx,ny)?'gbYes':'gbNo')
  }
  function down(e){
   if(api.over||drag||e.button!==0||!e.isPrimary)return
@@ -161,7 +181,7 @@ Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
    if(mode){api.tone(610);change(i);return}
    shape(ghost,hand[i],colors[i],unit);slots[i].classList.add('gbHeld')
   }
-  drag={i,id:e.pointerId};root.setPointerCapture(e.pointerId);api.tone(390,70);move(e)
+  drag={i,id:e.pointerId,box:field.getBoundingClientRect(),left:field.offsetLeft,top:field.offsetTop,wide:root.classList.contains('gbWide')};root.setPointerCapture(e.pointerId);api.tone(390,70);move(e)
  }
  function up(e){
   if(!drag||drag.id!==e.pointerId)return
@@ -173,12 +193,32 @@ Games.add('block',{name:'마당 블록',age:'10~12세',icon:'cat',
    targets.forEach(j=>b[j]=0);used('자리가 생겼어요!');return
   }
   const planted=place(b,hand[i],x,y,colors[i])
-  if(!planted)return show('괜찮아요. 빈자리에 놓아 봐요')
+  if(!planted){api.oops();return show('괜찮아요. 빈자리에 놓아 봐요')}
+  const piece=hand[i];if(piece.gift!=null)gifts.add((y+piece[piece.gift][1])*8+x+piece[piece.gift][0])
   const result=clearLines(planted),n=result.count
-  total+=score(hand[i].length,n,chain);chain=n?chain+1:0
-  b=result.board;hand[i]=null;api.tone(n?780:490,130)
-  if(n)cheer()
-  show(n?(chain>1?chain+'번 연속! ':'')+n+'줄을 거뒀어요!':'잘 심었어요!')
+  const got=score(piece.length,n,chain),stars=[...result.gone].filter(j=>gifts.delete(j)).length
+  total+=got+stars*30;chain=n?chain+1:0;left=Math.min(5,left+stars)
+  b=result.board;hand[i]=null
+  if(n){
+   burst(result.gone,planted);api.chime(chain+n-2);cheer()
+   const spot=[...result.gone],mx=spot.reduce((a,j)=>a+j%8,0)/spot.length,my=spot.reduce((a,j)=>a+(j>>3),0)/spot.length
+   const at=[(field.offsetLeft+(mx+.5)*unit)/stage.clientWidth,(field.offsetTop+(my+.5)*unit)/stage.clientHeight]
+   api.pop((n>1?n+'줄 한꺼번에! ':chain>1?chain+'번 연속! ':'')+'+'+(got+stars*30),...at,n>1||chain>1)
+   if(n>1||chain>1||stars)api.confetti(...at,12+n*6)
+   if(!b.some(Boolean)){total+=100;api.later(()=>{api.pop('마당을 싹 비웠어요! +100',.5,.4,true);api.confetti(.5,.4,34);api.chime(8)},500)}
+  }else api.thud()
+  show(stars?'별을 거뒀어요! 도움이 '+left+'번 남았어요':n?(chain>1?chain+'번 연속! ':'')+n+'줄을 거뒀어요!':'잘 심었어요!')
+ }
+ // 거둔 꽃이 차례로 톡톡 터진다. 위에 덮은 그림만 움직여 다음 블록을 바로 끌 수 있다.
+ function burst(gone,before){
+  if(!root.animate)return
+  const over=make('div','gbBurst');over.setAttribute('aria-hidden','true')
+  over.style.cssText='left:'+field.offsetLeft+'px;top:'+field.offsetTop+'px'
+  ;[...gone].sort((a,c)=>a%8+(a>>3)-c%8-(c>>3)).forEach((j,k)=>{
+   const tile=make('span','gbCell grow'+before[j]);Object.assign(tile.style,{left:j%8*unit+'px',top:(j>>3)*unit+'px',width:unit+'px',height:unit+'px'});over.append(tile)
+   tile.animate([{transform:'scale(1)'},{transform:'scale(1.22)',opacity:1,offset:.35},{transform:'scale(.1) rotate(50deg)',opacity:0}],{duration:300,delay:k*18,fill:'both',easing:'ease-in'})
+  })
+  root.append(over);api.later(()=>over.remove(),320+gone.size*18)
  }
  for(const [event,fn] of Object.entries({pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel}))
   root.addEventListener(event,e=>{if(fn!==cancel||drag?.id===e.pointerId)fn(e)},{signal})

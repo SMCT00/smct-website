@@ -22,7 +22,7 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
    stage.append(box)
   }
   const go=()=>{
-   let left=TIME,right=0,beep=5,card,over=false
+   let left=TIME,right=0,beep=5,card,over=false,fast=false
    const box=make('div','play'),bar=make('div','clock'),fill=make('i'),frame=make('div','card'),what=make('strong'),tip=make('div','tip'),row=make('div','row')
    bar.append(fill);box.append(bar,frame,what,tip,row);stage.append(box)
    const next=()=>{
@@ -31,17 +31,18 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
     what.textContent=api.names[card[0]]+' · '+does[card[1]]
     tip.replaceChildren(make('b',null,'말하지 말고 이렇게 흉내 내요'),make('span',null,like[card[0]]),make('span',null,act[card[1]]))
    }
-   row.append(button('넘기기',()=>{api.tone(300,120);next()}),button('식구가 맞혔다!',()=>{right++;api.score(right+'개');api.tone(660,120);api.later(()=>api.tone(880,180),110);next()},'primary'))
+   row.append(button('넘기기',()=>{api.tone(300,120);next()}),button('식구가 맞혔다!',()=>{right++;api.score(right+'개');api.chime(right);api.pop(right+'개!',.5,.4,right%5===0);api.confetti(.5,.4,14);next()},'primary'))
    api.score('0개');next()
    api.every(dt=>{
     if(over)return
     left-=dt;fill.style.width=Math.max(0,left/TIME*100)+'%'
+    if(left<15000&&!fast){fast=true;api.speed(1.18);api.pop('15초 남았어요!',.5,.3,true)}
     if(left<beep*1000&&beep>0){beep--;api.tone(520,80)}
-    if(left<=0){over=true;box.remove();done(right)}
+    if(left<=0){over=true;api.speed(1);box.remove();done(right)}
    })
   }
   const done=right=>{
-   api.tone(784,400)
+   api.chime(4);if(right)api.confetti(.5,.3,24)
    const box=make('div','ready');box.append(make('h2',null,right+'개 맞혔어요!'),make('p',null,right?'최고의 몸짓이었어요. 휴대폰을 다음 사람에게 넘겨 주세요.':'괜찮아요, 웃었으면 이긴 거예요!'),button('다음 사람',()=>{box.remove();ready()},'primary'),button('여기까지',()=>{box.remove();api.end({score:best,unit:'개',line:'우리 식구 몸짓은 정말 최고야!'})}))
    best=Math.max(best,right);stage.append(box)
   }

@@ -61,3 +61,5 @@
 .stage.beat .hint {bottom:2%;font-size:15px;padding:4px 12px}
 .stage.beat .track {position:absolute;inset:12px 7% auto;height:7px;border-radius:8px;background:#fff9;overflow:hidden}
 .stage.beat .distance {height:100%;background:#167469;transform-origin:left}
+.stage.beat .walk.fever .stats{color:#ffe14d;-webkit-text-stroke:5px #b3261e;paint-order:stroke fill;font-size:28px;font-weight:900}
+.stage.beat .walk.fever .target{border-color:#ffd000;box-shadow:0 0 0 7px #ff5d5d99,0 0 0 14px #ffc93c88,0 0 0 21px #46c16f66}

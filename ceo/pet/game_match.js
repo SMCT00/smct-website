@@ -22,7 +22,7 @@ Games.add('match',{name:'한마음 마당',age:'온 가족',icon:'parrot',logic:
    api.score('통한 마음 '+v.hearts)
    page('mShow',make('h2',null,v.ask),make('p','verdict'+(all?' yes':''),all?'마음이 통했어요!':[...g.values()].some(l=>l.length>1)?[...g.values()].filter(l=>l.length>1).map(l=>l.join(', ')).join(' / ')+' 통했어요!':'모두 달라요. 왜 골랐는지 말해 볼까요?'),
     board(v.options,null,(b,i,pet)=>{const who=g.get(i);b.classList.toggle('picked',!!who);if(who){if(all)pet.set('love');b.append(make('small',null,who.join(', ')))}}),button(v.q+1<v.rounds?'다음 질문':'결과 보기',next,'primary'))
-   if(all){[523,659,784,1047].forEach((f,i)=>api.later(()=>api.tone(f,200),i*110));api.cry(v.options[v.players.find(p=>p.n!=null).n].species)}else api.tone(440,200)
+   if(all){api.chime(v.hearts);api.confetti(.5,.35,26);api.pop('통했다!',.5,.3,true);api.cry(v.options[v.players.find(p=>p.n!=null).n].species)}else api.tone(440,200)
   }
   const finish=v=>api.end({score:v.hearts,unit:'번 통했어요',line:v.hearts>=3?'우리는 정말 한마음이야!':'서로 몰랐던 마음을 알게 됐네!'})
   const choose=()=>page('mReady',make('h2',null,'어떻게 할까요?'),button('각자 휴대폰으로',far,'primary'),make('p',null,'식구들도 자기 휴대폰에서 한마음 마당을 열면 만나요.'),button('이 휴대폰 하나로',count),make('p',null,'돌려 가며 한 명씩 몰래 골라요.'))

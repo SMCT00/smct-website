@@ -205,6 +205,7 @@ function scenery(q,t){
 }
 // 나이에 맞는 모습: 아기는 dog, 자라면 dog_teen·dog_adult·dog_old
 const lookOf=p=>globalThis.Grow?.look(p.species,E.stageOf(p,now()))||p.species
+let gauge={}
 function home(q){
  const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),shape=lookOf(q),key=q.id+q.species+(live?'live':'')+stage
  globalThis.Film?.sleep(q.sleeping||!!q.rest);globalThis.Film?.sulk(q.sulking);$('#cloud').hidden=!q.sulking
@@ -222,9 +223,11 @@ function home(q){
  $('#bars').replaceChildren()
  for(const [key,label] of Object.entries({food:'먹이',energy:'체력',hygiene:'청결',fun:'재미',love:'사랑'})){
   const box=el('label',label),meter=el('meter')
-  meter.max=100;meter.value=q[key];meter.title=Math.round(q[key])+'점'
-  box.append(meter);$('#bars').append(box)
+  meter.max=100;meter.value=q[key];box.dataset.key=key
+  const up=gauge.id===q.bornAt?Math.round(q[key]-gauge[key]):0
+  box.append(meter,el('b',String(Math.round(q[key]))));if(up>=2)box.append(el('i','+'+up,'plus'));$('#bars').append(box)
  }
+ gauge={id:q.bornAt,food:q.food,energy:q.energy,hygiene:q.hygiene,fun:q.fun,love:q.love}
  $('#care').replaceChildren()
  for(const k of ['feed','play','clean','wash',q.sleeping?'wake':'sleep','pet']){
   const b=button(labels[k],()=>choose(k))

@@ -46,7 +46,7 @@ function song(beat,rate){
  for(const [at,n] of tune){note(n,at,1.1,'sine',.17);note(n+12,at,.5,'sine',.035)}
  return c.startRendering()
 }
-Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
+Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:'dog',
  how:'발자국이 발밑 원에 닿을 때 어디든 톡 눌러요. 긴 띠는 끝까지 꾹, 보라색 두 개는 연달아 두 번 눌러요.',
  logic:{chart,judge,score,tempos},
  start(stage,api){
@@ -98,7 +98,7 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
    source.start(audio.currentTime+Math.max(0,-pos),Math.max(0,pos)%buffer.duration)
    began=audio.currentTime-pos
   }
-  master.gain.value=document.querySelector('#sound')?.checked===false?0:.48
+  master.gain.value=api.loud?.()===false?0:.48
  }
  if(audio)song(beat,audio.sampleRate).then(b=>{if(!signal.aborted)buffer=b}).catch(()=>{})
  function layout(){
@@ -133,16 +133,16 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
  }
  function tally(){
   stats.textContent=combo+' 연속'
-  api.score(score(perfect,good,index,bonus)+'점')
+  api.score(score(perfect,good,index,bonus)+'점');world.classList?.toggle('fever',combo>=15)
  }
  function resolve(result){
   notes[index++].el?.remove();held=null;flash=time
-  if(result==='놓침')combo=0
+  if(result==='놓침'){if(combo>=10)api.oops?.();combo=0}
   else{
    if(result==='딱!')perfect++;else good++
    jump=time
    if(++combo%10===0){
-    bonus+=2
+    bonus+=2;api.pop?.(combo+'번 연속!',.5,.22,combo>=20);api.confetti?.(.32,.55,12+Math.min(20,combo/2));api.chime?.(combo/10)
     if(group.length<5){
      const pet=api.animal(friends.shift(),'roam')
      group.push(pet);world.append(pet);layout();api.cry(pet.species)
@@ -171,7 +171,8 @@ Games.add('beat',{name:'박자 산책',age:'중고생',icon:'dog',
   const n=notes[index]
   if(!n)return
   const grade=judge(time-count-n.time)
-  api.tone(grade==='놓침'?300:760,75,{gain:.09})
+  // 맞힐수록 음이 한 계단씩 올라간다.
+  api.tone(grade==='놓침'?300:523.25*2**([0,2,4,7,9,12,14,16,19,21][combo%10]/12),110,{gain:.15,type:'triangle'})
   if(grade==='놓침'){message.textContent='조금만 기다려요';flash=time;return}
   if(n.duration){
    held=n;n.grade=grade;pointer=e.pointerId;world.setPointerCapture(pointer)
