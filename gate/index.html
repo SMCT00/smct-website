@@ -11,6 +11,7 @@
 <link id="gMf" rel="manifest" href="/ceo/manifest.webmanifest">
 <script>/* 2026-12-09 로그인 전에 '홈 화면에 추가'해도 앱마다 확정 아이콘이 들어가게: 다음 주소(next)로 앱을 고른다 */
 (function(){var q=new URLSearchParams(location.search),n=q.get('next')||'',a=q.get('app')||'',k,m;
+if(n.indexOf('/mypet')===0||n.indexOf('/ceo/pet')===0){document.getElementById('gIco').href=document.getElementById('gTouch').href='/pet/img/icon-192.png';document.getElementById('gMf').href='/mypet/manifest.webmanifest';return}
 if(n.indexOf('/acct/')===0){k='settle';m='/icons/settle/acct.webmanifest'}else if(n.indexOf('/ceo/settle')===0){k='settle';m='/icons/settle/ceo.webmanifest'}
 else if(n.indexOf('/jeongsan')===0||a==='jeongsan'){k='expense';m='/jeongsan/manifest.webmanifest'}else{k='superapp';m='/ceo/manifest.webmanifest'}
 document.getElementById('gIco').href='/icons/'+k+'/favicon-32.png';document.getElementById('gTouch').href='/icons/'+k+'/apple-touch-icon.png';document.getElementById('gMf').href=m;})();</script>
@@ -89,7 +90,7 @@ const q = new URLSearchParams(location.search);
 const APPS = {
   room: { home: "/room/", pre: ["/room/"], label: "직원방" },
   jeongsan: { home: "/jeongsan/install.html", pre: ["/jeongsan/"], label: "3_현장경비앱" },
-  ceo: { home: "/ceo/", pre: ["/ceo/"], label: "1_슈퍼앱 · 대표 전용" },
+  ceo: { home: "/ceo/", pre: ["/ceo/", "/mypet/"], label: "1_슈퍼앱 · 대표 전용" },
   acct: { home: "/acct/settle", pre: ["/acct/"], label: "2_정산서앱 · 경리 보기" },
   ai: { home: "/interior", pre: ["/interior"], label: "AI 인테리어 스튜디오", pub: true, days: 3 },
   color: { home: "/color", pre: ["/color"], label: "외벽 색상 시뮬레이터", pub: true, days: 30 },
@@ -108,7 +109,8 @@ async function api(p, body) {
   if (!r.ok || d.ok === false) throw new Error(d.err || "잠시 뒤 다시 해 주세요");
   return d;
 }
-$("appName").textContent = AP.label;
+const PET = APP === "ceo" && /^\/(mypet|ceo\/pet)(\/|$)/.test(next); // 천지창조 대표님 자리
+$("appName").textContent = PET ? "천지창조 · 대표님 기기 연결" : AP.label;
 if (AP.pub) {
   document.title = AP.label + " 입장 · SMCT건설";
   $("s1t").textContent = "성함과 휴대폰 번호를 넣어 주세요";
@@ -121,6 +123,7 @@ if (AP.pub) {
 }
 if (APP === "acct") { $("note").innerHTML = "경리 정산 화면은 <b>직원명단에 등록된 휴대폰</b>으로 들어갑니다. 인증코드는 <b>대표님 웍스</b>로 갑니다 — 대표님께 코드를 받아 넣으세요. 한 번 인증하면 이 기기에서 180일 동안 바로 열립니다."; }
 if (APP === "ceo") { $("note").innerHTML = "슈퍼앱은 <b>대표님 휴대폰 번호</b>로만 들어갑니다. 코드 확인 뒤 <b>대표 비밀번호</b>를 한 번 더 넣습니다(2중 잠금)."; }
+if (PET) { document.title = "천지창조 · 대표님 기기 연결"; $("note").innerHTML = "처음 한 번만 <b>대표님 휴대폰 번호</b>로 문자 인증을 하면 천지창조가 바로 열립니다.<br><b>식구 휴대폰</b>은 여기서 인증하지 말고, 천지창조 설정의 <b>가족 초대</b>에서 만든 링크로 여세요."; }
 $("phone").value = localStorage.getItem("smct_gate_phone") || "";
 $("phone").addEventListener("input", (e) => (e.target.value = fmt(e.target.value)));
 $("code").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) $("b2").click(); });
