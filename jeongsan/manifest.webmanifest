@@ -27,6 +27,34 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/jeongsan/app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "영수증 올리기",
+      "url": "/jeongsan/#up",
+      "icons": [
+        {
+          "src": "/icons/expense/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "올린 내역",
+      "url": "/jeongsan/#list",
+      "icons": [
+        {
+          "src": "/icons/expense/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

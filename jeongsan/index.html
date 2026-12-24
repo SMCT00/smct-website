@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="현장경비앱">
-<link rel="apple-touch-icon" href="/icons/expense/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/jeongsan/app-apple-180.png">
 <link rel="icon" href="/icons/expense/favicon-32.png" sizes="32x32"><link rel="icon" href="/icons/expense/favicon.ico">
 <style>
 :root{--navy:#0E1B33;--navy2:#16284A;--gold:#C9A44C;--gold2:#E6CD8A;--ink:#1B2433;--line:#D9DEE7;--bg:#F3F5F9;--red:#B3261E}
@@ -136,9 +136,9 @@ async function api(p, o = {}) {
   if (!r.ok || d.ok === false) throw new Error(d.err || "오류");
   return d;
 }
-function logout() { S.token = ""; S.me = null; localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); render(); }
+function logout() { S.token = ""; S.me = null; localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); localStorage.removeItem("js_home"); render(); }
 // Rev04(문자인증 Rev02): 직원번호·비번 없음 — 이 휴대폰이 문자인증돼 있으면 등록된 직원 계정으로 자동 로그인
-function toGate() { location.replace("/gate/?app=jeongsan&next=" + encodeURIComponent("/jeongsan/" + location.hash)); }
+function toGate() { location.replace("/jeongsan/login?app=jeongsan&next=" + encodeURIComponent("/jeongsan/" + location.hash)); }
 let autoTries = 0;
 async function autoLogin() {
   if (autoTries++ >= 2) { $("#root").innerHTML = `<div class="login"><div class="box"><b>자동 로그인이 되지 않습니다.</b><p class="muted">인터넷 연결을 확인하고 다시 열어 주세요.</p><button class="btn" onclick="location.reload()">다시 열기</button><button class="btn line" onclick="leavePhone()">휴대폰 인증 다시 하기</button></div></div>`; return; }
@@ -154,20 +154,17 @@ async function autoLogin() {
 async function leavePhone() {
   if (!confirm("이 휴대폰의 입장 인증을 지울까요? 다시 들어오려면 대표님께 문자코드를 받아야 합니다.")) return;
   try { await fetch("/api/gate/leave", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ app: "jeongsan" }) }); } catch (e) {}
-  localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); toGate();
+  localStorage.removeItem("js_token"); localStorage.removeItem("js_me"); localStorage.removeItem("js_home"); toGate();
 }
 
 // ───── 설치 버튼(안드로이드 크롬)
 let deferred = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; render(); });
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 function installCard() {
   if (standalone()) return "";
   if (deferred) return `<div class="card install"><b>PC·휴대폰에 앱으로 설치하기</b><div class="muted" style="color:#5C4511">설치하면 바탕화면 아이콘으로 바로 열립니다.</div><button class="btn gold" onclick="doInstall()">앱 설치</button></div>`;
-  if (isIOS) return `<div class="card install"><b>아이폰 설치:</b> 사파리 아래쪽 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.</div>`;
-  // 2026-12-08: 설치 창이 바로 안 뜨는 브라우저(이미 설치함·엣지 등)도 방법을 보여 준다
-  return `<details class="card install"><summary><b>앱으로 설치하는 방법</b></summary><div class="muted" style="color:#5C4511">안드로이드: 크롬 오른쪽 위 ⋮ → 「앱 설치」 또는 「홈 화면에 추가」<br>PC: 주소창 오른쪽 끝 설치 아이콘(⊕) 또는 크롬·엣지 메뉴 ⋮ → 「앱 설치」<br>이미 설치했으면 바탕화면·홈 화면 아이콘으로 여세요.</div></details>`;
+  return `<div class="card install"><b>앱으로 설치하면 아이콘을 눌러 바로 열립니다</b><a class="btn gold" style="text-decoration:none;text-align:center;display:block" href="/jeongsan/install">설치 방법 보기</a></div>`;
 }
 async function doInstall() { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; render(); }
 
@@ -213,13 +210,18 @@ async function pgHome() {
   loadMe().then(() => { if (S.unsorted && $("#uns")) $("#uns").innerHTML = `<div class="card alert"><h2 style="color:var(--red)">미분류 ${S.unsorted}건 — 현장을 골라 주세요</h2><div class="muted">영수증 주소를 못 읽은 경비입니다. 내역에서 [현장 고르기]를 누르세요.</div><button class="btn line" onclick="go('list')">내역에서 고르기</button></div>`; }).catch(() => {});
   try {
     S.ym = todayStr().slice(0, 7);
+    let last = null; try { last = JSON.parse(localStorage.getItem("js_home") || "null"); } catch (e) {} // 지난번 금액을 먼저 보여 준다
+    if (last && last.no === S.me.no && last.ym === S.ym) { $("#tot").textContent = won(last.tot) + "원"; $("#cnt").textContent = last.cnt; } else last = null;
     const d = await api("report?ym=" + S.ym);
+    if (!$("#tot")) return; // 기다리는 사이 다른 탭으로 옮김
     const rows = d.rows.filter((r) => r.no === S.me.no);
     const tot = rows.reduce((a, r) => a + r.amt, 0), n = rows.reduce((a, r) => a + r.n, 0);
-    countTo($("#tot"), tot, "원"); $("#cnt").textContent = `${S.ym} · ${n}건${d.closed ? " · 마감됨" : ""}`;
+    if (last && last.tot === tot) $("#tot").textContent = won(tot) + "원"; else countTo($("#tot"), tot, "원");
+    $("#cnt").textContent = `${S.ym} · ${n}건${d.closed ? " · 마감됨" : ""}`;
+    localStorage.setItem("js_home", JSON.stringify({ no: S.me.no, ym: S.ym, tot, cnt: $("#cnt").textContent }));
     const bs = {}; rows.forEach((r) => (bs[r.site] = (bs[r.site] || 0) + r.amt));
     $("#bysite").innerHTML = Object.keys(bs).length ? `<table>${Object.entries(bs).sort((a, b) => b[1] - a[1]).map(([s, a]) => `<tr><td>${esc(s)}</td><td class="n">${won(a)}</td></tr>`).join("")}</table>` : "아직 올린 경비가 없습니다.";
-  } catch (e) { $("#bysite").textContent = e.message; }
+  } catch (e) { if ($("#bysite")) $("#bysite").textContent = e.message; }
 }
 
 function siteOptions(first) {
@@ -535,7 +537,13 @@ async function saveStaff(no) {
 }
 async function rmStaff(no, nm) { if (!confirm(nm + " 직원을 삭제할까요? (올린 기록은 남습니다)")) return; try { await api("staff/" + no, { method: "DELETE" }); toast("삭제했습니다"); pgAdm(); } catch (e) { toast(e.message); } }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/jeongsan/sw.js", { scope: "/jeongsan/" }).catch(() => {});
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/jeongsan/sw.js", { scope: "/jeongsan/" }).catch(() => {});
+  // 새 화면이 받아졌고 아직 아무것도 누르지 않았으면 바로 새 화면으로(쓰는 중이면 다음에 열 때)
+  let used = false; ["pointerdown", "keydown"].forEach((t) => addEventListener(t, () => { used = true; }, { once: true, passive: true }));
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "new-screen" && !used && !sessionStorage.getItem("js_fresh")) { sessionStorage.setItem("js_fresh", "1"); location.reload(); } });
+}
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (S.token && ["up", "list"].includes(t) && t !== S.tab) go(t); }); // 아이콘을 길게 눌러 여는 바로가기
 // 저장된 로그인으로 화면부터 바로 그리고(현장 약한 신호 대비), 서버 자료가 오면 다시 그림
 const SC = JSON.parse(localStorage.getItem("js_cache") || "null"); if (SC) { S.sites = SC.sites || []; S.cats = SC.cats || []; }
 render();
