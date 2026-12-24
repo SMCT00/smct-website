@@ -27,9 +27,13 @@ function gate(){
   return {spoke,done:spoke&&still>.9}
  }
 }
+// 아이폰: 들을 때와 말할 때 소리 길이 다르다. 말로 대화하는 동안에는 무음 스위치가 켜져 있어도 대답이 들리게 한다.
+let idle='auto'
+const way=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}
 class Ear{
  async start(){
   const fail=e=>{this.free();if(!this.gone){this.onerror?.({error:e});this.onend?.()}}
+  way('play-and-record')
   try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){return fail(/NotAllowed|Security/.test(e?.name)?'not-allowed':'audio-capture')}
   if(this.gone||this.over)return this.free(),this.gone||this.onend?.()
@@ -72,11 +76,11 @@ class Ear{
   this.over=true
   try{this.from?.disconnect();this.tap?.disconnect()}catch{}
   this.stream?.getTracks().forEach(t=>t.stop());this.context?.close?.().catch(()=>{})
-  this.stream=this.context=this.from=this.tap=null
+  this.stream=this.context=this.from=this.tap=null;way(idle)
  }
  stop(){if(this.finish)this.finish();else this.over=true}
  abort(){this.gone=true;this.stopper?.abort();this.free()}
 }
-Ear.at='/api/';Ear.gate=gate;Ear.wav=wav;Ear.shrink=shrink
+Ear.rest=t=>{idle=t;way(t)};Ear.at='/api/';Ear.gate=gate;Ear.wav=wav;Ear.shrink=shrink
 globalThis.Ear=Ear;Ear.ok=ok
 })()

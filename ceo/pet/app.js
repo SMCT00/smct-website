@@ -388,21 +388,36 @@ function route(){
 function draw(){
  if(!P||adopting){show('join');return}
  if(guest){$('nav a[href="#friends"]').hidden=!lists.kin?.adult;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
- $('#kidsTab').hidden=!lists.parent;$('#noAI').hidden=!lists.kin?.adult||lists.friends.length>0||!!lists.base?.on;$('#together').hidden=!lists.kin||lists.kin.adult
+ $('#kidsTab').hidden=!lists.parent;$('#noAI').hidden=!lists.kin?.adult||lists.friends.length>0||!!lists.base?.on;$('#together').hidden=!lists.kin||lists.kin.adult;$('#appleTip').hidden=!apple||installed
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
- const q=E.tick(P,now()),hash=location.hash.slice(1)
+ const q=E.tick(P,now()),hash=/^#in=/.test(location.hash)?'setup':location.hash.slice(1)
  if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
  if(hash==='family'){show(hash);family(q);return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'){show(hash);learned();book();return}
  if(hash==='friends'){show(hash);friends();return}
- if(hash==='setup'){show(hash);setup(q);$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
+ if(hash==='setup'){show(hash);setup(q);$('#apple').hidden=!apple||installed;$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
  show('home');home(q);historyView()
 }
 // 안드로이드에서는 바탕화면 앱에 아이의 종류와 이름만 건넨다. 앱이 없으면 받는 곳으로 간다.
+const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
+const openOut=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
 const droid=away&&/Android/i.test(navigator.userAgent||'')
+// 아이패드는 스스로를 맥이라고 말해서 손가락 화면인지도 본다.
+const apple=away&&(/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||/Macintosh/.test(navigator.userAgent||'')&&navigator.maxTouchPoints>1),installed=navigator.standalone===true
+// 홈 화면 앱이 지금 주소(연결 표가 붙은)로 열리도록 시작 주소를 정해 둔 파일을 뗀다.
+if(apple&&guest)$('link[rel=manifest]')?.remove()
+click('#appleGo',async()=>{
+ if(guest){
+  const {link}=await api('link',{})
+  history.replaceState(null,'',new URL(link).hash)
+  $('#appleCopy input').value=link
+ }
+ $('#appleCopy').hidden=!guest;$('#appleSteps').hidden=false
+})
+click('#appleCopy button',()=>navigator.clipboard.writeText($('#appleCopy input').value).then(()=>notice('복사했어요.')))
 let look=''
 const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+(look?'&look='+look:'')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
 let kid
@@ -787,7 +802,21 @@ click('#study',async()=>{
  }finally{clearInterval(timer);activity([]);$('#study').disabled=false;await sync();book()}
 })
 selectPet('dog')
+// 들어올 표가 없을 때: 막다른 길로 두지 않고 연결 주소를 붙여 넣게 한다.
+function again(line){
+ const f=el('form'),i=el('input'),b=el('button','들어가기','primary')
+ $('#gate h2').textContent=line
+ i.required=true;i.placeholder='받은 주소 붙여 넣기';i.setAttribute('aria-label','연결 주소')
+ f.append(i,b);f.onsubmit=e=>{e.preventDefault();run(async()=>{
+  const token=i.value.match(/#in=([a-f0-9]{64})/)?.[1]
+  if(!token)fail('주소를 처음부터 끝까지 복사해 붙여 넣어 주세요.')
+  await api('enter',{token});location.reload()
+ })}
+ $('#gate form')?.remove();$('#gate p')?.remove()
+ $('#gate').append(el('p',installed?'사파리에서 키우던 친구는 사파리의 설정 → 아이폰 홈 화면에 넣기에서 주소를 복사해 오면 이어져요.':'받은 초대 주소가 있으면 여기에 붙여 넣어도 돼요.'),f)
+}
 run(async()=>{
+ let late=''
  const token=guest&&location.hash.match(/^#in=([a-f0-9]{64})$/)?.[1]
  // 카톡 안에서는 말로 대화와 아이콘 만들기가 안 되어, 초대를 쓰기 전에 크롬·사파리로 옮긴다.
  if(token&&inKakao){
@@ -796,12 +825,14 @@ run(async()=>{
  }
  if(token){
   history.replaceState(null,'',location.pathname)
-  try{await api('enter',{token})}catch(e){$('#gate h2').textContent=e.userMessage||'초대 링크를 열지 못했어요.';return}
+  // 표가 끝났어도 이 기기가 이미 들어와 있으면 그대로 연다.
+  // 아이폰 홈 화면 앱은 늘 같은 주소로 열린다. 이미 쓴 표면 다시 내지 않는다.
+  if(localStorage.getItem('entered')!==token)try{await api('enter',{token});localStorage.setItem('entered',token)}catch(e){late=e.userMessage||'초대 링크를 열지 못했어요.'}
  }
  const back=/[?&]code=/.test(location.search||'')?new URLSearchParams(location.search):new Map()
  if(back.has('code'))history.replaceState(null,'',location.pathname)
  await globalThis.Film?.ready
- try{await sync()}catch(e){if(guest&&!P)$('#gate h2').textContent=e.userMessage||'잠시 뒤 다시 열어 주세요.';throw e}
+ try{await sync()}catch(e){if(guest&&!P)again(late||e.userMessage||'잠시 뒤 다시 열어 주세요.');throw e}
  if(back.has('code'))await loggedIn(back)
  seen()
 })
@@ -958,6 +989,8 @@ async function say(text){
    // 목소리가 늦으면 기다리지 않고 휴대폰 목소리로 바로 대답한다.
    const audio=await(session?Promise.race([next,new Promise(r=>setTimeout(r,2500))]):next)
    next=get(i+1)
+   // 아이폰은 마이크를 쓰고 나면 소리가 잠깐 멈춰 있어 다시 켠 뒤 낸다.
+   if(audio&&context.state!=='running')await Promise.race([context.resume?.().catch(()=>{}),new Promise(r=>setTimeout(r,600))])
    await play(parts[i],audio,signal)
   }
  }finally{if(playback===job)silence()}
@@ -967,7 +1000,7 @@ function phase(label){
  $('#dialogue').textContent=session?'대화 끝내기':'말로 대화'
 }
 function endDialogue(label=''){
- session=0
+ session=0;if(globalThis.Ear)Ear.rest('auto')
  recognizer?.abort();recognizer=null
  silence();phase(label)
 }
@@ -977,12 +1010,10 @@ function interrupt(e){
  silence()
 }
 document.addEventListener('click',interrupt,true)
-const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
-const openOut=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
 let bad=0
 function micTrouble(code){
  if(code==='limit')return '오늘 들을 수 있는 시간을 다 썼어요. 글로 말해 주세요.'
- if(code==='not-allowed')return inKakao?'카톡 안에서는 마이크가 막혀요. 크롬이나 사파리로 열어 주세요.':'마이크가 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.'
+ if(code==='not-allowed')return inKakao?'카톡 안에서는 마이크가 막혀요. 크롬이나 사파리로 열어 주세요.':apple?'마이크가 막혀 있어요. 아이폰 설정의 앱 → Safari → 마이크에서 허용으로 바꿔 주세요.':'마이크가 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.'
  if(code==='audio-capture')return '마이크를 찾지 못했어요. 다른 앱이 쓰고 있는지 봐 주세요.'
  return '듣기 연결이 끊겼어요. 인터넷을 확인하고 다시 눌러 주세요.'
 }
@@ -1035,6 +1066,7 @@ click('#dialogue',()=>{
  silence();unlock();quiet=bad=0
  // 아이폰은 누른 순간에 한 번 소리를 열어 두어야 나중에 말할 수 있다.
  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}
+ Ear.rest('playback')
  listen(session=++serial)
 })
 
