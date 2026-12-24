@@ -20,20 +20,29 @@ function posed(b,name){
  b.base.style.opacity=p?0:1;b.act.style.opacity=p?1:0
  if(p){b.act.style.height=p.ratio*b.tall+'%';if(b.act.getAttribute('src')!==p.src)b.act.src=p.src;b.act.className='film still '+name}
 }
+// 산책: 마당으로 나가 옆모습으로 걸어갔다가 돌아온다. 발이 미끄러져 보이지 않게 걷는 빠르기에 맞춰 풍경을 움직인다.
+const OUT=10400
+function outing(b,img){
+ const room=b.box.closest('#scene');if(!room)return
+ const h=room.clientHeight,w=room.clientWidth,roam=list[b.species].roam,far=(roam[2]||.4)*.9*img.clientHeight/roam[0]*OUT/2000*.92
+ const go=Math.max(0,Math.min(w*.17,far*.3,(w*1.06-img.clientWidth)/2)),pan=Math.min(Math.max(0,Math.max(w,h*1.5)*1.06-w),far-2*go)
+ room.style.setProperty('--go',go+'px');room.style.setProperty('--pan',pan/2+'px');room.style.setProperty('--out',OUT+'ms');room.classList.remove('outing');void room.offsetWidth;room.classList.add('outing')
+}
 function put(b,name){
- const [tall,time]=list[b.species][name],img=document.createElement('img')
+ const [tall,time]=name==='stroll'?[list[b.species].roam[0]*(b.species==='snake'?1:1.3),OUT]:list[b.species][name],img=document.createElement('img')
  img.alt='';img.className='film';img.style.height=tall*b.tall+'%'
  b.name=name
  img.onload=()=>{
   if(b.name!==name||!b.box.isConnected){img.remove();return}
+  if(name==='stroll'){outing(b,img);img.classList.add('stroll')}
   const old=[...b.box.querySelectorAll('.film')].filter(i=>i!==img)
   img.style.opacity=1
   setTimeout(()=>old.forEach(i=>i.remove()),240)
-  if(name===acting)until=performance.now()+time-120
+  if(name===acting)until=performance.now()+time-(name==='stroll'?0:120)
  }
  img.onerror=()=>{img.remove();if(name===acting)acting=''}
  // 한 번짜리 동작은 주소를 달리해야 처음부터 다시 보인다.
- img.src='img/film/'+b.species+'_'+name+'.webp'+(['idle','talk','sleep'].includes(name)?'':'?'+ ++seen)
+ img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','stroll'].includes(name)?'':'?'+ ++seen)
  b.box.append(img)
 }
 function tick(){
@@ -42,19 +51,26 @@ function tick(){
   if(!b.box.isConnected){if(b.lived)boxes.delete(b);continue}
   b.lived=true
   if(b.base){posed(b,acting&&poses[b.species][acting]?acting:sleeping&&poses[b.species].sleep?'sleep':'idle');continue}
-  const f=list[b.species],want=acting&&f[acting]?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':'idle'
-  if(b.name!==want)put(b,want)
+  const f=list[b.species],want=acting&&(f[acting]||acting==='stroll'&&f.roam)?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':'idle'
+  if(b.name!==want){if(b.name==='stroll')b.box.closest('#scene')?.classList.remove('outing');put(b,want)}
  }
 }
 setInterval(()=>{if(!document.hidden)tick()},120)
 // 이름들 가운데 영상이 있는 첫 동작을 한 번 보여 준다(eat, eat2 …처럼 여러 개면 그때그때 고른다).
 function play(species,names){
+ // 자는 동안에는 쓰다듬어도 일어나지 않고 그대로 잔다.
+ if(sleeping&&names[0]!=='doze')return true
  if(still(species)){
   const n=names.map(n=>alias[n]||n).find(n=>poses[species][n])
   if(!n)return false
   acting=n;until=performance.now()+4200;tick();return true
  }
  for(const n of names){
+  if(n==='stroll'&&list[species]?.roam&&document.querySelector('#touch .art.live')){
+   acting=n;until=performance.now()+OUT+3000
+   for(const b of boxes)if(b.name===n)b.name=''
+   tick();return true
+  }
   const found=Object.keys(list[species]||{}).filter(k=>k.replace(/\d+$/,'')===n)
   if(!found.length)continue
   acting=found[Math.floor(Math.random()*found.length)];until=performance.now()+9000
@@ -63,11 +79,17 @@ function play(species,names){
  }
  return false
 }
-const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['walk','ball','love'],wash:['wash','love'],clean:['love'],pet:['love'],sleep:['doze']}
+const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],wash:['wash','love'],clean:['love'],pet:['love']}
 globalThis.Film={ready,has,play,picture,
- care:(species,k,type)=>play(species,acts[type]||acts[k]||[]),
- sleep(on){sleeping=on},
- make(species,tall=53){const box=document.createElement('div');box.className='art live'
+ busy:()=>!!acting,
+ care:(species,k,type)=>k==='sleep'||play(species,acts[type]||acts[k]||[]),
+ // 잠들 때 한 번만 하품하며 눕고, 그 뒤로는 숨만 쉰다. 이미 자고 있었으면 바로 자는 모습이다.
+ sleep(on){
+  const b=on&&!sleeping&&[...boxes].find(b=>b.name&&b.box.isConnected)
+  sleeping=on
+  if(b)play(b.species,['doze']);else if(!on&&acting==='doze')acting=''
+ },
+ make(species,tall=53){document.querySelector('#scene')?.classList.remove('outing');const box=document.createElement('div');box.className='art live'
   const b={box,species,tall,name:''}
   if(still(species)){
    b.base=document.createElement('div');b.base.className='film still base';b.base.style.height=tall+'%'

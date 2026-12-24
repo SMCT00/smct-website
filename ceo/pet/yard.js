@@ -24,16 +24,20 @@ function act(k,name,ms){
  k.node.style.transition='';k.body.className='body '+name
  face(k,name);k.until=performance.now()+(ms||Film.picture(k.species,name)?.time||4500)
  k.doing=name
+ if(k.high){k.node.style.transition='bottom 1.4s ease-in-out';stand(k)}
  if(Math.random()<.6)say(k,one(words[name]))
 }
 function rest(k){
- k.doing='';k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
+ k.doing='';if(k.high){k.node.style.transition='bottom 1.4s ease-in-out';stand(k)}k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
 }
 // 깊이: 0은 바로 앞, 1은 집 앞. 멀수록 위로 올라가고 작아진다.
 const near=k=>1-k.z*.55,tall=k=>k.size*near(k)
 function stand(k){
- k.node.style.bottom=(k.high?60-k.z*8:4+k.z*36)+'%'
- k.node.style.zIndex=k.high?120:100-Math.round(k.z*90)
+ // 하늘을 나는 아이도 잘 때는 풀밭에 내려온다.
+ const high=k.high&&k.doing!=='sleep'
+ k.node.classList.toggle('air',high)
+ k.node.style.bottom=(high?60-k.z*8:4+k.z*36)+'%'
+ k.node.style.zIndex=high?120:100-Math.round(k.z*90)
  k.node.style.setProperty('--tall',tall(k))
 }
 function walk(k){
@@ -51,11 +55,13 @@ function walk(k){
 function tick(){
  if(!box?.isConnected||document.hidden)return
  const t=performance.now()
- for(const k of kids.values())if(t>k.until){
+ for(const k of kids.values()){
+  if(k.asleep){if(k.doing!=='sleep')act(k,'sleep');continue}
+  if(t<=k.until)continue
   if(k.doing){rest(k);continue}
   const r=Math.random(),can=['eat','ball','wash','love','sleep'].filter(n=>Film.picture(k.species,n))
   if(r<.5||!can.length)walk(k)
-  else{const n=one(can);act(k,n,n==='sleep'?11000:0)}
+  else{const n=one(can);act(k,n,n==='sleep'?45000:0)}
  }
 }
 function show(where,members,onpick){
@@ -69,14 +75,15 @@ function show(where,members,onpick){
    k={species:m.species,x:16+Math.random()*68,until:performance.now()+Math.random()*2500,doing:''}
    k.node=el('button','kid');k.flip=el('span','flip');k.body=el('span','body idle');k.bubble=el('span','word');k.label=el('span','name');k.bubble.hidden=true
    k.flip.append(k.body);k.node.append(k.bubble,k.flip,k.label);k.node.style.left=k.x+'%'
-   k.node.onclick=()=>{if(k.doing!=='love'&&Film.picture(k.species,'love')){act(k,'love')}pick(m.id)}
+   k.node.onclick=()=>{if(!['love','sleep'].includes(k.doing)&&Film.picture(k.species,'love')){act(k,'love')}pick(m.id)}
    kids.set(m.id,k);box.append(k.node);face(k,'idle')
   }
   // 겹치지 않게 저마다 다른 줄에서 논다. 뒤쪽 줄일수록 작아 보인다.
   const row=members.length>1?i/(members.length-1):.3,high=m.species==='whale'
   k.high=high;k.size=(size[m.species]||.8)*(m.stage==='baby'?.86:1)
   if(k.z==null){k.z=row;stand(k)}
-  k.node.classList.toggle('air',high)
+  if(k.asleep&&!m.asleep)k.until=0
+  k.asleep=!!m.asleep
   k.label.textContent=m.name;k.node.setAttribute('aria-label',m.name)
  })
  timer??=setInterval(tick,250)
@@ -84,7 +91,7 @@ function show(where,members,onpick){
 // 다 같이 같은 일을 한다.
 function all(name){
  let n=0
- for(const k of kids.values())if(Film.picture(k.species,name)){n++;setTimeout(()=>act(k,name,name==='sleep'?15000:0),Math.random()*700)}
+ for(const k of kids.values())if(Film.picture(k.species,name)){n++;setTimeout(()=>act(k,name,name==='sleep'?60000:0),Math.random()*700)}
  return n
 }
 // 손가락이나 마우스를 따라 배경이 살짝 움직여 깊이가 느껴진다.

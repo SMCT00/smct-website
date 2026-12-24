@@ -7,7 +7,7 @@ const fly=s=>s==='parrot'||s==='whale'
 let layer,flip,pic,word,pet='',page='',busy=true,out=false,x=0,y=0,until=0,last=performance.now(),turns=0,hush
 const stage=()=>document.querySelector('#scene').getBoundingClientRect()
 const width=()=>Math.min(180,Math.max(104,innerWidth*.27))*(wide[pet]||1)
-const talking=()=>globalThis.Face?.active||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]')
+const talking=()=>globalThis.Face?.active||globalThis.Film?.busy?.()||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]')
 function face(name){
  const p=Film.picture(pet,name)||Film.picture(pet,'idle');if(!p)return
  if(pic.getAttribute('src')!==p.src)pic.src=p.src

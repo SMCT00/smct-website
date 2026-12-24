@@ -422,7 +422,7 @@ let look=''
 const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+(look?'&look='+look:'')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
 let kid
 function family(q){
- const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
+ const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,asleep:!!(p.sleeping||p.rest),name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
  all.sort((a,b)=>a.id<b.id?-1:1)
  const out=all.filter(m=>!m.home),inside=all.filter(m=>m.home)
  globalThis.Yard?.show($('#yard'),out,id=>{kid=id;family(E.tick(P,now()))})
@@ -589,12 +589,20 @@ function setup(q){
  click('#fare',()=>cancel?save('fare',{cancel}):ask('이별을 준비할까요?','열흘 동안 추억을 돌아봐요.','계속',()=>ask('열흘 뒤 추모관으로 보낼까요?','떠난 뒤에는 다시 키울 수 없어요.','이별 시작',()=>save('fare'))))
  preview()
 }
+// 쓰다듬으면 하트가 떠오른다.
+function hearts(){
+ const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
+ for(let i=0;i<5;i++)box.append(icon('pet'))
+ $('#scene .hearts')?.remove();$('#scene').append(box);setTimeout(()=>box.remove(),3600)
+}
 async function care(k,type){
  await save('care',{action:k,type})
- speech={feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
+ speech={공놀이:'공이다! 잡았다!',간지럼:'헤헤, 거기 좋아! 더 쓰다듬어 줘!',산책:'우와, 밖이다! 같이 걷자!'}[type]||{feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
+ if(k==='pet'&&(P.sleeping||P.rest))speech='음냐… 새근새근…'
  told=speech
  if($('#sound').checked&&!session)say(speech).catch(()=>{});else mime(speech)
  $('#speech').textContent=speech;if(!globalThis.Film?.care(P.species,k,type))animate(({play:'jump',pet:'dance',feed:'nod'})[k]||'bow')
+ if(k==='pet'||type==='간지럼')hearts()
  if(pip&&!pip.closed)pip.document.querySelector('p').textContent=speech
 }
 function historyView(){

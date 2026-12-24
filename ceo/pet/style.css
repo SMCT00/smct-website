@@ -164,7 +164,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .film.ball,.body.ball{animation:leap .7s ease-in-out infinite}
 .film.wash,.body.wash{animation:shake .4s ease-in-out infinite}
 .film.love,.body.love{animation:sway 1.6s ease-in-out infinite}
-.film.sleep,.body.sleep,.body.idle{animation:slow 3.4s ease-in-out infinite}
+.film.sleep,.body.idle{animation:slow 3.4s ease-in-out infinite}
 @keyframes munch{50%{scale:1.02 .965}}
 @keyframes leap{45%{translate:0 -7%}}
 @keyframes shake{25%{rotate:-1.6deg}75%{rotate:1.6deg}}
@@ -249,3 +249,16 @@ dialog .terms .tick{display:flex;gap:10px;align-items:flex-start;margin:12px 0;m
 .terms .tick input{width:22px;height:22px;flex:none;margin:0}
 @media(max-width:420px){.terms dl{grid-template-columns:1fr;gap:2px}.terms dd{margin-bottom:8px}}
 dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
+
+/* 산책: 방이 마당으로 바뀌고, 걸어갔다가 돌아온다 */
+#scene.outing::before{background-image:url(img/scene_yard_day.webp);background-size:auto 106%;background-position:50% 60%;inset:-3% calc(-1*var(--pan)) -3%;translate:none;animation:outside var(--out) linear both}
+#scene.outing.night::before{background-image:url(img/scene_yard_night.webp)}
+@keyframes outside{0%{opacity:0;transform:translateX(var(--pan))}4%{opacity:1}48%,52%{transform:translateX(calc(-1*var(--pan)))}96%{opacity:1}100%{opacity:0;transform:translateX(var(--pan))}}
+.art.live img.film.stroll{animation:stroll var(--out) linear both}
+@keyframes stroll{0%{transform:translateX(calc(-50% - var(--go)))}48%{transform:translateX(calc(-50% + var(--go)))}50%{transform:translateX(calc(-50% + var(--go))) scaleX(.1)}52%{transform:translateX(calc(-50% + var(--go))) scaleX(-1)}100%{transform:translateX(calc(-50% - var(--go))) scaleX(-1)}}
+.outing #mess{visibility:hidden}
+.hearts{position:absolute;left:50%;bottom:66%;width:0;height:0;pointer-events:none;z-index:1}
+.hearts svg{position:absolute;width:30px;height:30px;fill:#ff6f7d;stroke:#fff6;opacity:0;animation:float 2.2s ease-out both}
+.hearts svg:nth-child(1){left:-90px}.hearts svg:nth-child(2){left:52px;animation-delay:.3s}.hearts svg:nth-child(3){left:-46px;animation-delay:.7s}.hearts svg:nth-child(4){left:88px;animation-delay:1s}.hearts svg:nth-child(5){left:-12px;animation-delay:1.3s}
+@keyframes float{0%{opacity:0;transform:translateY(30px) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){.hearts{display:none}}
