@@ -118,7 +118,7 @@ export async function onRequest({request:r,env,waitUntil}){
    await db.batch([q("DELETE FROM pet_link WHERE until<?",now),
     q("DELETE FROM pet_link WHERE id=? AND kind=? AND hash NOT IN (SELECT hash FROM pet_link WHERE id=? AND kind=? ORDER BY until DESC LIMIT 9)",id,kind,id,kind),
     q("INSERT INTO pet_link VALUES(?,?,?,?)",await sha(token),id,kind,now+(app?86400000:kind==="home"?600000:3600000))])
-   return json(kind==="home"?{link:url.origin+"/pet/#in="+token}:{look:token})
+   return json(kind==="home"?{link:url.origin+"/pet/?in="+token}:{look:token})
   }
   if(op==="look"){
    const key=r.headers.get("x-look")||"",h=/^[0-9a-f]{64}$/.test(key)&&await sha(key)

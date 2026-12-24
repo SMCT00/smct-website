@@ -1,7 +1,7 @@
 // 가족 초대: 식구마다 집이 따로 있다. 초대 링크의 글자는 저장하지 않고 지문만 홈페이지에 알린다.
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))
-export const LINK='https://www.smct00.co.kr/pet/#in='
+export const LINK='https://www.smct00.co.kr/pet/?in='
 export const kinOf=async(store,owner)=>(await store.list('kin/')).map(([,k])=>k).find(k=>k.owner===owner)
 // 그사이 거두어진 초대는 되살리지 않고, 다른 곳에서 바꾼 값도 덮지 않는다.
 export async function editKin(store,id,fn){

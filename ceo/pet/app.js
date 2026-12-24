@@ -404,20 +404,27 @@ function draw(){
 }
 // 안드로이드에서는 바탕화면 앱에 아이의 종류와 이름만 건넨다. 앱이 없으면 받는 곳으로 간다.
 const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
-const openOut=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+// 입장표는 #이 아니라 ? 뒤에 붙인다: 카톡이 사파리로 넘길 때 #이 깨져 회사 첫 화면이 열렸다(2026-12-24).
+const pass=String(location.href).match(/[#?&]in=([a-f0-9]{64})(?![a-f0-9])/)?.[1],entry=token=>location.origin+location.pathname+(token?'?in='+token:'')
+const openOut=(address=entry(pass))=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(address)}
 const droid=away&&/Android/i.test(navigator.userAgent||'')
 // 아이패드는 스스로를 맥이라고 말해서 손가락 화면인지도 본다.
 const apple=away&&(/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||/Macintosh/.test(navigator.userAgent||'')&&navigator.maxTouchPoints>1),installed=navigator.standalone===true
-// 홈 화면 앱이 지금 주소(연결 표가 붙은)로 열리도록 시작 주소를 정해 둔 파일을 뗀다.
-if(apple&&guest)$('link[rel=manifest]')?.remove()
+// 홈 화면 앱이 지금 주소(연결 표가 붙은)로 열리도록 시작 주소를 정해 둔 파일은 다른 기기에만 붙인다.
+if(!(apple&&guest)){const l=el('link');l.rel='manifest';l.href='manifest.webmanifest';document.head?.append(l)}
 // 아이폰 화면에 넣기: 주소에 입장표가 붙은 채로 넣어야 새 앱에서 같은 친구가 나온다.
 let putDone
 async function put(){
  $('#putWhere').textContent=/iPhone|iPod/i.test(navigator.userAgent||'')?'화면 아래에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.':'화면 위에 있어요. 안 보이면 점 세 개(⋯)를 먼저 눌러요.'
- let address=location.origin+location.pathname
+ let address=entry()
  if(guest){
-  const token=new URL((await api('link',{app:true})).link).hash.slice(4)
-  address+='#in='+token;history.replaceState(null,'','#in='+token)
+  const token=new URL((await api('link',{app:true})).link).searchParams.get('in')
+  address=entry(token)
+  // 카톡 안에는 홈 화면에 넣는 단추가 없다. 사파리로 옮겨서 이어 간다.
+  if(inKakao)return openOut(address)
+  // 사파리를 새로 고쳐도 새 앱이 쓸 표를 먼저 써 버리지 않게 적어 둔다.
+  try{localStorage.setItem('given',token)}catch{}
+  history.replaceState(null,'','?in='+token)
  }
  $('#appleCopy').hidden=!guest;$('#appleCopy input').value=address
  $('#put').hidden=false
@@ -835,7 +842,7 @@ function again(line){
  $('#gate h2').textContent=line
  i.required=true;i.placeholder='받은 주소 붙여 넣기';i.setAttribute('aria-label','연결 주소')
  f.append(i,b);f.onsubmit=e=>{e.preventDefault();run(async()=>{
-  const token=i.value.match(/#in=([a-f0-9]{64})/)?.[1]
+  const token=i.value.match(/(?:#|%23|[?&])in=([a-f0-9]{64})/)?.[1]
   if(!token)fail('주소를 처음부터 끝까지 복사해 붙여 넣어 주세요.')
   await api('enter',{token});location.reload()
  })}
@@ -844,19 +851,22 @@ function again(line){
 }
 run(async()=>{
  let late=''
- const token=guest&&location.hash.match(/^#in=([a-f0-9]{64})$/)?.[1]
+ const token=guest&&pass
  // 카톡 안에서는 말로 대화와 아이콘 만들기가 안 되어, 초대를 쓰기 전에 크롬·사파리로 옮긴다.
  if(token&&inKakao){
   $('#gate h2').textContent='크롬이나 사파리로 옮겨 열게요.'
-  await new Promise(go=>{$('#gate').append(button('다른 브라우저로 열기',openOut,'primary'),button('그냥 여기서 열기',go));openOut()})
+  await new Promise(go=>{$('#gate').append(button('다른 브라우저로 열기',()=>openOut(),'primary'),button('주소 복사',()=>navigator.clipboard.writeText(entry(token)).then(()=>notice('복사했어요. 사파리나 크롬 주소 칸에 붙여 넣으세요.'))),button('그냥 여기서 열기',go));openOut()})
  }
  if(token){
   history.replaceState(null,'',location.pathname)
   // 표가 끝났어도 이 기기가 이미 들어와 있으면 그대로 연다.
   // 아이폰 홈 화면 앱은 늘 같은 주소로 열린다. 이미 쓴 표면 다시 내지 않는다.
-  if(localStorage.getItem('entered')!==token)try{await api('enter',{token});localStorage.setItem('entered',token)}catch(e){late=e.userMessage||'초대 링크를 열지 못했어요.'}
+  // 다만 연결이 풀려 있으면 같은 표로 다시 들어가 본다.
+  let had=[];try{had=['entered','given'].map(k=>localStorage.getItem(k))}catch{}
+  const inside=had.includes(token)&&await fetch(API+'state').then(r=>r.status!==403,()=>true)
+  if(!inside)try{await api('enter',{token});try{localStorage.setItem('entered',token)}catch{}}catch(e){late=e.userMessage||'초대 링크를 열지 못했어요.'}
   // 초대로 들어온 아이폰에는 화면에 넣는 그림 안내부터 보여 준다.
-  if(apple&&!installed&&!late&&!localStorage.getItem('stay'))await put().catch(()=>{})
+  if(apple&&!installed&&!inKakao&&!late&&!localStorage.getItem('stay'))await put().catch(()=>{})
  }
  const back=/[?&]code=/.test(location.search||'')?new URLSearchParams(location.search):new Map()
  if(back.has('code'))history.replaceState(null,'',location.pathname)
