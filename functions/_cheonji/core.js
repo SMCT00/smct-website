@@ -510,7 +510,7 @@ async function route(r,env){
    }
    case 'care':{
     check(['play','wash','feed','pet','clean','sleep','wake'].includes(b.action))
-    check(!b.type||['밥','간식','산책','공놀이','간지럼'].includes(b.type))
+    check(!b.type||['밥','간식','산책','공놀이','간지럼','개인기'].includes(b.type))
     const result=E[b.action](p,t,b.action==='play'?b.type||'공놀이':b.type)
     check(!result.reason,409,result.reason)
     x.pet=result.pet;grow(x,t)
@@ -536,6 +536,18 @@ async function route(r,env){
     if(!q.passed){q.fun=Math.min(100,q.fun+5);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'learn','처음 같이 공부한 날',t)}
     break
    }
+   // 산책 사진첩: 어느 동물이 어디서 찍었는지와 처음 찍은 날만 남는다.
+   case 'photo':{
+    check(['beach','blossom','maple','snow','camp','park'].includes(b.place)&&!q.passed)
+    const id=q.species+'_'+b.place;x.photos={...x.photos,[id]:x.photos?.[id]||t}
+    break
+   }
+   // 사는 곳의 시각과 계절. 위치는 묻지 않고 기기 시계의 시간대만 쓴다. 우리 집 아이들 모두 같다.
+   case 'zone':
+    check(Number.isInteger(b.tz)&&Math.abs(b.tz)<=840&&['north','south','tropic'].includes(b.area))
+    for(const o of [q,...(x.family||[]).map(m=>m.pet)])Object.assign(o,{tz:b.tz,area:b.area})
+    x.pet=q
+    break
    // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.
    case 'game':
     check(['hide','block','beat','charade','match'].includes(b.id)&&(b.score===undefined||Number.isSafeInteger(b.score)&&b.score>=0&&b.score<=1e6))

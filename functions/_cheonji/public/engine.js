@@ -22,23 +22,37 @@ const voiceOf=(p,t)=>voices[level(p,t)]
 function create(species,name,owner,t){
  return {persona:'auto',species,name,owner,bornAt:t,lastAt:t,food:50,energy:50,hygiene:50,fun:50,love:50,meals:[],poop:0,sleeping:false,passed:false}
 }
-const night=t=>{const h=new Date(t).getHours();return h<7||h>=22}
+// 서버의 시계는 나라가 다르다. 시각은 언제나 주인이 사는 곳(tz=표준시와의 차이, 분)으로 잰다. 모르면 한국.
+const hourAt=(t,tz=540)=>{const d=new Date(t+tz*60000);return d.getUTCHours()+d.getUTCMinutes()/60}
+const night=(t,tz)=>{const h=hourAt(t,tz);return h<7||h>=22}
+const nextEdge=(a,tz=540)=>{const d=new Date(a+tz*60000),h=d.getUTCHours();return d.setUTCHours(h<7?7:h<22?22:31,0,0,0)-tz*60000}
+// 계절: 남반구는 반대이고, 열대는 늘 여름이다.
+function season(t,p={}){
+ if(p.area==='tropic')return 'summer'
+ const m=new Date(t+(p.tz??540)*60000).getUTCMonth(),i=Math.floor((m+10)%12/3)
+ return ['spring','summer','autumn','winter'][(i+(p.area==='south'?2:0))%4]
+}
+// 하루: 계절마다 해 뜨고 지는 때가 다르다.
+function part(t,p={}){
+ const h=hourAt(t,p.tz),[rise,set]={spring:[6,19],summer:[5.5,20],autumn:[6.5,18],winter:[7.5,17.5]}[season(t,p)]
+ return h<rise||h>=set+1?'night':h<rise+3?'morning':h<set-1.5?'day':'evening'
+}
+const xmas=(t,p={})=>{const d=new Date(t+(p.tz??540)*60000);return d.getUTCMonth()===11&&d.getUTCDate()>=18}
 // 7시와 22시를 경계로 나눠 야간에 지난 시간만 절반으로 센다.
-function hours(a,b){
+function hours(a,b,tz){
  let sum=0
  while(a<b){
-  const date=new Date(a),h=date.getHours()
-  const end=Math.min(b,date.setHours(h<7?7:h<22?22:31,0,0,0))
-  sum+=(end-a)*(night(a)?.5:1)
+  const end=Math.min(b,nextEdge(a,tz))
+  sum+=(end-a)*(night(a,tz)?.5:1)
   a=end
  }
  return sum/H
 }
 // a에서 x시간(밤은 절반)이 지난 때
-function after(a,x){
+function after(a,x,tz){
  let left=x*H
  for(;;){
-  const date=new Date(a),h=date.getHours(),end=date.setHours(h<7?7:h<22?22:31,0,0,0),rate=night(a)?.5:1
+  const end=nextEdge(a,tz),rate=night(a,tz)?.5:1
   if((end-a)*rate>=left)return a+left/rate
   left-=(end-a)*rate;a=end
  }
@@ -62,7 +76,7 @@ function tick(p,t){
    p={...p,sit:null}
    continue
   }
-  const low=p.food<=5?p.low??p.lastAt:after(p.lastAt,(p.food-5)/10),admit=low+3*D
+  const low=p.food<=5?p.low??p.lastAt:after(p.lastAt,(p.food-5)/10,p.tz),admit=low+3*D
   if(p.farewellAt==null&&t>=admit&&admit>=p.lastAt){
    p={...step(p,admit),rest:admit+D,meals:[],poop:0,sleeping:false}
    continue
@@ -75,12 +89,12 @@ function tick(p,t){
 function step(p,t){
  const end=p.farewellAt==null?Infinity:p.farewellAt+10*D
  const now=Math.max(p.lastAt,Math.min(t,end))
- const dt=hours(p.lastAt,now)
+ const dt=hours(p.lastAt,now,p.tz)
  let poop=p.poop,dirty=poop?dt:0
  const meals=p.meals.filter(m=>{
   const due=m+40*60000
   if(due>now)return true
-  if(!poop)dirty=hours(Math.max(p.lastAt,due),now)
+  if(!poop)dirty=hours(Math.max(p.lastAt,due),now,p.tz)
   poop=Math.min(5,poop+1)
   return false
  })
@@ -88,7 +102,7 @@ function step(p,t){
   food:cap(p.food-10*dt),energy:cap(p.energy+(p.sleeping?18:-5)*dt),
   hygiene:cap(p.hygiene-3*dt-10*dirty),fun:cap(p.fun-7*dt),love:cap(p.love-2*dt)}
  q.sulking=!!mood(q)
- q.sleepy=night(now)||q.energy<25
+ q.sleepy=night(now,p.tz)||q.energy<25
  return q
 }
 // 무엇이 불만인지: 자거나 이별을 준비할 때는 투정을 부리지 않는다. 기운이 없으면 놀아 달라고 하지 않는다.
@@ -201,7 +215,7 @@ function want(p,t){
  const q=tick(p,t)
  if(q.rest)return {key:'pet',say:habits[p.species]+' 병원에서 푹 쉬고 있어. 금방 나아서 갈게!'}
  if(q.sitting)return {key:'pet',say:habits[p.species]+' 돌보미 선생님이랑 잘 지내고 있어. 걱정 마!'}
- const key=q.sleeping?(q.energy>=95&&!night(t)?'wake':'rest'):q.poop?'clean':q.food<25?'feed':q.love<30?'pet':q.sleepy?'sleep':
+ const key=q.sleeping?(q.energy>=95&&!night(t,p.tz)?'wake':'rest'):q.poop?'clean':q.food<25?'feed':q.love<30?'pet':q.sleepy?'sleep':
  Object.entries({feed:q.food,play:q.fun,pet:q.love,wash:q.hygiene,sleep:q.energy}).sort((a,b)=>a[1]-b[1])[0][0]
  const i=Math.floor(Math.abs(t-p.bornAt)/60000)%4,l=level(p,t)
  const baby={feed:'맘마',play:'까꿍',pet:'꼬옥',clean:'응가',wash:'첨벙',sleep:'코오',rest:'새근',wake:'아침'}
@@ -228,7 +242,7 @@ const SECRET=/비밀번호|패스워드|password|카드\s*번호|계좌|통장\s
 function buildPrompt(p,memories,chats,text,t){
  const q=tick(p,t)
  return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
- 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),
+ 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),
  상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
  배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
@@ -244,7 +258,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply}
+const api={season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

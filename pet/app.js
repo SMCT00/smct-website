@@ -194,6 +194,15 @@ function speakLine(q){
  const w=E.want(q,now())
  return speech||w.say
 }
+// 사는 곳의 계절과 시각에 맞춰 방과 마당을 꾸민다. 시간대가 바뀌었으면(이사·여행) 서버에도 한 번 알린다.
+let zoned
+function scenery(q,t){
+ if(!globalThis.World)return
+ const z=World.here(),me={...q,...z}
+ World.dress(t,me)
+ for(const n of ['#scene','#yard'])$(n).classList.toggle('night',E.part(t,me)==='night')
+ if(!zoned&&[P,...(lists.family||[])].some(p=>p&&!p.passed&&(p.tz!==z.tz||p.area!==z.area))){zoned=true;api('zone',z).then(sync).catch(()=>{})}
+}
 function home(q){
  const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.id+q.species+(live?'live':'')+stage
  globalThis.Film?.sleep(q.sleeping||!!q.rest);globalThis.Film?.sulk(q.sulking);$('#cloud').hidden=!q.sulking
@@ -202,7 +211,7 @@ function home(q){
   touch.replaceChildren(live?Film.make(q.species,Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
 
  }
- $('#scene').classList.toggle('dim',q.sleeping||E.night(t));for(const n of ['#scene','#yard'])$(n).classList.toggle('night',(h=>h>=19||h<6)(new Date(t).getHours()))
+ $('#scene').classList.toggle('dim',q.sleeping||E.night(t,q.tz));scenery(q,t)
  $('#speech').textContent=speakLine(q);tell($('#speech').textContent)
  $('#identity strong').textContent=q.name
  $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(q.rest?' · 병원에서 쉬는 중':'')
@@ -226,14 +235,42 @@ function home(q){
  }
 }
 function choose(k){
- const options={feed:['밥','간식'],play:['공놀이','간지럼','산책','게임']}[k]
+ const options={feed:['밥','간식'],play:['개인기','공놀이','간지럼','산책','게임']}[k]
  if(!options)return care(k)
  const d=$('dialog')
  d.querySelector('h2').textContent=k==='feed'?'뭘 먹을까요?':'어떻게 놀까요?'
  d.querySelector('p').textContent=''
- d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();if(type==='게임'){location.hash='games';return}return care(k,type)},'primary')),button('취소',()=>d.close()))
+ d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();if(type==='게임'){location.hash='games';return}if(type==='산책'&&globalThis.World)return stroll();return care(k,type)},'primary')),button('취소',()=>d.close()))
  d.showModal()
 }
+// 산책 갈 곳 고르기: 다녀오면 그곳에서 찍은 사진이 사진첩에 남는다.
+function stroll(){
+ const d=$('dialog:not(#photo)'),got=lists.photos||{},go=place=>{d.close();return walk(place)}
+ d.querySelector('h2').textContent='어디로 갈까요?';d.querySelector('p').textContent=''
+ const grid=el('div',null,'shots')
+ for(const [p,label] of Object.entries(World.places)){
+  const b=button('',()=>go(p),'shot'),img=el('img');img.alt='';img.src='img/place_'+p+'.webp'
+  b.append(img,el('span',label+(got[P.species+'_'+p]?' ✓':'')));grid.append(b)
+ }
+ d.querySelector('div').replaceChildren(grid,button('우리 집 마당',()=>go('')),button('취소',()=>d.close()))
+ d.showModal()
+}
+async function walk(place){
+ const pet=P
+ globalThis.Film?.go(place);await care('play','산책')
+ if(!place)return
+ await api('photo',{place});lists.photos={...lists.photos,[pet.species+'_'+place]:now()}
+ setTimeout(()=>{if(P?.id===pet.id&&page==='home'&&!session&&!$('dialog[open]')){World.open(pet.species,place,pet.name);hearts()}},10600)
+}
+if(globalThis.World)World.onwalk=place=>{location.hash='home';run(()=>walk(place))}
+// 가만히 두어도 가끔 개인기를 부리거나 계절 이야기를 꺼낸다.
+let idleAt=Date.now()+20000
+setInterval(()=>{
+ if(document.hidden||page!=='home'||!P||session||P.sleeping||P.rest||Date.now()<idleAt||$('dialog[open]'))return
+ idleAt=Date.now()+25000+Math.random()*25000
+ if(!globalThis.Film?.show(P.species)||!globalThis.World||E.tick(P,now()).sulking||Math.random()<.5)return
+ $('#speech').textContent=World.line(now(),{...P,...World.here()})
+},3000)
 function animate(act){
  if(globalThis.Film?.has(P?.species))return
  const n=$('#touch')
@@ -245,6 +282,7 @@ $('#touch').onclick=()=>run(()=>care('pet'))
 
 
 function learned(){
+ globalThis.World?.album($('#album'),P,lists.photos)
  const box=$('#learned')
  $('#storyTitle').textContent=P.name+((P.name.charCodeAt(P.name.length-1)-44032)%28?'이가':'가')+' 기억하는 이야기'
  box.replaceChildren()
@@ -447,6 +485,7 @@ let kid
 function family(q){
  const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,asleep:!!(p.sleeping||p.rest),sulking:!!E.tick(p,t).sulking,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
  all.sort((a,b)=>a.id<b.id?-1:1)
+ scenery(q,t)
  const out=all.filter(m=>!m.home),inside=all.filter(m=>m.home)
  globalThis.Yard?.show($('#yard'),out,id=>{kid=id;family(E.tick(P,now()))})
  $('#allHome').hidden=!out.some(m=>m.id!==P.id)
@@ -633,9 +672,10 @@ function hearts(){
  $('#scene .hearts')?.remove();$('#scene').append(box);setTimeout(()=>box.remove(),3600)
 }
 async function care(k,type){
+ idleAt=Date.now()+30000
  const pouted=E.tick(P,now()).sulking
  await save('care',{action:k,type})
- speech={공놀이:'공이다! 잡았다!',간지럼:'헤헤, 거기 좋아! 더 쓰다듬어 줘!',산책:'우와, 밖이다! 같이 걷자!'}[type]||{feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
+ speech={공놀이:'공이다! 잡았다!',간지럼:'헤헤, 거기 좋아! 더 쓰다듬어 줘!',산책:'우와, 밖이다! 같이 걷자!',개인기:'짠! 연습 많이 했어!'}[type]||{feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
  if(k==='pet'&&(P.sleeping||P.rest))speech='음냐… 새근새근…'
  // 투정을 부리던 아이: 불만이 풀리면 동물마다 다른 말로 풀리고, 덜 풀렸으면 무엇이 남았는지 귀띔한다.
  if(pouted&&!P.sleeping&&!P.rest){const q=E.tick(P,now());speech=q.sulking?'조금 풀렸어. '+({feed:'밥',play:'놀기',pet:'쓰다듬기',wash:'씻기'})[E.mood(q)]+'까지 하면 다 풀릴걸?':E.relief(q);if(!q.sulking)hearts()}

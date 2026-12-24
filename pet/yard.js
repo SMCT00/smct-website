@@ -3,7 +3,7 @@
 const size={dog:1,cat:.82,turtle:.7,monkey:.84,rabbit:.72,parrot:.62,lizard:.72,chameleon:.76,snake:.7,whale:1.35}
 const speed={dog:60,cat:52,turtle:14,monkey:56,rabbit:66,parrot:44,lizard:34,chameleon:12,snake:24,whale:26}
 const gait={turtle:'crawl',lizard:'crawl',chameleon:'crawl',snake:'slide',whale:'swim',rabbit:'bounce',parrot:'bounce'}
-const words={eat:['냠냠!','맛있다!'],ball:['같이 놀자!','잡았다!'],wash:['보글보글~','시원해!'],love:['헤헤, 좋아!'],sleep:['새근새근…'],walk:['어디 가 볼까?','따라와!'],sulk:['흥!','놀아 줘!','안 삐졌거든?']}
+const words={eat:['냠냠!','맛있다!'],ball:['같이 놀자!','잡았다!'],wash:['보글보글~','시원해!'],love:['헤헤, 좋아!'],sleep:['새근새근…'],show1:['짠!','나 좀 봐!'],show2:['잘하지?','짜잔!'],show3:['헤헤, 웃기지?','한 번 더?'],walk:['어디 가 볼까?','따라와!'],sulk:['흥!','놀아 줘!','안 삐졌거든?']}
 const kids=new Map()
 let box,pick,timer
 const one=a=>a[Math.floor(Math.random()*a.length)]
@@ -60,7 +60,7 @@ function tick(){
   if(t<=k.until)continue
   if(k.doing){rest(k);continue}
   if(k.sulking&&Film.picture(k.species,'sulk')&&Math.random()<.6){act(k,'sulk');continue}
-  const r=Math.random(),can=['eat','ball','wash','love','sleep'].filter(n=>Film.picture(k.species,n))
+  const r=Math.random(),can=['eat','ball','wash','love','sleep','show1','show2','show3'].filter(n=>Film.picture(k.species,n))
   if(r<.5||!can.length)walk(k)
   else{const n=one(can);act(k,n,n==='sleep'?45000:0)}
  }

@@ -24,8 +24,11 @@ function posed(b,name){
 }
 // 산책: 마당으로 나가 옆모습으로 걸어갔다가 돌아온다. 발이 미끄러져 보이지 않게 걷는 빠르기에 맞춰 풍경을 움직인다.
 const OUT=10400
+let place=''
 function outing(b,img){
  const room=b.box.closest('#scene');if(!room)return
+ if(place)room.style.setProperty('--spot','url('+new URL('img/place_'+place+'.webp',document.baseURI)+')');else room.style.removeProperty('--spot')
+ room.dataset.spot=place
  const h=room.clientHeight,w=room.clientWidth,roam=list[b.species].roam,far=(roam[2]||.4)*.9*img.clientHeight/roam[0]*OUT/2000*.92
  const go=Math.max(0,Math.min(w*.17,far*.3,(w*1.06-img.clientWidth)/2)),pan=Math.min(Math.max(0,Math.max(w,h*1.5)*1.06-w),far-2*go)
  room.style.setProperty('--go',go+'px');room.style.setProperty('--pan',pan/2+'px');room.style.setProperty('--out',OUT+'ms');room.classList.remove('outing');void room.offsetWidth;room.classList.add('outing')
@@ -81,11 +84,15 @@ function play(species,names){
  }
  return false
 }
-const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],wash:['wash','love'],clean:['love'],pet:['love']}
+const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],개인기:['show','love'],wash:['wash','love'],clean:['love'],pet:['love']}
 globalThis.Film={ready,has,play,picture,
  busy:()=>!!acting,sulky:()=>sulking&&!sleeping,
  sulk(on){sulking=!!on},
  care:(species,k,type)=>k==='sleep'||play(species,acts[type]||acts[k]||[]),
+ // 산책 갈 곳을 정한다. 빈칸이면 우리 집 마당이다.
+ go(p){place=p||''},
+ // 심심할 때 스스로 개인기를 보여 준다.
+ show:species=>!acting&&!sleeping&&!sulking&&!globalThis.Face?.active&&play(species,['show']),
  // 잠들 때 한 번만 하품하며 눕고, 그 뒤로는 숨만 쉰다. 이미 자고 있었으면 바로 자는 모습이다.
  sleep(on){
   const b=on&&!sleeping&&[...boxes].find(b=>b.name&&b.box.isConnected)
