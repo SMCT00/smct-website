@@ -192,11 +192,11 @@ function form(id,fn){
 const labels={feed:'밥',play:'놀기',clean:'치우기',wash:'씻기',sleep:'재우기',wake:'깨우기',pet:'쓰다듬기',rest:'쓰다듬기'}
 function speakLine(q){
  const w=E.want(q,now())
- return speech||(q.sulking?'조금 삐졌어… ':'')+w.say
+ return speech||w.say
 }
 function home(q){
  const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.id+q.species+(live?'live':'')+stage
- globalThis.Film?.sleep(q.sleeping||!!q.rest)
+ globalThis.Film?.sleep(q.sleeping||!!q.rest);globalThis.Film?.sulk(q.sulking);$('#cloud').hidden=!q.sulking
  if(touch.dataset.key!==key){
   touch.dataset.key=key
   touch.replaceChildren(live?Film.make(q.species,Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
@@ -442,7 +442,7 @@ let look=''
 const outside=m=>'intent://pet?species='+encodeURIComponent(m.species)+'&name='+encodeURIComponent(m.name)+(guest?'':'&ceo=1')+(look?'&look='+look:'')+'#Intent;scheme=cheonji;package=kr.co.smct.cheonji;S.browser_fallback_url='+encodeURIComponent(location.origin+location.pathname+'#setup')+';end'
 let kid
 function family(q){
- const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,asleep:!!(p.sleeping||p.rest),name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
+ const t=now(),all=[...(q.passed?[]:[q]),...(lists.family||[]).filter(p=>!p.passed)].map(p=>({id:p.id,home:!!p.home,asleep:!!(p.sleeping||p.rest),sulking:!!E.tick(p,t).sulking,name:p.name,species:p.species,stage:E.stageOf(p,t),age:Math.floor(E.ageOf(p,t))}))
  all.sort((a,b)=>a.id<b.id?-1:1)
  const out=all.filter(m=>!m.home),inside=all.filter(m=>m.home)
  globalThis.Yard?.show($('#yard'),out,id=>{kid=id;family(E.tick(P,now()))})
@@ -627,9 +627,12 @@ function hearts(){
  $('#scene .hearts')?.remove();$('#scene').append(box);setTimeout(()=>box.remove(),3600)
 }
 async function care(k,type){
+ const pouted=E.tick(P,now()).sulking
  await save('care',{action:k,type})
  speech={공놀이:'공이다! 잡았다!',간지럼:'헤헤, 거기 좋아! 더 쓰다듬어 줘!',산책:'우와, 밖이다! 같이 걷자!'}[type]||{feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
  if(k==='pet'&&(P.sleeping||P.rest))speech='음냐… 새근새근…'
+ // 투정을 부리던 아이: 불만이 풀리면 동물마다 다른 말로 풀리고, 덜 풀렸으면 무엇이 남았는지 귀띔한다.
+ if(pouted&&!P.sleeping&&!P.rest){const q=E.tick(P,now());speech=q.sulking?'조금 풀렸어. '+({feed:'밥',play:'놀기',pet:'쓰다듬기',wash:'씻기'})[E.mood(q)]+'까지 하면 다 풀릴걸?':E.relief(q);if(!q.sulking)hearts()}
  told=speech
  if($('#sound').checked&&!session)say(speech).catch(()=>{});else mime(speech)
  $('#speech').textContent=speech;if(!globalThis.Film?.care(P.species,k,type))animate(({play:'jump',pet:'dance',feed:'nod'})[k]||'bow')

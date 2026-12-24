@@ -2,7 +2,7 @@
 ;(()=>{
 // 홈페이지에 올릴 때 붙는 판 번호. 그림을 바꾸면 휴대폰에 남은 옛 그림 대신 새 그림을 받는다.
 const V=globalThis.document?.currentScript?.src?.split('?v=')[1]||'',tag=V?'?v='+V:''
-let list={},poses={},sleeping=false,acting='',until=0,seen=0
+let list={},poses={},sleeping=false,sulking=false,acting='',until=0,seen=0
 const boxes=new Set()
 const load=f=>fetch('img/'+f+'/list.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
 const ready=Promise.all([load('film'),load('pose')]).then(([a,b])=>{list=a||{};poses=b||{}})
@@ -44,7 +44,7 @@ function put(b,name){
  }
  img.onerror=()=>{img.remove();if(name===acting)acting=''}
  // 한 번짜리 동작은 주소를 달리해야 처음부터 다시 보인다.
- img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','stroll'].includes(name)?tag:(V?tag+'&':'?')+ ++seen)
+ img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','sulk','stroll'].includes(name)?tag:(V?tag+'&':'?')+ ++seen)
  b.box.append(img)
 }
 function tick(){
@@ -53,7 +53,7 @@ function tick(){
   if(!b.box.isConnected){if(b.lived)boxes.delete(b);continue}
   b.lived=true
   if(b.base){posed(b,acting&&poses[b.species][acting]?acting:sleeping&&poses[b.species].sleep?'sleep':'idle');continue}
-  const f=list[b.species],want=acting&&(f[acting]||acting==='stroll'&&f.roam)?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':'idle'
+  const f=list[b.species],want=acting&&(f[acting]||acting==='stroll'&&f.roam)?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':sulking&&f.sulk?'sulk':'idle'
   if(b.name!==want){if(b.name==='stroll')b.box.closest('#scene')?.classList.remove('outing');put(b,want)}
  }
 }
@@ -83,7 +83,8 @@ function play(species,names){
 }
 const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],wash:['wash','love'],clean:['love'],pet:['love']}
 globalThis.Film={ready,has,play,picture,
- busy:()=>!!acting,
+ busy:()=>!!acting,sulky:()=>sulking&&!sleeping,
+ sulk(on){sulking=!!on},
  care:(species,k,type)=>k==='sleep'||play(species,acts[type]||acts[k]||[]),
  // 잠들 때 한 번만 하품하며 눕고, 그 뒤로는 숨만 쉰다. 이미 자고 있었으면 바로 자는 모습이다.
  sleep(on){

@@ -164,7 +164,7 @@ async function route(r,env){
    for(const k of await children())if(k.owner)kidsNew+=fresh(await store.get('owner/'+k.owner)||{chat:[]})
    const p=E.tick(s.pet,t),last=s.chat.findLast(c=>c.role==='assistant')
    return send({species:p.species,name:p.name,age:Math.floor(E.ageOf(p,t)),stage:E.stageOf(p,t),
-    asleep:p.sleeping||!!p.rest,poop:p.poop,want:(w=>({...w,say:(p.sulking?'흥, 나 조금 삐졌어… ':'')+w.say}))(E.want(p,t)),say:last?.text||'',chatId:last?.id||'',
+    asleep:p.sleeping||!!p.rest,poop:p.poop,mood:E.mood(p),want:E.want(p,t),say:last?.text||'',chatId:last?.id||'',
     persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})

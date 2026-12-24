@@ -48,7 +48,7 @@ function back(){
 function tick(){
  if(!layer||document.hidden)return
  const t=performance.now()
- if(busy||calm||!Film.picture(pet,'roam')){back();return}
+ if(busy||Film.sulky?.()||calm||!Film.picture(pet,'roam')){back();return}
  if(talking()){last=t;if(page==='home')back();return}
  if(!out){if(t-last>(page==='home'?7000:1200))leave();return}
  if(t<until)return

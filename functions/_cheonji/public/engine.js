@@ -87,10 +87,29 @@ function step(p,t){
  const q={...p,lastAt:now,meals,poop,passed:t>=end,
   food:cap(p.food-10*dt),energy:cap(p.energy+(p.sleeping?18:-5)*dt),
   hygiene:cap(p.hygiene-3*dt-10*dirty),fun:cap(p.fun-7*dt),love:cap(p.love-2*dt)}
- q.sulking=Math.min(q.food,q.fun)<=5||q.love<30
+ q.sulking=!!mood(q)
  q.sleepy=night(now)||q.energy<25
  return q
 }
+// 무엇이 불만인지: 자거나 이별을 준비할 때는 투정을 부리지 않는다. 기운이 없으면 놀아 달라고 하지 않는다.
+function mood(q){
+ if(q.sleeping||q.passed||q.farewellAt!=null)return ''
+ return q.food<=15?'feed':q.fun<25&&q.energy>=15?'play':q.love<30?'pet':q.hygiene<=15?'wash':''
+}
+// 동물마다 다른 투정. 앞의 넷은 안 놀아 줄 때, 마지막은 풀렸을 때. 귀엽게만 하고 주인을 탓하지 않는다.
+const pouts={
+ dog:['공 물고 서 있었는데. 공만 봐, 나 말고.','꼬리 안 흔들 거야. 앗, 조금 흔들렸다.','안 삐졌어. 바닥 보는 중이야.','산책 줄이 심심하대. 내가 아니고 줄이.','에헤헤, 꼬리가 먼저 풀렸어!'],
+ cat:['딱히 기다린 건 아니야. 지나가는 길이었어.','지금은 쓰다듬기 금지. 5초만.','낚싯대 장난감이 저기 있던데. 그냥 그렇다고.','나 바빠. 벽 보는 중이야.','흥, 이번만 봐주는 거야. 골골골…'],
+ rabbit:['쿵! 쿵! 발이 저절로 구르네?','볼에 바람 넣는 중이야. 당근 아니야.','귀 접었어. 놀자는 말만 들려.','깡충 뛰고 싶은데 같이 뛸 사람 모집 중!','깡총! 볼에 바람 다 빠졌어!'],
+ parrot:['흥! 흥! 이건 따라 한 거 아니고 진짜야.','날개로 팔짱 꼈어. 어렵게 꼈어.','놀자! 놀자! 놀자! …들렸지?','오늘은 말 안 할 거야. 짹. 앗.','짹짹! 팔짱 풀었다! 놀자!'],
+ whale:['볼에 바다를 한입 넣었어. 뿌우…','물 뿜기 직전이야. 놀아 주면 참을게.','나 지금 복어 아니고 고래야.','파도가 심심하대. 나도 살짝 심심해.','푸하! 바닷물 다 뿜었다. 시원해!'],
+ turtle:['지금… 삐지는… 중이야….','집에 들어왔어. 문은 조금 열어 뒀어.','등딱지에 놀이 시간이라고 써 놨는데.','천천히 삐졌으니까 빨리 풀어 줘.','목 쑤욱! 다… 풀렸어….'],
+ lizard:['턱 들었어. 엄청 높이 들었어.','햇볕만 나랑 놀아 주네. 햇볕 고마워.','안 봐. 앗, 눈만 살짝 봤어.','목이 부풀었어. 멋있으라고 한 거야.','끄덕끄덕, 기분 최고야!'],
+ chameleon:['지금 색깔? 삐짐색이야. 새로 나왔어.','한쪽 눈은 삐지고 한쪽 눈은 너 보는 중.','꼬리를 말았어. 놀아 주면 풀려.','빨강이었다가 파랑이었다가, 나도 바빠.','짜잔! 다시 기분 좋은 색!'],
+ snake:['똬리 틀었어. 삐짐 모양이야.','스으… 이건 한숨이고, 스으으… 이건 놀자.','팔짱 끼고 싶은데 팔이 없어.','머리 돌렸어. 끝이 어딘지는 나도 몰라.','스르륵, 똬리 풀렸다!'],
+ monkey:['팔짱 꼈어. 바나나로도 안 풀… 글쎄?','우끼! 나무 대신 의자에 매달릴까?','등 돌렸어. 뒤통수 귀엽지?','장난칠 거 백 개 생각해 놨는데.','우끼끼! 팔짱 풀었다! 뭐 하고 놀까?']}
+const gripes={feed:['밥그릇이 텅 비었대. 밥그릇이 그랬어.','배에서 천둥이 쳤어. 우르릉.'],pet:['머리가 심심해. 쓰담쓰담이 필요해.','안아 주면 풀릴지도 몰라. 아마도.'],wash:['나한테서 발냄새 나. 내 코가 그랬어.','거품 목욕 하면 기분 좋아질 텐데.']}
+const relief=p=>pouts[p.species][4]
 function action(p,t,key,type){
  const q=tick(p,t),reject=reason=>({pet:q,reason})
  if(q.passed)return reject('추모관에서 만나요.')
@@ -186,6 +205,8 @@ function want(p,t){
  Object.entries({feed:q.food,play:q.fun,pet:q.love,wash:q.hygiene,sleep:q.energy}).sort((a,b)=>a[1]-b[1])[0][0]
  const i=Math.floor(Math.abs(t-p.bornAt)/60000)%4,l=level(p,t)
  const baby={feed:'맘마',play:'까꿍',pet:'꼬옥',clean:'응가',wash:'첨벙',sleep:'코오',rest:'새근',wake:'아침'}
+ const why=mood(q)
+ if(why&&!q.poop){const g=why==='play'?pouts[p.species]:gripes[why];return {key:why,say:'흥! '+(l?g[i%(why==='play'?4:2)]:'아우! '+baby[why]+' 해 줘!')}}
  const mode=p.persona==='tease'&&ageOf(p,t)>=20?'adult':p.persona
  const intro=Object.hasOwn(lines,mode)&&p.persona!=='adult'?lines[mode][i]:styles[l][i]
  return {key,say:habits[p.species]+' '+intro+' '+(l?needs[key][i]+'.':baby[key]+'…')}
@@ -223,7 +244,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply}
+const api={MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

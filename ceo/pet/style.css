@@ -283,3 +283,9 @@ dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
 .gameHow p{font-size:19px;max-width:420px}.gameHow .primary{min-width:200px;min-height:58px;font-size:22px}
 .gameEnd b{font-size:42px;line-height:1.1}.gameEnd p{font-size:20px}.gameEnd small{font-size:16px}.gameEnd button{min-height:54px;font-size:18px;background:#f5e7d6;color:#402719}.gameEnd .primary{background:#ffba54}
 body.playing{overflow:hidden}
+
+/* 삐졌을 때: 머리 위에 연필로 끄적인 먹구름이 맴돌고 방이 살짝 어두워진다 */
+#cloud{position:absolute;z-index:2;left:calc(50% + 46px);bottom:70%;width:92px;pointer-events:none;animation:grump 5s ease-in-out infinite}
+#cloud[hidden]{display:none}
+@keyframes grump{50%{transform:translate(8px,-6px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){#cloud{animation:none}}
