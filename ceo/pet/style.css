@@ -153,9 +153,9 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 
 .art.live{background:radial-gradient(ellipse 60% 8% at 50% 80%,#7a451f55,transparent 70%),linear-gradient(#f3d3a4 0 66%,#d79a5d 66%)}
 #touch .art.live{animation:none}
-.art.live img.film{position:absolute;left:50%;bottom:20%;top:auto;width:auto;max-width:none;object-fit:contain;transform:translateX(-50%);opacity:0;transition:opacity .2s linear}
+.art.live :is(img,canvas).film{position:absolute;left:50%;bottom:20%;top:auto;width:auto;max-width:none;object-fit:contain;transform:translateX(-50%);opacity:0;transition:opacity .2s linear}
 #mini .art.live,.float .art.live,.glass .art.live{background:none}
-#mini .art.live img.film{bottom:4%}
+#mini .art.live :is(img,canvas).film{bottom:4%}
 .art.live .film.still{transform-origin:50% 100%}
 .art.live .base{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);transition:opacity .2s linear;animation:breathe 4s ease-in-out infinite}
 .art.live .base img:first-child{width:auto;height:100%;max-width:none;object-fit:contain}
@@ -177,7 +177,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .kid:hover{filter:none}.kid:active{transform:none}
 .kid .flip,.kid .body{position:absolute;left:0;bottom:0;display:block;height:100%;width:0}
 .kid .body{transform-origin:0 100%}
-.kid img{position:absolute;left:0;bottom:0;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #2c4a1c55)}
+.kid :is(img,canvas){position:absolute;left:0;bottom:0;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #2c4a1c55)}
 .kid .name{position:absolute;top:100%;left:0;transform:translateX(-50%);font-size:12px;line-height:17px;padding:0 8px;border-radius:9px;background:#fffdfac9;color:#402719;white-space:nowrap}
 .kid .word{position:absolute;bottom:102%;left:0;transform:translateX(-50%);z-index:3;background:#fffdfa;color:#402719;border-radius:14px;padding:3px 11px;font-size:13px;white-space:nowrap}
 .body.trot{animation:trot .42s ease-in-out infinite}
@@ -209,7 +209,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .rover{position:fixed;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none;opacity:0;will-change:transform}
 .roaming .rover{opacity:1}
 .rover .flip{position:absolute;left:0;bottom:0;width:0;height:0;display:block}
-.rover img{position:absolute;left:0;bottom:0;max-width:none;width:auto;transform:translateX(-50%);filter:drop-shadow(0 5px 4px #40271955)}
+.rover :is(img,canvas){position:absolute;left:0;bottom:0;max-width:none;width:auto;transform:translateX(-50%);filter:drop-shadow(0 5px 4px #40271955)}
 .rover .word{position:absolute;bottom:92px;left:0;transform:translateX(-50%);background:#fffdfa;color:#402719;border-radius:14px;padding:3px 11px;font-size:14px;white-space:nowrap}
 #touch .art{transition:opacity .35s}
 .roaming #touch .art{opacity:0}
@@ -227,7 +227,7 @@ dialog textarea{width:100%;display:block;font:inherit;color:inherit;background:v
 .dim .art{filter:brightness(.86)}
 .kid::before{content:'';position:absolute;left:0;bottom:-3%;width:calc(clamp(86px,17dvh,150px)*var(--tall)*.8);height:11%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,#1c3a1070,transparent)}
 .kid.air::before{bottom:-60%;opacity:.5}
-.night .kid img{filter:brightness(.82) drop-shadow(0 4px 3px #0b1a2266)}
+.night .kid :is(img,canvas){filter:brightness(.82) drop-shadow(0 4px 3px #0b1a2266)}
 .rover::before{content:'';position:absolute;left:-52px;top:-9px;width:104px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#40271966,transparent)}
 a.call{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:16px;background:#4a3226;color:#fff4e4;text-decoration:none;font-weight:700}
 a.call.primary{background:#ffba54;color:#402719}
@@ -251,7 +251,7 @@ dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
 /* 산책: 방이 마당으로 바뀌고, 걸어갔다가 돌아온다 */
 #scene.outing::before{background-image:var(--spot,var(--yard,url(img/scene_yard_day.webp)));background-size:auto 106%;background-position:50% 60%;inset:-3% calc(-1*var(--pan)) -3%;translate:none;animation:outside var(--out) linear both}
 @keyframes outside{0%{opacity:0;transform:translateX(var(--pan))}4%{opacity:1}48%,52%{transform:translateX(calc(-1*var(--pan)))}96%{opacity:1}100%{opacity:0;transform:translateX(var(--pan))}}
-.art.live img.film.stroll{animation:stroll var(--out) linear both}
+.art.live :is(img,canvas).film.stroll{animation:stroll var(--out) linear both}
 @keyframes stroll{0%{transform:translateX(calc(-50% - var(--go)))}48%{transform:translateX(calc(-50% + var(--go)))}50%{transform:translateX(calc(-50% + var(--go))) scaleX(.1)}52%{transform:translateX(calc(-50% + var(--go))) scaleX(-1)}100%{transform:translateX(calc(-50% - var(--go))) scaleX(-1)}}
 .outing #mess{visibility:hidden}
 .hearts{position:absolute;left:50%;bottom:66%;width:0;height:0;pointer-events:none;z-index:1}
@@ -275,7 +275,7 @@ dialog:has(.terms) h2{font-size:1.2rem;margin:0 0 14px;word-break:keep-all}
 #arena{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:#fff9f1;color:#402719;height:100dvh;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .gameTop{display:flex;align-items:center;gap:10px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;flex:none}.gameTop button{background:#f5e7d6;color:#402719}.gameTop strong{flex:1;font-size:clamp(16px,4.8vw,19px);text-align:center}.gameTop span{min-width:70px;text-align:right;font-weight:700}
 .stage{position:relative;flex:1;min-height:0;overflow:hidden}
-.pet{position:relative;display:inline-block;width:0;flex:none}.pet img{position:absolute;left:0;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #2c4a1c55);pointer-events:none}
+.pet{position:relative;display:inline-block;width:0;flex:none}.pet :is(img,canvas){position:absolute;left:0;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #2c4a1c55);pointer-events:none}
 .gameHow,.gameEnd{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px;text-align:center;background:linear-gradient(#fff4dcf2,#ffe1b5f2);color:#402719;overflow:auto}
 .gameHow p{font-size:19px;max-width:420px}.gameHow .primary{min-width:200px;min-height:58px;font-size:22px}
 .gameEnd b{font-size:42px;line-height:1.1}.gameEnd p{font-size:20px}.gameEnd small{font-size:16px}.gameEnd button{min-height:54px;font-size:18px;background:#f5e7d6;color:#402719}.gameEnd .primary{background:#ffba54}
@@ -288,7 +288,7 @@ body.playing{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#cloud{animation:none}}
 /* 동물 선생님 */
 #class{display:flex;flex-direction:column;gap:14px;align-items:stretch}
-#class .teacher{display:flex;align-items:flex-end;gap:12px}#class .teacher img{height:clamp(96px,17dvh,150px);max-width:42%;object-fit:contain;flex:none}
+#class .teacher{display:flex;align-items:flex-end;gap:12px}#class .teacher :is(img,canvas){height:clamp(96px,17dvh,150px);max-width:42%;object-fit:contain;flex:none}
 #class .said{margin:0 0 18px;padding:13px 17px;background:var(--light);border-radius:20px 20px 20px 4px;font-size:18px;font-weight:600;line-height:1.5;min-width:0}
 #class .subjects{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#class .subjects button{min-height:58px}
 #class label{display:flex;align-items:center;gap:10px;white-space:nowrap}#class form{display:flex;gap:8px}#class form button{flex:none}
@@ -303,8 +303,8 @@ body.playing{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#class .thinking{animation:none}}
 
 /* 시간의 빛: 아침은 살짝 금빛, 저녁은 노을빛, 밤은 조금 어둡게 */
-[data-part=evening] :is(.kid,.art.live) img{filter:sepia(.18) saturate(1.15) brightness(.96)}
-[data-part=morning] :is(.kid,.art.live) img{filter:brightness(1.03) saturate(1.04)}
+[data-part=evening] :is(.kid,.art.live) :is(img,canvas){filter:sepia(.18) saturate(1.15) brightness(.96)}
+[data-part=morning] :is(.kid,.art.live) :is(img,canvas){filter:brightness(1.03) saturate(1.04)}
 /* 흩날리는 꽃잎·낙엽·눈·반딧불 */
 .fall{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .fall i{position:absolute;width:calc(12px*var(--s));height:calc(12px*var(--s));opacity:0;animation:fall var(--d) linear var(--w) infinite}

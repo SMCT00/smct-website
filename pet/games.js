@@ -37,12 +37,17 @@ async function cry(species,signal){
 }
 // 동물 그림. 키(선 높이)를 px로 주면 동작에 맞는 크기로 그린다. set(이름)으로 동작을 바꾼다.
 function animal(species,name='idle',tall=120){
- const box=make('span','pet'),img=make('img');img.alt='';img.draggable=false;box.append(img)
+ const box=make('span','pet'),look=hooks.look?.(species)||species;let shown
  box.species=species
  box.set=(next,size=tall)=>{
-  tall=size;const p=Film.picture(species,next)||Film.picture(species,'idle')||{src:'img/char_'+species+'.png',ratio:1}
+  tall=size;const p=Film.picture(look,next)||Film.picture(look,'idle')||{src:'img/char_'+species+'.png',ratio:1}
   box.act=next;box.time=p.time||4000;box.speed=p.speed||.4;box.style.height=p.ratio*tall+'px'
-  if(img.getAttribute('src')!==p.src)img.src=p.src
+  if(shown!==p.src){
+   shown=p.src;const img=p.node?p.node():make('img');img.alt='';img.draggable=false;if(!p.node)img.src=p.src
+   const old=[...box.querySelectorAll('img,canvas')];box.append(img)
+   // 새 그림이 뜰 때까지 앞 그림을 둔다.
+   if(old.length){img.style.visibility='hidden';img.onload=()=>{old.forEach(o=>o.remove());img.style.visibility=''}}
+  }
   return box
  }
  return box.set(name)

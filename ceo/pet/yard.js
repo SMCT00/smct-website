@@ -8,13 +8,13 @@ const kids=new Map()
 let box,pick,timer
 const one=a=>a[Math.floor(Math.random()*a.length)]
 function face(k,name){
- const p=Film.picture(k.species,name)||Film.picture(k.species,'idle')||{src:'img/char_'+k.species+'.png',ratio:1}
+ const p=Film.picture(k.species,name)||Film.picture(k.species,'idle')||{src:'img/char_'+k.kind+'.png',ratio:1}
  if(k.src===p.src)return
  k.src=p.src
- const img=document.createElement('img');img.alt='';img.draggable=false;img.style.height=p.ratio*100+'%'
+ const img=p.node?p.node():document.createElement('img');img.alt='';img.draggable=false;img.style.height=p.ratio*100+'%'
  img.onload=()=>{if(k.src===p.src)k.body.replaceChildren(img)}
  img.onerror=()=>{if(name!=='idle'){k.src='';face(k,'idle')}}
- img.src=p.src
+ if(!p.node)img.src=p.src
 }
 function say(k,text){
  k.bubble.textContent=text;k.bubble.hidden=false
@@ -44,9 +44,9 @@ function walk(k){
  const w=box.clientWidth,to=12+Math.random()*76,was=k.z
  k.z=Math.max(0,Math.min(1,k.z+(Math.random()-.5)*.6))
  const far=Math.hypot((to-k.x)/100*w,(k.z-was)*box.clientHeight*.7)
- const film=Film.picture(k.species,'roam'),ms=Math.max(900,far/(film?film.speed*.9*k.node.clientHeight:speed[k.species]||40)*1000)
+ const film=Film.picture(k.species,'roam'),ms=Math.max(900,far/(film?film.speed*.9*k.node.clientHeight:speed[k.kind]||40)*1000)
  face(k,film?'roam':'char');k.doing='walk'
- k.body.className='body '+(film?'':gait[k.species]||'trot')
+ k.body.className='body '+(film?'':gait[k.kind]||'trot')
  k.flip.style.transform=to<k.x?'scaleX(-1)':''
  k.node.style.transition=['left','bottom','height'].map(n=>n+' '+ms+'ms '+(film?'linear':'ease-in-out')).join(',')
  stand(k);k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
@@ -73,15 +73,17 @@ function show(where,members,onpick){
   let k=kids.get(m.id)
   if(!k){
    const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n}
-   k={species:m.species,x:16+Math.random()*68,until:performance.now()+Math.random()*2500,doing:''}
+   k={species:Grow.look(m.species,m.stage),kind:m.species,x:16+Math.random()*68,until:performance.now()+Math.random()*2500,doing:''}
    k.node=el('button','kid');k.flip=el('span','flip');k.body=el('span','body idle');k.bubble=el('span','word');k.label=el('span','name');k.bubble.hidden=true
    k.flip.append(k.body);k.node.append(k.bubble,k.flip,k.label);k.node.style.left=k.x+'%'
    k.node.onclick=()=>{if(!['love','sleep'].includes(k.doing)&&Film.picture(k.species,'love')){act(k,'love')}pick(m.id)}
    kids.set(m.id,k);box.append(k.node);face(k,'idle')
   }
   // 겹치지 않게 저마다 다른 줄에서 논다. 뒤쪽 줄일수록 작아 보인다.
+  // 그 사이 자랐으면 새 모습으로 바꾼다.
+  const look=Grow.look(m.species,m.stage);if(k.species!==look){k.species=look;rest(k)}
   const row=members.length>1?i/(members.length-1):.3,high=m.species==='whale'
-  k.high=high;k.size=(size[m.species]||.8)*(m.stage==='baby'?.86:1)
+  k.high=high;k.size=(size[k.kind]||.8)*(m.stage==='baby'?.86:1)
   if(k.z==null){k.z=row;stand(k)}
   if(k.asleep&&!m.asleep)k.until=0
   k.asleep=!!m.asleep;k.sulking=!!m.sulking

@@ -2,15 +2,20 @@
 // 화면을 누르는 데 걸리지 않게 이 그림은 손가락을 받지 않고, 누른 자리만 보고 반응한다.
 ;(()=>{
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
+const kind=()=>pet.split('_')[0]
 const wide={dog:1,cat:.95,rabbit:.9,monkey:1,parrot:.95,whale:1.35,turtle:.9,lizard:1,chameleon:.95,snake:1.1}
-const fly=s=>s==='parrot'||s==='whale'
-let layer,flip,pic,word,pet='',page='',busy=true,out=false,x=0,y=0,until=0,last=performance.now(),turns=0,hush
+const fly=s=>/^(parrot|whale)/.test(s)
+let shown='',layer,flip,pic,word,pet='',page='',busy=true,out=false,x=0,y=0,until=0,last=performance.now(),turns=0,hush
 const stage=()=>document.querySelector('#scene').getBoundingClientRect()
-const width=()=>Math.min(180,Math.max(104,innerWidth*.27))*(wide[pet]||1)
+const width=()=>Math.min(180,Math.max(104,innerWidth*.27))*(wide[kind()]||1)
 const talking=()=>globalThis.Face?.active||globalThis.Film?.busy?.()||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]')
 function face(name){
  const p=Film.picture(pet,name)||Film.picture(pet,'idle');if(!p)return
- if(pic.getAttribute('src')!==p.src)pic.src=p.src
+ if(shown!==p.src){
+  shown=p.src;const old=pic;pic=p.node();pic.alt='';flip.append(pic)
+  // 새 그림이 뜰 때까지 앞 그림을 둔다.
+  const now=pic;now.style.visibility='hidden';now.onload=()=>{now.style.visibility='';for(const n of [...flip.children])if(n!==now&&n!==pic)n.remove()};if(!old.isConnected)old.remove()
+ }
  pic.style.height=width()/.9*p.ratio+'px'
 }
 function place(ms=0){

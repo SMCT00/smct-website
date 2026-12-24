@@ -75,7 +75,7 @@ const own=['수학','영어 단어','맞춤법'],smart=['과학','역사','생�
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
 let box,hooks,busy=false,turn=0
-const face=name=>{const p=Film.picture(hooks.me().species,name)||Film.picture(hooks.me().species,'idle');const i=el('img');i.alt='';i.src=p?.src||'img/char_'+hooks.me().species+'.png';return i}
+const face=name=>{const me=hooks.me(),look=me.look||me.species,p=Film.picture(look,name)||Film.picture(look,'idle');if(p?.node)return p.node();const i=el('img');i.alt='';i.src=p?.src||'img/char_'+me.species+'.png';return i}
 function scene(act,line,...rest){
  const top=el('div',null,'teacher');top.append(face(act),el('p',line,'said'));box.replaceChildren(top,...rest)
 }

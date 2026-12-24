@@ -33,7 +33,7 @@
  radial-gradient(ellipse 18px 4px at 86% 11%,#fff1cb 95%,transparent)
 }
 .stage.beat .walk .pet {position:absolute;width:0;display:block;pointer-events:none}
-.stage.beat .walk .pet img {position:absolute;bottom:0;left:0;transform:translateX(-50%);height:100%;width:auto;max-width:none}
+.stage.beat .walk .pet :is(img,canvas) {position:absolute;bottom:0;left:0;transform:translateX(-50%);height:100%;width:auto;max-width:none}
 .stage.beat .target,.stage.beat .print {position:absolute;bottom:18%;border-radius:50%;box-sizing:border-box}
 .stage.beat .target {width:62px;height:62px;border:5px solid #164c58;background:#fffa;box-shadow:0 0 0 4px #fff9}
 .stage.beat .walk:active .target {background:#fff381}

@@ -144,5 +144,5 @@ globalThis.Face=(()=>{
    else tick()
   })
  }
- return {shape,pose,jaw,voiced,opening,choose,attach,start,boundary,stop,get active(){return !!current}}
+ return {lipOf:name=>lips[name]||[.5,.5],get weights(){return current?.weights},shape,pose,jaw,voiced,opening,choose,attach,start,boundary,stop,get active(){return !!current}}
 })()

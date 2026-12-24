@@ -5,12 +5,27 @@ const V=globalThis.document?.currentScript?.src?.split('?v=')[1]||'',tag=V?'?v='
 let list={},poses={},sleeping=false,sulking=false,acting='',until=0,seen=0
 const boxes=new Set()
 const load=f=>fetch('img/'+f+'/list.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
-const ready=Promise.all([load('film'),load('pose')]).then(([a,b])=>{list=a||{};poses=b||{}})
+const ready=Promise.all([load('film'),load('pose'),globalThis.Grow?.ready]).then(([a,b])=>{list=a||{};poses=b||{};grown()})
+// 자란 모습은 'dog_teen' 같은 이름으로 같은 표에 넣는다. 걷기만 옆모습 영상이고 나머지는 사진 한 장을 그 자리에서 움직인다.
+function grown(){
+ for(const look of globalThis.Grow?.looks||[]){
+  const m=Grow.meta(look),base=list[look.split('_')[0]];if(!base)continue
+  const f=list[look]={};for(const n of Grow.acts){const g=Grow.size(look,n);f[n]=[g.ratio,g.time]}
+  if(base.roam)f.roam=[base.roam[0]*m.g*m.high,base.roam[1],base.roam[2]]
+ }
+}
+const live=(s,name)=>name!=='roam'&&globalThis.Grow?.ok&&!!Grow.meta(s)
+// 동작 하나를 보여 줄 그림을 만든다: 자란 모습은 그 자리에서 그리고, 아기와 걷는 모습은 영상이다.
+const source=(s,name)=>{const m=globalThis.Grow?.meta(s),k=s.split('_')[0];return m?name==='roam'?(m.roam?'img/grow/'+k+'_'+m.roam+'_roam.webp':'img/film/'+k+'_roam.webp'):'img/grow/'+s+'.webp':'img/film/'+s+'_'+name+'.webp'}
+function shot(s,name,again){
+ if(live(s,name))return Grow.canvas(s,name)
+ const img=document.createElement('img');img.alt='';img.draggable=false;setTimeout(()=>{img.src=source(s,name)+(again||tag)});return img
+}
 const still=s=>!list[s]?.idle&&!!poses[s]
 const has=s=>!!list[s]?.idle||still(s)
 // 동작 하나의 그림: 영상이 있으면 영상, 없으면 그려 둔 모습. 높이는 선 키를 1로 본 비율이다.
 function picture(s,name){
- if(name!=='char'&&list[s]?.[name])return {src:'img/film/'+s+'_'+name+'.webp'+tag,ratio:list[s][name][0],time:list[s][name][1],speed:list[s][name][2]}
+ if(name!=='char'&&list[s]?.[name])return {src:source(s,name)+tag+(live(s,name)?'#'+name:''),node:()=>shot(s,name),ratio:list[s][name][0],time:list[s][name][1],speed:list[s][name][2]}
  if(poses[s]?.[name])return {src:'img/pose/'+s+'_'+name+'.webp',ratio:poses[s][name]}
  return null
 }
@@ -34,8 +49,8 @@ function outing(b,img){
  room.style.setProperty('--go',go+'px');room.style.setProperty('--pan',pan/2+'px');room.style.setProperty('--out',OUT+'ms');room.classList.remove('outing');void room.offsetWidth;room.classList.add('outing')
 }
 function put(b,name){
- const [tall,time]=name==='stroll'?[list[b.species].roam[0]*(b.species==='snake'?1:1.3),OUT]:list[b.species][name],img=document.createElement('img')
- img.alt='';img.className='film';img.style.height=tall*b.tall+'%'
+ const [tall,time]=name==='stroll'?[list[b.species].roam[0]*(b.species.startsWith('snake')?1:1.3),OUT]:list[b.species][name],img=shot(b.species,name==='stroll'?'roam':name,['idle','talk','sleep','sulk','stroll'].includes(name)?tag:(V?tag+'&':'?')+ ++seen)
+ img.classList.add('film');img.style.height=tall*b.tall+'%'
  b.name=name
  img.onload=()=>{
   if(b.name!==name||!b.box.isConnected){img.remove();return}
@@ -45,9 +60,7 @@ function put(b,name){
   setTimeout(()=>old.forEach(i=>i.remove()),240)
   if(name===acting)until=performance.now()+time-(name==='stroll'?0:120)
  }
- img.onerror=()=>{img.remove();if(name===acting)acting=''}
- // 한 번짜리 동작은 주소를 달리해야 처음부터 다시 보인다.
- img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','sulk','stroll'].includes(name)?tag:(V?tag+'&':'?')+ ++seen)
+ img.onerror=()=>{img.remove();if(name===acting)acting='';if(b.species.includes('_')&&(b.fails=(b.fails||0)+1)<4)b.name=''}
  b.box.append(img)
 }
 function tick(){
@@ -107,5 +120,5 @@ globalThis.Film={ready,has,play,picture,
    b.act=document.createElement('img');b.act.alt='';b.act.className='film still';b.act.style.opacity=0
    b.base.append(img);box.append(b.base,b.act);globalThis.Face?.attach(b.base,'char_'+species)
   }
-  boxes.add(b);setTimeout(tick);return box}}
+  boxes.add(b);setTimeout(tick);setTimeout(()=>globalThis.Grow?.warm(species),900);return box}}
 })()

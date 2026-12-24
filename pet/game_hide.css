@@ -10,7 +10,7 @@
  box-shadow:0 4px 12px #43280833; pointer-events:none;
 }
 .stage.hide .seek .pet {position:absolute; display:block; width:0; pointer-events:none}
-.stage.hide .seek .pet img {
+.stage.hide .seek .pet :is(img,canvas) {
  position:absolute; bottom:0; left:0; transform:translateX(-50%); height:100%; width:auto; max-width:none;
  filter:drop-shadow(0 3px 2px #33230938); pointer-events:auto; touch-action:none;
 }
@@ -119,7 +119,7 @@
  transform-origin:left; background:#ffdf59; box-shadow:0 1px 3px #52462899;
 }
 .stage.hide .challenge .pet {z-index:3; transform-origin:bottom}
-.stage.hide .challenge .pet img {pointer-events:none; max-width:min(24vw,28vh); object-fit:contain; object-position:bottom}
+.stage.hide .challenge .pet :is(img,canvas) {pointer-events:none; max-width:min(24vw,28vh); object-fit:contain; object-position:bottom}
 .stage.hide .challenge .hint .pet {position:relative; width:32px; max-height:32px}
-.stage.hide .challenge .hint .pet img {left:50%; max-width:32px}
+.stage.hide .challenge .hint .pet :is(img,canvas) {left:50%; max-width:32px}
 .stage.hide .challenge .lit .cover {outline:4px solid #fff9bd; filter:drop-shadow(0 0 9px #ffb300)}

@@ -10,7 +10,7 @@
 }
 .stage.block .gbHead {position:relative;justify-content:space-between;padding-left:clamp(67px,calc(var(--side) * .22),120px);background:#fff9dff5;border-radius:26px;padding-right:5px;height:min(100%,86px)}
 .stage.block .gbHead .pet {position:absolute;left:11%;bottom:3px;width:0;pointer-events:none}
-.stage.block .gbHead .pet img {position:absolute;height:100%;width:auto;max-width:none;left:0;bottom:0;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #492f2333)}
+.stage.block .gbHead .pet :is(img,canvas) {position:absolute;height:100%;width:auto;max-width:none;left:0;bottom:0;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #492f2333)}
 .stage.block .gbTitle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#284c32}
 .stage.block .gbRound {font-size:15px;color:#775029;margin-top:2px}
 .stage.block .gbHelp {flex:none;padding:4px 9px;background:#22634f;color:white;font-size:15px;box-shadow:0 3px #154432}
@@ -51,5 +51,5 @@
 .stage.block .gbWide .gbTray {gap:3px}
 .stage.block .gameEnd {position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff8e9f5;color:#284c32;gap:8px}
 .stage.block .gameEnd .pet,.stage.block .gameHow .pet {display:flex;justify-content:center}
-.stage.block .gameEnd .pet img,.stage.block .gameHow .pet img {height:100%;width:auto}
+.stage.block .gameEnd .pet :is(img,canvas),.stage.block .gameHow .pet :is(img,canvas) {height:100%;width:auto}
 

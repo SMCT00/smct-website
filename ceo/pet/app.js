@@ -203,12 +203,14 @@ function scenery(q,t){
  for(const n of ['#scene','#yard'])$(n).classList.toggle('night',E.part(t,me)==='night')
  if(!zoned&&[P,...(lists.family||[])].some(p=>p&&!p.passed&&(p.tz!==z.tz||p.area!==z.area))){zoned=true;api('zone',z).then(sync).catch(()=>{})}
 }
+// 나이에 맞는 모습: 아기는 dog, 자라면 dog_teen·dog_adult·dog_old
+const lookOf=p=>globalThis.Grow?.look(p.species,E.stageOf(p,now()))||p.species
 function home(q){
- const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),key=q.id+q.species+(live?'live':'')+stage
+ const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),shape=lookOf(q),key=q.id+q.species+(live?'live':'')+stage
  globalThis.Film?.sleep(q.sleeping||!!q.rest);globalThis.Film?.sulk(q.sulking);$('#cloud').hidden=!q.sulking
  if(touch.dataset.key!==key){
   touch.dataset.key=key
-  touch.replaceChildren(live?Film.make(q.species,Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
+  touch.replaceChildren(live?Film.make(shape,shape!==q.species?48:Film.picture(q.species,'idle')?.time?53:{baby:46,teen:50}[stage]||54):art(q.species,stage))
 
  }
  $('#scene').classList.toggle('dim',q.sleeping||E.night(t,q.tz));scenery(q,t)
@@ -268,7 +270,7 @@ let idleAt=Date.now()+20000
 setInterval(()=>{
  if(document.hidden||page!=='home'||!P||session||P.sleeping||P.rest||Date.now()<idleAt||$('dialog[open]'))return
  idleAt=Date.now()+25000+Math.random()*25000
- if(!globalThis.Film?.show(P.species)||!globalThis.World||E.tick(P,now()).sulking||Math.random()<.5)return
+ if(!globalThis.Film?.show(lookOf(P))||!globalThis.World||E.tick(P,now()).sulking||Math.random()<.5)return
  $('#speech').textContent=World.line(now(),{...P,...World.here()})
 },3000)
 function animate(act){
@@ -336,7 +338,7 @@ function backHome(){
  location.hash='home'
 }
 function mini(q){
- const box=$('#mini'),w=E.want(q,now()),pic=globalThis.Film?.has(q.species)?Film.make(q.species,92):art(q.species,E.stageOf(q,now()),floating||location.hash==='#glass')
+ const box=$('#mini'),w=E.want(q,now()),pic=globalThis.Film?.has(q.species)?Film.make(lookOf(q),92/Math.max(1,globalThis.Grow?.meta(lookOf(q))?.k||1)):art(q.species,E.stageOf(q,now()),floating||location.hash==='#glass')
  box.onclick=null
  if(floating)box.replaceChildren(el('p',w.say,'bubble'),pic,button('집으로',backHome))
  else if(location.hash==='#glass'){box.replaceChildren(pic,el('p',w.say));box.onclick=backHome}
@@ -423,7 +425,7 @@ async function save(path,data={}){
 // 화면이 바뀔 때마다 돌아다니는 아이에게 알려 준다.
 function route(){
  draw()
- globalThis.Roam?.set({species:P?.species||'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games'].includes(page)})
+ globalThis.Roam?.set({species:P?lookOf(P):'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games'].includes(page)})
 }
 function draw(){
  if(!P||adopting){show('join');return}
@@ -654,7 +656,7 @@ function setup(q){
 // 쓰다듬으면 하트가 떠오른다.
 // 놀이터: 게임 고르는 화면. 최고 기록은 서버에 있어서 어느 기기에서나 같다.
 // 동물 선생님
-globalThis.Learn?.connect($('#class'),{me:()=>({species:P.species,name:P.name}),adult:()=>!lists.kin||lists.kin.adult===true,ai:()=>!!lists.base?.on||(!lists.kin||lists.kin.adult)&&lists.friends?.some(f=>f.state==='깨어 있음'),saved:()=>lists.learn,
+globalThis.Learn?.connect($('#class'),{me:()=>({species:P.species,look:lookOf(P),name:P.name}),adult:()=>!lists.kin||lists.kin.adult===true,ai:()=>!!lists.base?.on||(!lists.kin||lists.kin.adult)&&lists.friends?.some(f=>f.state==='깨어 있음'),saved:()=>lists.learn,
  save:x=>run(()=>save('learn',x)),done:x=>run(()=>save('learn',x)),lesson:(subject,level)=>api('lesson',{subject,level}),cheer:good=>{if(good)globalThis.Games?.ding()}})
 function gameList(){
  const g=globalThis.Games;if(!g||g.playing)return
@@ -664,7 +666,7 @@ function gameList(){
   text.append(el('strong',v.name),el('small',v.age+(best?' · 내 최고 기록 '+best:'')));b.append(img,text);return b
  }))
 }
-globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
+globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
  best:id=>lists.games?.[id]||0,names:E.species,call:api,done:(id,score)=>run(()=>save('game',{id,score})),closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
@@ -681,7 +683,7 @@ async function care(k,type){
  if(pouted&&!P.sleeping&&!P.rest){const q=E.tick(P,now());speech=q.sulking?'조금 풀렸어. '+({feed:'밥',play:'놀기',pet:'쓰다듬기',wash:'씻기'})[E.mood(q)]+'까지 하면 다 풀릴걸?':E.relief(q);if(!q.sulking)hearts()}
  told=speech
  if($('#sound').checked&&!session)say(speech).catch(()=>{});else mime(speech)
- $('#speech').textContent=speech;if(!globalThis.Film?.care(P.species,k,type))animate(({play:'jump',pet:'dance',feed:'nod'})[k]||'bow')
+ $('#speech').textContent=speech;if(!globalThis.Film?.care(lookOf(P),k,type))animate(({play:'jump',pet:'dance',feed:'nod'})[k]||'bow')
  if(k==='pet'||type==='간지럼')hearts()
  if(pip&&!pip.closed)pip.document.querySelector('p').textContent=speech
 }
