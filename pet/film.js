@@ -1,5 +1,7 @@
 // 영상으로 찍은 동물을 화면에 보여 준다: 평소엔 쉬고, 말할 때 말하고, 돌보면 그 동작을 한 번 한다.
 ;(()=>{
+// 홈페이지에 올릴 때 붙는 판 번호. 그림을 바꾸면 휴대폰에 남은 옛 그림 대신 새 그림을 받는다.
+const V=globalThis.document?.currentScript?.src?.split('?v=')[1]||'',tag=V?'?v='+V:''
 let list={},poses={},sleeping=false,acting='',until=0,seen=0
 const boxes=new Set()
 const load=f=>fetch('img/'+f+'/list.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
@@ -8,7 +10,7 @@ const still=s=>!list[s]?.idle&&!!poses[s]
 const has=s=>!!list[s]?.idle||still(s)
 // 동작 하나의 그림: 영상이 있으면 영상, 없으면 그려 둔 모습. 높이는 선 키를 1로 본 비율이다.
 function picture(s,name){
- if(name!=='char'&&list[s]?.[name])return {src:'img/film/'+s+'_'+name+'.webp',ratio:list[s][name][0],time:list[s][name][1],speed:list[s][name][2]}
+ if(name!=='char'&&list[s]?.[name])return {src:'img/film/'+s+'_'+name+'.webp'+tag,ratio:list[s][name][0],time:list[s][name][1],speed:list[s][name][2]}
  if(poses[s]?.[name])return {src:'img/pose/'+s+'_'+name+'.webp',ratio:poses[s][name]}
  return null
 }
@@ -42,7 +44,7 @@ function put(b,name){
  }
  img.onerror=()=>{img.remove();if(name===acting)acting=''}
  // 한 번짜리 동작은 주소를 달리해야 처음부터 다시 보인다.
- img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','stroll'].includes(name)?'':'?'+ ++seen)
+ img.src='img/film/'+b.species+'_'+(name==='stroll'?'roam':name)+'.webp'+(['idle','talk','sleep','stroll'].includes(name)?tag:(V?tag+'&':'?')+ ++seen)
  b.box.append(img)
 }
 function tick(){
