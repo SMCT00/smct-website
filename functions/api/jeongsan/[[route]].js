@@ -387,14 +387,82 @@ export async function onRequest(ctx) {
       return J({ ok: true, id, site, auto, km: kmv, how });
     }
 
+    // ───── 2026-12-25 현장 입력: 오늘 투입(crew)·입고 확인(recv)·남은 자재(left) — 돈 기록이 아님(amount 0). PC 정산앱이 동기화로 받아 감
+    if (r0 === "field" && m === "GET") {
+      const q = new URL(req.url).searchParams, sn = String(q.get("site_no") || "").slice(0, 8), day = String(q.get("date") || today()).slice(0, 10);
+      const ago = (n) => new Date(kst().getTime() - n * 86400e3).toISOString().slice(0, 10);
+      const rs = sn ? await db.prepare("SELECT date,rq FROM recs WHERE kind='crew' AND deleted=0 AND site_no=? AND date>=? ORDER BY date DESC, created DESC LIMIT 150").bind(sn, ago(60)).all() : { results: [] };
+      const cnt = {}, ven = {}, eqp = {}; let last = null, cur = null;
+      for (const r of rs.results) {
+        let d; try { d = JSON.parse(r.rq || "{}"); } catch (e) { continue; }
+        if (!cur && r.date === day) cur = d;
+        if (!last && r.date < day && !d.nowork) last = d;
+        for (const p of d.direct || []) cnt[p.name] = (cnt[p.name] || 0) + 1;
+        for (const s of d.sub || []) ven[s.vendor] = (ven[s.vendor] || 0) + 1;
+        for (const e of d.equip || []) eqp[e.name] = (eqp[e.name] || 0) + 1;
+      }
+      const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40).map((x) => x[0]);
+      const mine = await db.prepare("SELECT id,kind,date,site,site_no,rq,memo,file_key,created,name,no FROM recs WHERE kind IN ('crew','recv','left') AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 60").bind(ago(14), me.no, full ? 1 : 0).all();
+      return J({ ok: true, roster: top(cnt), vendors: top(ven), equips: top(eqp), last, cur, mine: mine.results });
+    }
+    if (r0 === "field" && m === "POST") {
+      const f = await req.formData();
+      const type = ["crew", "recv", "left"].includes(f.get("type")) ? f.get("type") : "";
+      if (!type) return ERR("무엇을 적는지 알 수 없습니다");
+      const date = String(f.get("date") || today()).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today()) return ERR("날짜를 확인해 주세요 (내일 것은 적을 수 없습니다)");
+      const site = String(f.get("site") || "").slice(0, 120), siteNo = String(f.get("site_no") || "").slice(0, 8);
+      if (!site || !siteNo) return ERR("현장을 골라 주세요");
+      let d; try { d = JSON.parse(String(f.get("data") || "{}")); } catch (e) { return ERR("내용을 읽지 못했습니다"); }
+      const txt = (v, n) => String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").trim().slice(0, n);
+      const num = (v, lo, hi) => { const x = Number(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return isFinite(x) && x >= lo && x <= hi ? x : null; };
+      let rq, line;
+      if (type === "crew") {
+        const direct = [], sub = [], equip = [];
+        for (const p of (Array.isArray(d.direct) ? d.direct : []).slice(0, 80)) {
+          const name = txt(p && p.name, 12).replace(/\s+/g, ""), g = num(p && p.g, 0.25, 3);
+          if (/^[가-힣A-Za-z]{2,12}$/.test(name) && g && !direct.some((x) => x.name === name)) direct.push({ name, g });
+        }
+        for (const s of (Array.isArray(d.sub) ? d.sub : []).slice(0, 20)) { const vendor = txt(s && s.vendor, 20), n = num(s && s.n, 1, 300); if (vendor && n) sub.push({ vendor, n: Math.round(n) }); }
+        for (const e of (Array.isArray(d.equip) ? d.equip : []).slice(0, 20)) { const name = txt(e && e.name, 20), n = num(e && e.n, 1, 50); if (name && n) equip.push({ name, n: Math.round(n) }); }
+        const nowork = !!d.nowork && !direct.length && !sub.length;
+        if (!nowork && !direct.length && !sub.length && !equip.length) return ERR("이름이나 업체를 하나 이상 넣어 주세요. 작업이 없으면 '미투입'을 눌러 주세요");
+        rq = { direct, sub, equip, nowork };
+        line = nowork ? "미투입" : `직영 ${direct.length}명 · 도급 ${sub.reduce((a, s) => a + s.n, 0)}명 · 장비 ${equip.reduce((a, e) => a + e.n, 0)}대`;
+        await db.prepare("UPDATE recs SET deleted=1, synced=0 WHERE kind='crew' AND site_no=? AND date=? AND no=? AND deleted=0").bind(siteNo, date, me.no).run(); // 같은 날 다시 적으면 나중 것만
+      } else if (type === "recv") {
+        const item = txt(d.item, 80); if (!item) return ERR("무엇이 들어왔는지 적어 주세요");
+        rq = { vendor: txt(d.vendor, 40), item, qty: txt(d.qty, 30), state: ["맞음", "부족", "다름·불량"].includes(d.state) ? d.state : "맞음" };
+        line = `${rq.vendor} ${item} ${rq.qty} (${rq.state})`;
+      } else {
+        const item = txt(d.item, 80); if (!item) return ERR("남은 자재가 무엇인지 적어 주세요");
+        const to = ["다른 현장", "창고", "반품", "폐기"].includes(d.to) ? d.to : "창고";
+        if (to === "다른 현장" && !txt(d.toNo, 8)) return ERR("보낼 현장을 골라 주세요");
+        rq = { item, qty: txt(d.qty, 30), amt: Math.round(num(d.amt, 0, 1e10) || 0), to, toSite: to === "다른 현장" ? txt(d.toSite, 120) : "", toNo: to === "다른 현장" ? txt(d.toNo, 8) : "" };
+        line = `${item} ${rq.qty} → ${to}${rq.toSite ? " " + rq.toSite : ""}`;
+      }
+      const id = crypto.randomUUID().slice(0, 13).replace(/-/g, "") + Date.now().toString(36).slice(-4), ym = date.slice(0, 7);
+      let fileKey = null, fileName = null, fileType = null; const file = f.get("file");
+      if (type !== "crew" && file && typeof file === "object" && file.size) {
+        if (file.size > 15 * 1024 * 1024) return ERR("파일이 15MB를 넘습니다");
+        fileName = String(file.name || "file").replace(/[\\/:*?"<>|]/g, "_").slice(-80); fileType = file.type || "application/octet-stream";
+        fileKey = `jeongsan/${ym}/${me.no}/${id}${(fileName.match(/\.[A-Za-z0-9]{1,5}$/) || [""])[0].toLowerCase()}`;
+        await env.JSR2.put(fileKey, file.stream(), { httpMetadata: { contentType: fileType } });
+      }
+      await db.prepare("INSERT INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,rq,how) VALUES(?,?,?,?,?,?,?,?,?,0,'',?,?,?,?,?,?,'pick')")
+        .bind(id, me.no, me.name, type, ym, date, site, siteNo, "현장입력", txt(f.get("memo"), 300), fileKey, fileName, fileType, nowStr(), JSON.stringify(rq)).run();
+      await log(db, who, { crew: "오늘투입", recv: "입고확인", left: "남은자재" }[type], `${date} ${site} — ${line}`.slice(0, 300));
+      return J({ ok: true, id, line });
+    }
+
     // 내 기록(전권은 ?all=1 로 전체)
     if (r0 === "recs" && m === "GET") {
       const q = new URL(req.url).searchParams;
       const ym = q.get("ym") || today().slice(0, 7);
       const all = full && q.get("all") === "1";
       const rs = all
-        ? await db.prepare("SELECT * FROM recs WHERE ym=? AND deleted=0 ORDER BY date DESC, created DESC").bind(ym).all()
-        : await db.prepare("SELECT * FROM recs WHERE ym=? AND no=? AND deleted=0 ORDER BY date DESC, created DESC").bind(ym, me.no).all();
+        ? await db.prepare("SELECT * FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('crew','recv','left') ORDER BY date DESC, created DESC").bind(ym).all()
+        : await db.prepare("SELECT * FROM recs WHERE ym=? AND no=? AND deleted=0 AND kind NOT IN ('crew','recv','left') ORDER BY date DESC, created DESC").bind(ym, me.no).all();
       return J({ ok: true, ym, list: rs.results.map(({ synced, ...x }) => x) });
     }
     if (r0 === "recs" && m === "DELETE" && path[1]) {
@@ -552,8 +620,8 @@ export async function onRequest(ctx) {
 async function report(db, ym, onlyNo) {
   ym = /^\d{4}-\d{2}$/.test(ym || "") ? ym : today().slice(0, 7);
   const rs = onlyNo
-    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind<>'req' AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
-    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind<>'req' GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
+    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left') AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
+    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left') GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
   const closed = (await meta(db, "closed")) || {};
   return { ok: true, ym, closed: closed[ym] || null, rows: rs.results };
 }
