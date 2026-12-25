@@ -91,6 +91,48 @@ async function sitesWithLoc(db) {
   const loc = (await meta(db, "siteloc")) || {};
   return { at: sites.at, list: sites.list.map((s) => Object.assign({}, s, loc[s.no] ? { lat: loc[s.no].lat, lng: loc[s.no].lng, addr: loc[s.no].addr || "", locSrc: loc[s.no].src || "" } : {})) };
 }
+// ───── 2026-12-25 현장앱: 출퇴근(att)·보드판 사진(photo)·작업일보(ilbo)
+const ATT_M = 300; // 현장 위치에서 이 거리(m) 안이면 현장으로 본다(+GPS 오차). 현장에 서서 저장한 위치일 때만 판정한다
+// 기상청 '도시별 현재날씨' 관측 지점의 위치(가장 가까운 지점을 고르는 데만 쓰는 어림값)
+const KMA = { 속초: [38.25, 128.56], 북춘천: [37.95, 127.75], 철원: [38.15, 127.3], 동두천: [37.9, 127.06], 파주: [37.89, 126.77], 대관령: [37.68, 128.72], 춘천: [37.9, 127.74], 백령도: [37.97, 124.71], 북강릉: [37.8, 128.86], 강릉: [37.75, 128.89], 동해: [37.51, 129.12], 서울: [37.57, 126.97], 인천: [37.48, 126.62], 원주: [37.34, 127.95], 울릉도: [37.48, 130.9], 수원: [37.26, 126.98], 영월: [37.18, 128.46], 충주: [36.97, 127.95], 서산: [36.78, 126.49], 울진: [36.99, 129.41], 청주: [36.64, 127.44], 대전: [36.37, 127.37], 추풍령: [36.22, 127.99], 안동: [36.57, 128.71], 상주: [36.41, 128.16], 포항: [36.03, 129.38], 군산: [36.01, 126.76], 대구: [35.88, 128.65], 전주: [35.84, 127.12], 울산: [35.58, 129.33], 창원: [35.17, 128.57], 광주: [35.17, 126.89], 부산: [35.1, 129.03], 통영: [34.85, 128.44], 목포: [34.82, 126.38], 여수: [34.74, 127.74], 흑산도: [34.69, 125.45], 완도: [34.4, 126.7], 고창: [35.35, 126.6], 순천: [35.02, 127.37], 홍성: [36.66, 126.69], 서청주: [36.64, 127.38], 제주: [33.51, 126.53], 고산: [33.29, 126.16], 성산: [33.39, 126.88], 서귀포: [33.25, 126.57], 진주: [35.16, 128.04], 강화: [37.71, 126.45], 양평: [37.49, 127.49], 이천: [37.26, 127.48], 인제: [38.06, 128.17], 홍천: [37.68, 127.88], 태백: [37.17, 128.99], 정선군: [37.38, 128.65], 제천: [37.16, 128.19], 보은: [36.49, 127.73], 천안: [36.76, 127.29], 보령: [36.33, 126.56], 부여: [36.27, 126.92], 금산: [36.11, 127.48], 세종: [36.49, 127.24], 부안: [35.73, 126.72], 임실: [35.61, 127.29], 정읍: [35.56, 126.84], 남원: [35.42, 127.4], 장수: [35.66, 127.52], 고창군: [35.43, 126.7], 영광군: [35.28, 126.48], 김해시: [35.23, 128.89], 순창군: [35.37, 127.13], 북창원: [35.23, 128.67], 양산시: [35.31, 129.02], 보성군: [34.76, 127.21], 강진군: [34.63, 126.77], 장흥: [34.69, 126.92], 해남: [34.55, 126.57], 고흥: [34.62, 127.28], 의령군: [35.32, 128.29], 함양군: [35.51, 127.75], 광양시: [34.94, 127.69], 진도군: [34.47, 126.26], 봉화: [36.94, 128.91], 영주: [36.87, 128.52], 문경: [36.63, 128.15], 청송군: [36.44, 129.04], 영덕: [36.53, 129.41], 의성: [36.36, 128.69], 구미: [36.13, 128.32], 영천: [35.98, 128.95], 경주시: [35.82, 129.2], 거창: [35.67, 127.91], 합천: [35.57, 128.17], 밀양: [35.49, 128.74], 산청: [35.41, 127.88], 거제: [34.89, 128.6], 남해: [34.82, 127.93], 북부산: [35.22, 128.96] };
+// 기상청 관측표를 30분에 한 번만 읽어 둔다. 못 읽으면(4초 넘으면 포기) 앞서 읽은 것을 쓰고 10분 뒤 다시 읽는다
+async function kmaNow(db, force) {
+  const c = (await meta(db, "wx")) || null;
+  if (!force && c && Date.now() - c.at < 30 * 60e3) return c;
+  try {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 4000);
+    const r = await fetch("https://www.weather.go.kr/w/weather/land/city-obs.do", { headers: { "user-agent": "Mozilla/5.0" }, signal: ac.signal });
+    clearTimeout(tm);
+    if (!r.ok) throw new Error("기상청 " + r.status);
+    const h = await r.text(), st = {}, re = /<tr>\s*<td><a href="city-obs\.do\?[^"]*stn=(\d+)">([^<]+)<\/a><\/td>([\s\S]*?)<\/tr>/g; let m;
+    while ((m = re.exec(h))) {
+      const td = [...m[3].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((x) => x[1].replace(/<[^>]+>|&nbsp;/g, "").trim());
+      st[m[2].trim()] = [td[0] || "", td[2] || "", td[4] || "", td[7] || "", td[8] || ""]; // 현재일기 · 운량 · 기온 · 일강수 · 적설
+    }
+    if (Object.keys(st).length < 30) throw new Error("관측표를 읽지 못함");
+    const ob = h.match(/(\d{4})\.(\d{2})\.(\d{2})\.(\d{2}):(\d{2})/);
+    const v = { at: Date.now(), obs: ob ? `${ob[2]}/${ob[3]} ${ob[4]}:${ob[5]}` : "", st };
+    await meta(db, "wx", v); return v;
+  } catch (e) {
+    const v = { at: Date.now() - 20 * 60e3, obs: c ? c.obs : "", st: c ? c.st : {}, stale: true, why: String(e && e.message || e).slice(0, 80) };
+    await meta(db, "wx", v); return v;
+  }
+}
+// 현장 위치에서 가장 가까운 관측 지점의 기온·강수, 하늘 상태는 그것을 관측하는 가장 가까운 지점(60km 안) 것
+function wxAt(w, pt) {
+  if (!w || !w.st || !pt) return null;
+  const near = (pred) => { let b = null; for (const [n, v] of Object.entries(w.st)) { const p = KMA[n]; if (!p || !pred(v)) continue; const d = km(pt, { lat: p[0], lng: p[1] }); if (!b || d < b.d) b = { n, v, d }; } return b; };
+  const a = near((v) => v[2] !== ""); if (!a) return null;
+  const s = near((v) => v[0] !== "" || v[1] !== ""), rain = parseFloat(a.v[3]);
+  let sky = "", src = a.n;
+  if (s && s.d <= 60) {
+    const t = s.v[0], c = parseFloat(s.v[1]);
+    sky = /눈|진눈/.test(t) ? "눈" : /비|소나기|뇌우/.test(t) ? "비" : /맑음|구름조금/.test(t) ? "맑음" : /구름많음/.test(t) ? "구름 많음" : /흐림/.test(t) ? "흐림" : isFinite(c) ? (c <= 5 ? "맑음" : c <= 8 ? "구름 많음" : "흐림") : "";
+    if (sky && s.n !== a.n) src += " · 하늘 " + s.n;
+  }
+  if (!sky && rain > 0) sky = "비";
+  return { name: a.n, km: Math.round(a.d), temp: a.v[2], rain: isFinite(rain) && rain > 0 ? String(rain) : "", sky, obs: w.obs, src, stale: !!w.stale };
+}
 // 영수증 주소 → 거리상 가장 가까운 현장 (Rev03)
 //  반환: site(배정 현장 / 영업비 / ""=미분류), km, rule(화면·기록에 남는 근거), top(가까운 3곳), hint(GPS 참고 추천)
 async function suggest(db, env, q, ceo) {
@@ -206,6 +248,7 @@ export async function onRequest(ctx) {
     if (r0 === "sync") {
       if (!env.JS_SYNC_KEY || req.headers.get("x-sync-key") !== env.JS_SYNC_KEY) return ERR("동기화 키가 맞지 않습니다", 403);
       const r1 = path[1];
+      if (r1 === "wx" && m === "GET") { const w = await kmaNow(db, true); return J({ ok: !!(w && !w.stale), n: Object.keys((w && w.st) || {}).length, obs: (w && w.obs) || "", why: (w && w.why) || "", sample: w && w.st ? { 목포: w.st["목포"] || null, 광주: w.st["광주"] || null } : null }); } // 2026-12-25 기상청 관측표가 읽히는지 확인(PC에서)
       if (r1 === "cats" && m === "PUT") { const b = await req.json(); await meta(db, "pcats", { at: nowStr(), list: (b.list || []).slice(0, 300) }); return J({ ok: true, n: (b.list || []).length }); } // 2026-12-25 견적의뢰 폴더 품목 분류(이름·업체만)
       if (r1 === "sites" && m === "PUT") { const b = await req.json(); await meta(db, "sites", { at: nowStr(), list: b.list || [] }); return J({ ok: true, n: (b.list || []).length }); }
       if (r1 === "siteloc" && m === "PUT") {
@@ -403,14 +446,23 @@ export async function onRequest(ctx) {
         for (const e of d.equip || []) eqp[e.name] = (eqp[e.name] || 0) + 1;
       }
       const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40).map((x) => x[0]);
-      const mine = await db.prepare("SELECT id,kind,date,site,site_no,rq,rqs,rqnote,memo,file_key,created,name,no FROM recs WHERE kind IN ('crew','recv','left','order','rfq','take') AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 120").bind(ago(30), me.no, full ? 1 : 0).all();
+      const mine = await db.prepare("SELECT id,kind,date,site,site_no,rq,rqs,rqnote,memo,file_key,created,name,no FROM recs WHERE kind IN ('crew','recv','left','order','rfq','take','att','ilbo') AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 160").bind(ago(30), me.no, full ? 1 : 0).all();
+      const out = {};
+      const typ = String(q.get("t") || ""), here = sn && ["att", "ilbo"].includes(typ) ? (await sitesWithLoc(db)).list.find((s) => s.no === sn) : null, hasLoc = !!here && typeof here.lat === "number" && typeof here.lng === "number";
+      if (typ === "photo") out.photos = (await db.prepare("SELECT id,date,site,site_no,rq,name,no,created FROM recs WHERE kind='photo' AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 60").bind(ago(14), me.no, full ? 1 : 0).all()).results;
+      if (typ === "ilbo" && sn) { // 그날 내가 쓴 일보(고쳐 쓰기) + 그날 적힌 입고·사진 건수 + 오늘이면 기상청 날씨
+        const il = await db.prepare("SELECT rq FROM recs WHERE kind='ilbo' AND deleted=0 AND site_no=? AND date=? AND no=? ORDER BY created DESC LIMIT 1").bind(sn, day, me.no).first();
+        try { out.ilbo = il ? JSON.parse(il.rq || "{}") : null; } catch (e) { out.ilbo = null; }
+        out.day = Object.fromEntries((await db.prepare("SELECT kind, COUNT(*) n FROM recs WHERE deleted=0 AND site_no=? AND date=? AND kind IN ('photo','recv') GROUP BY kind").bind(sn, day).all()).results.map((x) => [x.kind, x.n]));
+        if (day === today()) { if (hasLoc) { out.wx = wxAt(await kmaNow(db), here); if (!out.wx) out.wxWhy = "기상청 날씨를 지금 읽지 못했습니다. 날씨를 골라 주세요."; } else out.wxWhy = "현장 위치가 등록되지 않아 날씨를 자동으로 넣지 못했습니다. 날씨를 골라 주세요."; }
+      }
       const yard = await db.prepare("SELECT id,date,site,site_no,rq,memo,file_key,name FROM recs WHERE kind='left' AND deleted=0 AND rq LIKE '%\"to\":\"자재마당\"%' AND (rqs IS NULL OR rqs<>'소진') ORDER BY date DESC LIMIT 200").all();
       const pc = (await meta(db, "pcats")) || { list: [] };
-      return J({ ok: true, roster: top(cnt), vendors: top(ven), equips: top(eqp), last, cur, mine: mine.results, yard: yard.results, pcats: pc.list });
+      return J(Object.assign({ ok: true, roster: top(cnt), vendors: top(ven), equips: top(eqp), last, cur, mine: mine.results, yard: yard.results, pcats: pc.list }, out));
     }
     if (r0 === "field" && m === "POST") {
       const f = await req.formData();
-      const type = ["crew", "recv", "left", "order", "rfq", "take"].includes(f.get("type")) ? f.get("type") : "";
+      const type = ["crew", "recv", "left", "order", "rfq", "take", "att", "photo", "ilbo"].includes(f.get("type")) ? f.get("type") : "";
       if (!type) return ERR("무엇을 적는지 알 수 없습니다");
       const date = String(f.get("date") || today()).slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today()) return ERR("날짜를 확인해 주세요 (내일 것은 적을 수 없습니다)");
@@ -419,7 +471,7 @@ export async function onRequest(ctx) {
       let d; try { d = JSON.parse(String(f.get("data") || "{}")); } catch (e) { return ERR("내용을 읽지 못했습니다"); }
       const txt = (v, n) => String(v == null ? "" : v).replace(/[\r\n\t]+/g, " ").trim().slice(0, n);
       const num = (v, lo, hi) => { const x = Number(String(v == null ? "" : v).replace(/[^\d.]/g, "")); return isFinite(x) && x >= lo && x <= hi ? x : null; };
-      let rq, line;
+      let rq, line, cat = "현장입력", reuse = null; // reuse: 고쳐 적는 기록(지우고 새로 넣지 않고 그 기록을 바꾼다)
       if (type === "crew") {
         const direct = [], sub = [], equip = [];
         for (const p of (Array.isArray(d.direct) ? d.direct : []).slice(0, 80)) {
@@ -433,6 +485,33 @@ export async function onRequest(ctx) {
         rq = { direct, sub, equip, nowork };
         line = nowork ? "미투입" : `직영 ${direct.length}명 · 도급 ${sub.reduce((a, s) => a + s.n, 0)}명 · 장비 ${equip.reduce((a, e) => a + e.n, 0)}대`;
         await db.prepare("UPDATE recs SET deleted=1, synced=0 WHERE kind='crew' AND site_no=? AND date=? AND no=? AND deleted=0").bind(siteNo, date, me.no).run(); // 같은 날 다시 적으면 나중 것만
+      } else if (type === "att") { // 출근·퇴근 — 누른 순간의 위치를 한 번 받아 현장까지의 거리만 남긴다(위치 자체는 저장하지 않음)
+        if (date !== today()) return ERR("출근·퇴근은 오늘 것만 누를 수 있습니다");
+        const act = d.act === "out" ? "out" : "in", lat = Number(d.lat), lng = Number(d.lng), acc = Math.round(num(d.acc, 0, 100000) || 0);
+        if (!(lat > 32 && lat < 40 && lng > 123 && lng < 133)) return ERR("위치를 읽지 못했습니다. 휴대폰 위치(GPS)를 켜고 다시 눌러 주세요");
+        const st = (await sitesWithLoc(db)).list.find((s) => s.no === siteNo);
+        const has = !!st && typeof st.lat === "number" && typeof st.lng === "number", est = has && !String(st.locSrc || "").startsWith("앱 현장");
+        const dist = has ? Math.round(km({ lat, lng }, st) * 1000) : null, t = nowStr().slice(11, 16);
+        const prev = (await db.prepare("SELECT id,rq FROM recs WHERE kind='att' AND deleted=0 AND no=? AND site_no=? AND date=?").bind(me.no, siteNo, date).all()).results
+          .filter((r) => { try { return JSON.parse(r.rq || "{}").act === act; } catch (e) { return false; } });
+        if (act === "in" && prev.length) { let p = {}; try { p = JSON.parse(prev[0].rq || "{}"); } catch (e) {} return ERR(`오늘 ${p.t || ""} 출근이 이미 있습니다`); }
+        if (prev.length) reuse = prev[0].id; // 퇴근을 다시 누르면 나중 시각으로 바꾼다
+        for (const r of prev.slice(1)) await db.prepare("UPDATE recs SET deleted=1, synced=0 WHERE id=?").bind(r.id).run();
+        rq = { act, t, m: dist, acc, est, ok: dist == null || est ? null : dist <= ATT_M + Math.min(acc, 200) };
+        line = `${act === "in" ? "출근" : "퇴근"} ${t}` + (dist == null ? " · 이 현장은 위치가 등록되지 않아 거리는 남지 않습니다" : ` · 현장에서 ${dist >= 1000 ? (dist / 1000).toFixed(1) + "km" : dist + "m"}${est ? " (현장 위치가 어림값)" : ""}`);
+      } else if (type === "photo") { // 보드판 사진 — 사진 한 장에 기록 하나(보드판은 휴대폰에서 사진에 그려 넣어 올린다)
+        const work = txt(d.work, 40), place = txt(d.place, 40), text = txt(d.text, 80), pf = f.get("file");
+        if (!work && !text) return ERR("공종이나 내용을 적어 주세요");
+        if (!pf || typeof pf !== "object" || !pf.size || !String(pf.type || "").startsWith("image/")) return ERR("사진을 골라 주세요");
+        rq = { work, place, text }; line = `사진 ${[work, place, text].filter(Boolean).join(" · ")}`; cat = "보드판";
+      } else if (type === "ilbo") { // 작업일보 — 한 사람이 현장·날짜마다 한 장(다시 적으면 나중 것만). 인원·장비·입고·사진은 PC 정산앱이 그날 적은 것에서 붙인다
+        const para = (v, n) => String(v == null ? "" : v).replace(/\r/g, "").split("\n").map((x) => x.replace(/[\t ]+/g, " ").replace(/^[-·•]\s*/, "").trim()).filter(Boolean).slice(0, 30).join("\n").slice(0, n);
+        const work = para(d.work, 800); if (!work) return ERR("오늘 한 작업을 적어 주세요");
+        const deg = (v) => { const x = String(v == null ? "" : v).replace(/[^\d.\-]/g, ""); return x && isFinite(Number(x)) && Math.abs(Number(x)) < 400 ? String(Number(x)) : ""; };
+        rq = { wx: ["맑음", "구름 많음", "흐림", "비", "눈"].includes(d.wx) ? d.wx : "", temp: deg(d.temp), rain: deg(d.rain), wsrc: txt(d.wsrc, 40), work, next: para(d.next, 500), note: para(d.note, 500), mgr: txt(d.mgr, 20) };
+        line = `작업일보 ${rq.wx}${rq.temp ? " " + rq.temp + "℃" : ""} — ${work.split("\n")[0].slice(0, 40)}`;
+        const old = await db.prepare("SELECT id FROM recs WHERE kind='ilbo' AND site_no=? AND date=? AND no=? AND deleted=0 ORDER BY created DESC LIMIT 1").bind(siteNo, date, me.no).first();
+        if (old) reuse = old.id;
       } else if (type === "recv") {
         const item = txt(d.item, 80); if (!item) return ERR("무엇이 들어왔는지 적어 주세요");
         rq = { vendor: txt(d.vendor, 40), item, qty: txt(d.qty, 30), state: ["맞음", "부족", "다름·불량"].includes(d.state) ? d.state : "맞음" };
@@ -460,16 +539,17 @@ export async function onRequest(ctx) {
       }
       const id = crypto.randomUUID().slice(0, 13).replace(/-/g, "") + Date.now().toString(36).slice(-4), ym = date.slice(0, 7);
       let fileKey = null, fileName = null, fileType = null; const file = f.get("file");
-      if (type !== "crew" && file && typeof file === "object" && file.size) {
+      if (!["crew", "att", "ilbo"].includes(type) && file && typeof file === "object" && file.size) {
         if (file.size > 15 * 1024 * 1024) return ERR("파일이 15MB를 넘습니다");
         fileName = String(file.name || "file").replace(/[\\/:*?"<>|]/g, "_").slice(-80); fileType = file.type || "application/octet-stream";
         fileKey = `jeongsan/${ym}/${me.no}/${id}${(fileName.match(/\.[A-Za-z0-9]{1,5}$/) || [""])[0].toLowerCase()}`;
         await env.JSR2.put(fileKey, file.stream(), { httpMetadata: { contentType: fileType } });
       }
-      await db.prepare("INSERT INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,rq,how,rqs) VALUES(?,?,?,?,?,?,?,?,?,0,'',?,?,?,?,?,?,'pick',?)")
-        .bind(id, me.no, me.name, type, ym, date, site, siteNo, "현장입력", txt(f.get("memo"), 300), fileKey, fileName, fileType, nowStr(), JSON.stringify(rq), ["order", "rfq", "take"].includes(type) ? "대기" : null).run();
-      await log(db, who, { crew: "오늘투입", recv: "입고확인", left: "남은자재", order: "발주요청", rfq: "견적요청", take: "자재마당가져감" }[type], `${date} ${site} — ${line}`.slice(0, 300));
-      return J({ ok: true, id, line });
+      if (reuse) await db.prepare("UPDATE recs SET rq=?, memo=?, created=?, name=?, site=?, synced=0 WHERE id=?").bind(JSON.stringify(rq), txt(f.get("memo"), 300), nowStr(), me.name, site, reuse).run();
+      else await db.prepare("INSERT INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,rq,how,rqs) VALUES(?,?,?,?,?,?,?,?,?,0,'',?,?,?,?,?,?,'pick',?)")
+        .bind(id, me.no, me.name, type, ym, date, site, siteNo, cat, txt(f.get("memo"), 300), fileKey, fileName, fileType, nowStr(), JSON.stringify(rq), ["order", "rfq", "take"].includes(type) ? "대기" : null).run();
+      await log(db, who, { crew: "오늘투입", recv: "입고확인", left: "남은자재", order: "발주요청", rfq: "견적요청", take: "자재마당가져감", att: "출퇴근", photo: "보드판사진", ilbo: "작업일보" }[type], `${date} ${site} — ${line}`.slice(0, 300));
+      return J({ ok: true, id: reuse || id, line });
     }
 
     // 내 기록(전권은 ?all=1 로 전체)
@@ -478,14 +558,15 @@ export async function onRequest(ctx) {
       const ym = q.get("ym") || today().slice(0, 7);
       const all = full && q.get("all") === "1";
       const rs = all
-        ? await db.prepare("SELECT * FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('crew','recv','left','order','rfq','take') ORDER BY date DESC, created DESC").bind(ym).all()
-        : await db.prepare("SELECT * FROM recs WHERE ym=? AND no=? AND deleted=0 AND kind NOT IN ('crew','recv','left','order','rfq','take') ORDER BY date DESC, created DESC").bind(ym, me.no).all();
+        ? await db.prepare("SELECT * FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('crew','recv','left','order','rfq','take','att','photo','ilbo') ORDER BY date DESC, created DESC").bind(ym).all()
+        : await db.prepare("SELECT * FROM recs WHERE ym=? AND no=? AND deleted=0 AND kind NOT IN ('crew','recv','left','order','rfq','take','att','photo','ilbo') ORDER BY date DESC, created DESC").bind(ym, me.no).all();
       return J({ ok: true, ym, list: rs.results.map(({ synced, ...x }) => x) });
     }
     if (r0 === "recs" && m === "DELETE" && path[1]) {
       const r = await db.prepare("SELECT * FROM recs WHERE id=?").bind(path[1]).first();
       if (!r || r.deleted) return ERR("없는 기록", 404);
       if (r.no !== me.no && !full) return ERR("내 기록만 지울 수 있습니다", 403);
+      if (r.kind === "att" && !full) return ERR("출근·퇴근 기록은 지울 수 없습니다. 잘못 눌렀으면 과장님께 알려 주세요", 403);
       const closed = (await meta(db, "closed")) || {};
       if (closed[r.ym]) return ERR("마감된 달은 지울 수 없습니다");
       await db.prepare("UPDATE recs SET deleted=1, synced=0 WHERE id=?").bind(r.id).run();
@@ -637,8 +718,8 @@ export async function onRequest(ctx) {
 async function report(db, ym, onlyNo) {
   ym = /^\d{4}-\d{2}$/.test(ym || "") ? ym : today().slice(0, 7);
   const rs = onlyNo
-    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left','order','rfq','take') AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
-    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left','order','rfq','take') GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
+    ? await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left','order','rfq','take','att','photo','ilbo') AND no=? GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym, onlyNo).all()
+    : await db.prepare("SELECT no,name,site,cat,kind,SUM(amount) amt,COUNT(*) n FROM recs WHERE ym=? AND deleted=0 AND kind NOT IN ('req','crew','recv','left','order','rfq','take','att','photo','ilbo') GROUP BY no,name,site,cat,kind ORDER BY no,site,cat").bind(ym).all();
   const closed = (await meta(db, "closed")) || {};
   return { ok: true, ym, closed: closed[ym] || null, rows: rs.results };
 }

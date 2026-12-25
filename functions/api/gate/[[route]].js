@@ -290,7 +290,7 @@ export async function onRequest(ctx) {
     }
     if (m === "POST") {
       const id = Number(b.id) || 0;
-      if (b.ok) await db.prepare("UPDATE gate_relay SET status='sent', text=NULL, done_at=? WHERE id=?").bind(kstStr(), id).run();
+      if (b.ok) await db.prepare("UPDATE gate_relay SET status='sent', text=NULL, done_at=?, err=? WHERE id=?").bind(kstStr(), String(b.err || "").slice(0, 200) || null, id).run(); // 문자 실패 뒤 웍스로 대신 간 것도 구분되게 사유를 남긴다
       else await db.prepare("UPDATE gate_relay SET tries=tries+1, err=?, status=CASE WHEN tries+1>=3 THEN 'fail' ELSE status END WHERE id=?").bind(String(b.err || "").slice(0, 200), id).run();
       if (!b.ok) await logChange(db, "문자중계PC", "문자실패", String(b.err || "").slice(0, 120));
       return J({ ok: true });

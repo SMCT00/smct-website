@@ -193,10 +193,10 @@ function render() {
 const F = { t: "", items: [], direct: {}, sub: [], equip: [], nowork: false, d: null };
 const fSite = () => { const no = localStorage.getItem("js_fsite") || ""; return S.sites.find((s) => s.no === no) || null; };
 function fSiteSel(id, cur, first) { const act = S.sites.filter((s) => s.status !== "완료" && s.no); return `<select id="${id}"><option value="">${first || "— 현장 고르기 —"}</option>${act.map((s) => `<option value="${esc(s.no)}"${cur === s.no ? " selected" : ""}>${esc(s.no)} ${esc(s.name)}</option>`).join("")}</select>`; }
-const FT = { order: "발주 요청", rfq: "견적 요청", recv: "입고 확인", left: "남은 자재", yard: "자재마당", crew: "오늘 투입", reqs: "요청 확인" };
+const FT = { order: "발주 요청", rfq: "견적 요청", recv: "입고 확인", left: "남은 자재", yard: "자재마당", crew: "오늘 투입", reqs: "요청 확인", att: "출근 · 퇴근", photo: "보드판 사진", ilbo: "작업일보" };
 function fMenu() { const b = (k, i, s) => `<button class="ftile" onclick="F.t='${k}';pgFld()"><span class="fi">${i}</span><b>${FT[k]}</b><span class="muted">${s}</span></button>`;
   $("#pg").innerHTML = `<div class="card"><b>발주 · 재고 · 견적</b><div class="ftiles">${b("order", "🛒", "품목별로 발주 올리기")}${b("rfq", "📄", "품목별 견적 받기")}${b("recv", "📦", "들어온 자재 확인")}${b("left", "♻️", "남으면 자재마당으로")}${b("yard", "🏗️", "다른 현장 남은 자재")}</div></div>
-  <div class="card"><b>현장 · 인원</b><div class="ftiles">${b("crew", "👷", "직영 · 도급 · 장비")}${b("reqs", "✅", "내 요청 처리 상황")}</div><div class="muted" style="margin-top:10px">여기서 적은 것은 정산앱으로 바로 가고, 그 현장 웍스방에도 올라갑니다.</div></div>`; }
+  <div class="card"><b>현장 · 인원</b><div class="ftiles">${b("att", "⏱️", "시각 · 현장까지 거리")}${b("crew", "👷", "직영 · 도급 · 장비")}${b("photo", "📸", "보드판 넣어 올리기")}${b("ilbo", "📝", "날씨 자동 · 하루 한 장")}${b("reqs", "✅", "내 요청 처리 상황")}</div><div class="muted" style="margin-top:10px">여기서 적은 것은 정산앱으로 바로 갑니다. 투입·입고·요청·일보는 그 현장 웍스방에도 올라갑니다.</div></div>`; }
 function fHead() { const s = fSite(); return `<div class="row" style="align-items:center"><button class="btn line" style="margin:0;flex:0 0 auto;width:auto;padding:8px 12px" onclick="F.t='';pgFld()">‹ 메뉴</button><b style="font-size:17px;margin-left:10px">${FT[F.t]}</b></div>
   <label>현장</label>${fSiteSel("fsite", s ? s.no : "")}<label>날짜</label><input type="date" id="fdate" value="${F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}" max="${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}">`; }
 function fBind(reload) { $("#fsite").onchange = () => { localStorage.setItem("js_fsite", $("#fsite").value); F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; F.loaded = ""; pgFld(); }; $("#fdate").onchange = () => { F.date = $("#fdate").value; F.loaded = ""; if (reload) pgFld(); }; }
@@ -205,12 +205,12 @@ async function pgFld() {
   const s = fSite(), day = F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), key = F.t + "|" + (s ? s.no : "") + "|" + day;
   if (F.loaded !== key) {
     $("#pg").innerHTML = `<div class="card muted">불러오는 중…</div>`;
-    try { F.d = await api(`field?site_no=${encodeURIComponent(s ? s.no : "")}&date=${day}`); } catch (e) { F.d = { roster: [], vendors: [], equips: [], mine: [], yard: [], pcats: [], err: e.message }; }
+    try { F.d = await api(`field?site_no=${encodeURIComponent(s ? s.no : "")}&date=${day}&t=${F.t}`); } catch (e) { F.d = { roster: [], vendors: [], equips: [], mine: [], yard: [], pcats: [], err: e.message }; }
     F.loaded = key;
     if (F.t === "crew") { F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; if (F.d.cur) fFill(F.d.cur); }
     if (F.t === "order" || F.t === "rfq") F.items = [{ name: "", spec: "", qty: "" }];
   }
-  ({ crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs })[F.t]();
+  ({ crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs, att: fAtt, photo: fPhoto, ilbo: fIlbo })[F.t]();
 }
 function fCat() { const c = ((F.d && F.d.pcats) || []).find((x) => x.name === $("#oc").value); if (c && c.vendor && !$("#ov").value) $("#ov").value = c.vendor; }
 function fOrd() { const od = F.t === "order", pc = (F.d && F.d.pcats) || [];
@@ -275,19 +275,97 @@ function fLeft() {
   <button class="btn gold" onclick="fSend()">남은 자재 저장</button></div>${fMine()}`;
   fBind(false);
 }
+// ───── 2026-12-25 출근·퇴근 / 보드판 사진 / 작업일보
+const fToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const fDist = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + "km" : m + "m");
+const fRq = (r) => { try { return JSON.parse(r.rq || "{}"); } catch (e) { return {}; } };
+function attPos() { return new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), () => ok(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }); }); }
+function fAtt() { const s = fSite(), td = fToday(), full = S.me.role === "full";
+  const my = ((F.d && F.d.mine) || []).filter((r) => r.kind === "att" && r.no === S.me.no && r.date === td && s && r.site_no === s.no).map(fRq);
+  const a = my.find((x) => x.act === "in"), o = my.find((x) => x.act === "out"), ds = (x) => (x.m == null ? "" : " · 현장에서 " + fDist(x.m));
+  const loc = !s ? "" : typeof s.lat !== "number" ? "none" : String(s.locSrc || "").startsWith("앱 현장") ? "ok" : "est";
+  $("#pg").innerHTML = `<div class="card">${fHead()}
+  <div class="muted" style="margin:8px 0">단추를 누른 그 순간에만 위치를 한 번 읽어, 시각과 현장까지의 거리만 남깁니다. 위치 자체는 저장하지 않고 따라다니며 기록하지도 않습니다.</div>
+  <div class="row"><button class="btn gold" id="ain" onclick="fAttGo('in')"${a ? " disabled" : ""}>${a ? "출근 " + esc(a.t) : "출근"}</button><button class="btn line" id="aout" onclick="fAttGo('out')">${o ? "퇴근 다시" : "퇴근"}</button></div>
+  ${a || o ? `<div style="margin-top:10px;font-weight:700">${a ? "출근 " + esc(a.t) + ds(a) : ""}${a && o ? "<br>" : ""}${o ? "퇴근 " + esc(o.t) + ds(o) : ""}</div>` : ""}
+  ${loc === "none" ? `<div class="muted" style="margin-top:8px;color:#B3261E">이 현장은 위치가 등록되지 않아 거리는 남지 않습니다.</div>` : loc === "est" ? `<div class="muted" style="margin-top:8px">이 현장 위치는 어림값이라 거리가 실제와 다를 수 있습니다.</div>` : ""}
+  ${s && full && loc !== "ok" ? `<button class="btn line" onclick="fAttLoc()">지금 서 있는 곳을 이 현장 위치로 저장</button>` : ""}</div>${fMine()}`;
+  fBind(false); $("#fdate").value = td; $("#fdate").disabled = true; }
+async function fAttGo(act) { const s = fSite(); if (!s) return toast("현장을 골라 주세요");
+  if (!localStorage.getItem("js_att_ok")) { if (!confirm("출근·퇴근 단추를 누른 순간의 위치를 한 번 읽어, 현장까지의 거리를 회사에 남깁니다. 위치 자체는 저장하지 않습니다.\n\n동의하고 계속할까요?")) return; localStorage.setItem("js_att_ok", new Date().toISOString()); }
+  [$("#ain"), $("#aout")].forEach((x) => x && (x.disabled = true)); toast("위치 읽는 중…", 13000);
+  const p = await attPos();
+  if (!p) { toast("위치를 읽지 못했습니다. 휴대폰 위치(GPS)를 켜고 이 앱의 위치 사용을 허용해 주세요", 4500); F.loaded = ""; return pgFld(); }
+  const fd = new FormData(); fd.append("type", "att"); fd.append("date", fToday()); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify({ act, lat: p.lat, lng: p.lng, acc: p.acc }));
+  try { const r = await api("field", { method: "POST", body: fd }); toast(r.line, 4500); } catch (e) { toast(e.message, 4500); }
+  F.loaded = ""; pgFld(); }
+async function fAttLoc() { const s = fSite(); if (!s || !confirm(`지금 서 있는 곳을 "${s.name}" 현장 위치로 저장할까요?\n현장 안에서 눌러 주세요.`)) return; toast("위치 확인 중…", 13000);
+  const p = await attPos(); if (!p) return toast("위치를 못 받았습니다(위치 권한 허용 필요)");
+  if (p.acc > 150 && !confirm(`위치 오차가 약 ${p.acc}m입니다. 그래도 저장할까요?`)) return;
+  try { await api("siteloc", { method: "POST", json: { no: s.no, lat: p.lat, lng: p.lng } }); await loadMe(); toast("현장 위치 저장 ✓"); F.loaded = ""; pgFld(); } catch (e) { toast(e.message); } }
+function fPhoto() { const L = (F.d && F.d.photos) || [];
+  $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">공종·위치·내용을 적고 사진을 고르면, 사진마다 보드판(공사명·공종·위치·내용·날짜)을 넣어 올립니다.</div>
+  <label>공종</label><input id="pw" placeholder="예: 판넬 설치" maxlength="40" value="${esc(F.pw || "")}" onchange="fPhotoPrev()"><label>위치</label><input id="pp" placeholder="예: 2층 복도" maxlength="40" value="${esc(F.pp || "")}" onchange="fPhotoPrev()"><label>내용</label><input id="pt" placeholder="예: 벽체 판넬 시공 중" maxlength="80" value="${esc(F.pt || "")}" onchange="fPhotoPrev()">
+  <label>사진 <span class="muted" style="font-weight:400">(여러 장 고를 수 있습니다 · 한 번에 20장까지)</span></label><input type="file" id="pf" accept="image/*" multiple onchange="fPhotoPrev()">
+  <div id="pprev" style="margin-top:8px"></div>
+  <button class="btn gold" id="pgo" onclick="fPhotoSend()">보드판 넣어 올리기</button></div>
+  <div class="card"><b>최근 2주 올린 사진 ${L.length}장</b>${L.length ? L.map((r, i) => { const d = fRq(r); return `<div class="item">${i < 12 ? `<div class="th" data-id="${r.id}"></div>` : ""}<div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.site)}</div><div class="muted">${esc([d.work, d.place, d.text].filter(Boolean).join(" · "))}${r.no !== S.me.no ? " · " + esc(r.name) : ""}</div></div><div class="a">${r.no === S.me.no ? `<button class="x" onclick="fDel('${r.id}')">지우기</button>` : ""}</div></div>`; }).join("") : '<div class="muted" style="margin-top:6px">없습니다</div>'}</div>`;
+  fBind(false); $("#fdate").addEventListener("change", fPhotoPrev);
+  document.querySelectorAll("#pg .th[data-id]").forEach(async (el) => { try { const r = await fetch(API + "file/" + el.dataset.id, { headers: { authorization: "Bearer " + S.token } }); if (!r.ok) return; const u = URL.createObjectURL(await r.blob()); el.style.backgroundImage = `url(${u})`; el.onclick = () => open(u); } catch (e) {} }); }
+function fPhotoInfo() { const s = fSite(); return { site: s ? s.name : "", work: $("#pw").value.trim(), place: $("#pp").value.trim(), text: $("#pt").value.trim(), date: $("#fdate").value }; }
+async function fPhotoPrev() { const f = $("#pf").files[0], el = $("#pprev"); if (!f) { el.innerHTML = ""; return; }
+  try { const u = URL.createObjectURL(await boardImg(f, fPhotoInfo())); el.innerHTML = `<img src="${u}" style="max-width:100%;border-radius:10px;display:block" alt="보드판 미리보기"><div class="muted" style="margin-top:4px">미리보기 — 고른 ${$("#pf").files.length}장 모두 이렇게 들어갑니다</div>`; } catch (e) { el.innerHTML = `<div class="muted">미리보기를 만들지 못했습니다. 올리기는 그대로 됩니다.</div>`; } }
+async function fPhotoSend() { const s = fSite(); if (!s) return toast("현장을 골라 주세요"); const fs = [...$("#pf").files].slice(0, 20), inf = fPhotoInfo();
+  if (!inf.work && !inf.text) return toast("공종이나 내용을 적어 주세요"); if (!fs.length) return toast("사진을 골라 주세요");
+  F.pw = inf.work; F.pp = inf.place; F.pt = inf.text; $("#pgo").disabled = true; let ok = 0, err = "";
+  for (let i = 0; i < fs.length; i++) { toast(`${i + 1}/${fs.length} 올리는 중…`, 90000);
+    try { const b = await boardImg(fs[i], inf), fd = new FormData(); fd.append("type", "photo"); fd.append("date", inf.date); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify({ work: inf.work, place: inf.place, text: inf.text })); fd.append("file", b, `board_${i + 1}.jpg`); await api("field", { method: "POST", body: fd }); ok++; } catch (e) { err = e.message; } }
+  toast(err ? `${ok}장 올림 · ${fs.length - ok}장 실패 (${err})` : `사진 ${ok}장을 올렸습니다`, 4500); F.loaded = ""; pgFld(); }
+// 사진 왼쪽 아래에 보드판을 그려 넣는다(긴 쪽 1600px로 줄임)
+function wrapTx(x, s, mw, n) { const out = []; let cur = ""; for (const ch of String(s || "")) { if (cur && x.measureText(cur + ch).width > mw) { if (out.length === n - 1) { let t = cur; while (t && x.measureText(t + "…").width > mw) t = t.slice(0, -1); out.push(t + "…"); cur = ""; break; } out.push(cur); cur = ch; } else cur += ch; } if (cur) out.push(cur); return out.length ? out : [""]; }
+async function boardImg(file, inf) { const img = await loadImg(file), W0 = img.width || img.naturalWidth, H0 = img.height || img.naturalHeight, k = Math.min(1, 1600 / Math.max(W0, H0));
+  const c = document.createElement("canvas"); c.width = Math.round(W0 * k); c.height = Math.round(H0 * k); const x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height);
+  const W = c.width, H = c.height, FF = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif', rows = [["공사명", inf.site, 2], ["공 종", inf.work, 1], ["위 치", inf.place, 1], ["내 용", inf.text, 2], ["일 자", String(inf.date || "").replace(/-/g, "."), 1]];
+  const bw = Math.round(W * (W >= H ? 0.38 : 0.6)), u = Math.max(13, Math.round(bw / 19)), pad = Math.round(u * 0.35), lw = Math.round(u * 3.6), lh = Math.round(u * 1.35), th = Math.round(u * 1.7);
+  x.font = `${u}px ${FF}`; const mw = bw - lw - pad * 2, ls = rows.map((r) => wrapTx(x, r[1], mw, r[2])), hs = ls.map((l) => l.length * lh + pad), bh = th + hs.reduce((a, b) => a + b, 0), m = Math.round(u * 0.7), bx = m, by = H - bh - m;
+  x.fillStyle = "#fff"; x.fillRect(bx, by, bw, bh); x.fillStyle = "#12203C"; x.fillRect(bx, by, bw, th);
+  x.textBaseline = "middle"; x.textAlign = "center"; x.fillStyle = "#fff"; x.font = `700 ${Math.round(u * 1.02)}px ${FF}`; x.fillText("SMCT건설 공사 사진", bx + bw / 2, by + th / 2 + 1);
+  x.strokeStyle = "#111"; x.lineWidth = Math.max(1, Math.round(u / 14)); let y = by + th;
+  rows.forEach((r, i) => { const h = hs[i]; x.beginPath(); x.moveTo(bx, y); x.lineTo(bx + bw, y); x.moveTo(bx + lw, y); x.lineTo(bx + lw, y + h); x.stroke();
+    x.fillStyle = "#111"; x.textAlign = "center"; x.font = `700 ${Math.round(u * 0.9)}px ${FF}`; x.fillText(r[0], bx + lw / 2, y + h / 2 + 1);
+    x.textAlign = "left"; x.font = `${u}px ${FF}`; ls[i].forEach((t, j) => x.fillText(t, bx + lw + pad, y + h / 2 + 1 + (j - (ls[i].length - 1) / 2) * lh)); y += h; });
+  x.lineWidth = Math.max(2, Math.round(u / 8)); x.strokeRect(bx, by, bw, bh);
+  return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("사진을 만들지 못했습니다"))), "image/jpeg", 0.85)); }
+function fIlbo() { const d = (F.d && F.d.ilbo) || {}, w = F.d && F.d.wx, dy = (F.d && F.d.day) || {}, cur = F.d && F.d.cur, s = fSite();
+  const sky = d.wx || (w && w.sky) || "", mgr = d.mgr || (s && localStorage.getItem("js_mgr_" + s.no)) || S.me.name + (S.me.title ? " " + S.me.title : "");
+  const crew = cur ? (cur.nowork ? "미투입" : `직영 ${(cur.direct || []).length}명 · 도급 ${(cur.sub || []).reduce((a, v) => a + v.n, 0)}명 · 장비 ${(cur.equip || []).reduce((a, v) => a + v.n, 0)}대`) : "투입은 아직 안 적음";
+  $("#pg").innerHTML = `<div class="card">${fHead()}
+  <label>날씨</label><div class="kind" id="iw" style="flex-wrap:wrap">${["맑음", "구름 많음", "흐림", "비", "눈"].map((v) => `<button class="${v === sky ? "on" : ""}" style="flex:1 0 28%" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${v}</button>`).join("")}</div>
+  <div class="row"><div><label>기온 (℃)</label><input id="it" inputmode="decimal" value="${esc(d.temp || (w && w.temp) || "")}"></div><div><label>오늘 강수 (mm)</label><input id="ir" inputmode="decimal" placeholder="없으면 비움" value="${esc(d.rain || (w && w.rain) || "")}"></div></div>
+  <div class="muted" style="margin-top:4px">${w ? `기상청 ${esc(w.src)} ${esc(w.obs)} 관측 — 기온 ${esc(w.temp)}℃${w.rain ? " · 오늘 강수 " + esc(w.rain) + "mm" : ""}. 현장과 다르면 고쳐 주세요.` : esc((F.d && F.d.wxWhy) || "날씨를 골라 주세요.")}</div>
+  <label>오늘 한 작업 <span class="muted" style="font-weight:400">(한 줄에 하나)</span></label><textarea id="iwk" rows="5" maxlength="800" placeholder="2층 벽체 판넬 설치&#10;천장 경량철골 틀 설치">${esc(d.work || "")}</textarea>
+  <label>내일 작업</label><textarea id="inx" rows="3" maxlength="500">${esc(d.next || "")}</textarea>
+  <label>특이사항 <span class="muted" style="font-weight:400">(안전·지연·민원 등 — 없으면 비워 두세요)</span></label><textarea id="int" rows="2" maxlength="500">${esc(d.note || "")}</textarea>
+  <label>현장대리인</label><input id="ig" value="${esc(mgr)}" maxlength="20">
+  <div class="muted" style="margin:10px 0 0">인원·장비·입고·사진은 다시 적지 않아도 됩니다. 그날 적은 것(${esc(crew)} · 입고 ${dy.recv || 0}건 · 사진 ${dy.photo || 0}장)을 붙여 회사 양식 일보로 만듭니다.</div>
+  <button class="btn gold" onclick="fSend()">${F.d && F.d.ilbo ? "작업일보 고쳐 저장" : "작업일보 저장"}</button></div>${fMine()}`;
+  fBind(true); }
 function fText(r) { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {}
   if (r.kind === "crew") return d.nowork ? "미투입" : [d.direct && d.direct.length ? "직영 " + d.direct.map((p) => p.name + (p.g !== 1 ? " " + p.g : "")).join(", ") : "", (d.sub || []).map((x) => `도급 ${x.vendor} ${x.n}명`).join(" · "), (d.equip || []).map((x) => `${x.name} ${x.n}대`).join(" · ")].filter(Boolean).join(" / ");
   if (r.kind === "recv") return `${d.vendor || ""} ${d.item || ""} ${d.qty || ""} — ${d.state || ""}`;
+  if (r.kind === "att") return `${d.act === "out" ? "퇴근" : "출근"} ${d.t || ""}${d.m == null ? "" : " · 현장에서 " + fDist(d.m)}${d.est ? " (어림)" : ""}`;
+  if (r.kind === "ilbo") return `${d.wx || ""}${d.temp ? " " + d.temp + "℃" : ""} — ${String(d.work || "").split("\n").join(" / ")}`;
   if (r.kind === "order" || r.kind === "rfq") return `${r.kind === "order" ? "발주" : "견적"} · ${d.cat || ""}${d.vendor ? " (" + d.vendor + ")" : ""} — ${(d.items || []).map((x) => [x.name, x.spec, x.qty].filter(Boolean).join(" ")).join(", ")}${d.need ? " · " + d.need.slice(5) + "까지" : ""}`;
   if (r.kind === "take") return `자재마당 ${d.item || ""} ${d.qty || ""} ← ${d.from || ""}`;
   return `${d.item || ""} ${d.qty || ""} → ${d.to || ""}${d.toSite ? " " + d.toSite : ""}${d.amt ? " · " + won(d.amt) : ""}`; }
-function fMine() { const L = ((F.d && F.d.mine) || []).filter((r) => r.kind === F.t); return `<div class="card"><b>최근 2주 적은 것</b>${L.length ? L.map((r) => `<div class="item"><div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.site)}</div><div class="muted">${esc(fText(r))}${r.memo ? " · " + esc(r.memo) : ""}${r.no !== S.me.no ? " · " + esc(r.name) : ""}</div></div><div class="a">${r.no === S.me.no ? `<button class="x" onclick="fDel('${r.id}')">지우기</button>` : ""}</div></div>`).join("") : '<div class="muted" style="margin-top:6px">없습니다</div>'}</div>`; }
+function fMine() { const L = ((F.d && F.d.mine) || []).filter((r) => r.kind === F.t); return `<div class="card"><b>최근 2주 적은 것</b>${L.length ? L.map((r) => `<div class="item"><div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.site)}</div><div class="muted">${esc(fText(r))}${r.memo ? " · " + esc(r.memo) : ""}${r.no !== S.me.no ? " · " + esc(r.name) : ""}</div></div><div class="a">${r.no === S.me.no && r.kind !== "att" ? `<button class="x" onclick="fDel('${r.id}')">지우기</button>` : ""}</div></div>`).join("") : '<div class="muted" style="margin-top:6px">없습니다</div>'}</div>`; }
 async function fDel(id) { if (!confirm("이 기록을 지울까요?")) return; try { await api("recs/" + id, { method: "DELETE" }); toast("지웠습니다"); F.loaded = ""; pgFld(); } catch (e) { toast(e.message); } }
 async function fSend() {
   const s = fSite(); if (!s) return toast("현장을 골라 주세요");
   const fd = new FormData(), on = (id) => { const b = document.querySelector(`#${id} .on`); return b ? b.textContent : ""; }; let data, file = null, memo = "";
   if (F.t === "crew") { fKeep(); data = { direct: Object.entries(F.direct).map(([name, g]) => ({ name, g })), sub: F.sub.filter((x) => x.vendor && +x.n), equip: F.equip.filter((x) => x.name && +x.n), nowork: F.nowork }; }
   else if (F.t === "order" || F.t === "rfq") { fKeep(); data = { cat: $("#oc").value, vendor: $("#ov").value, items: F.items.filter((x) => x.name), need: $("#on").value }; memo = $("#om").value; file = $("#of").files[0]; if (!data.cat) return toast("품목 분류를 골라 주세요"); }
+  else if (F.t === "ilbo") { const w = F.d && F.d.wx; data = { wx: on("iw"), temp: $("#it").value.trim(), rain: $("#ir").value.trim(), wsrc: w ? `기상청 ${w.src} ${w.obs}` : "", work: $("#iwk").value, next: $("#inx").value, note: $("#int").value, mgr: $("#ig").value.trim() }; if (!data.work.trim()) return toast("오늘 한 작업을 적어 주세요"); localStorage.setItem("js_mgr_" + s.no, data.mgr); }
   else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs") }; memo = $("#rm").value; file = $("#rf").files[0]; }
   else { const to = on("lt"), o = $("#lto").selectedOptions[0]; const ts = S.sites.find((x) => x.no === $("#lto").value); data = { item: $("#li").value, qty: $("#lq").value, amt: $("#la").value, to, toNo: ts ? ts.no : "", toSite: ts ? ts.name : "" }; memo = $("#lm").value; file = $("#lf").files[0]; if (ts && ts.no === s.no) return toast("같은 현장으로는 보낼 수 없습니다"); }
   fd.append("type", F.t); fd.append("date", $("#fdate").value); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify(data)); fd.append("memo", memo);
