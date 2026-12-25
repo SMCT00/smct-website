@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0E1A33">
+<title>현장경비앱 사용설명서</title>
+<style>
+:root{--navy:#0E1A33;--navy2:#1B2A4A;--gold:#B8923F;--goldbg:#FBF5E6;--ink:#1B2231;--mut:#5B6577;--line:#DDE2EC;--red:#D42626;--paper:#F3F5F9}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:58px}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;line-height:1.62;word-break:keep-all;overflow-wrap:anywhere}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:2px solid var(--gold)}
+.bar a{flex:0 0 auto;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:9px;padding:6px 11px;font-weight:700;font-size:15px}
+.bar b{flex:1;text-align:center;font-size:16px;letter-spacing:.02em}
+main{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+.cover{background:var(--navy);color:#fff;border-radius:16px;padding:22px 20px 20px;margin-bottom:14px}
+.cover .co{color:#E3C98B;font-size:13px;font-weight:700;letter-spacing:.08em}
+.cover h1{margin:4px 0 8px;font-size:28px;line-height:1.25;letter-spacing:-.01em}
+.cover p{margin:0;color:#DCE2EE;font-size:15.5px}
+.cover .ex{margin-top:10px;font-size:13px;color:#AEB8CC}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin-bottom:14px}
+h2{display:flex;align-items:center;gap:9px;margin:0 0 4px;font-size:19.5px;line-height:1.3;letter-spacing:-.01em}
+h2 i{flex:0 0 auto;font-style:normal;min-width:30px;height:30px;padding:0 6px;border-radius:9px;background:var(--navy);color:#E9D29A;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+h2 small{font-size:13px;font-weight:700;color:var(--gold);margin-left:2px}
+h3{margin:14px 0 4px;font-size:16.5px}
+.when{margin:0 0 10px;color:var(--mut);font-size:15px}
+.blk{display:block}
+.shots{display:flex;flex-direction:column;align-items:center;margin:8px 0 12px}
+.ph{margin:0;width:min(100%,330px);border:1px solid #C9D0DE;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(14,26,51,.10)}
+.ph img{display:block;width:100%;height:auto}
+.ph.cut-b{border-radius:14px 14px 0 0;border-bottom:0;box-shadow:none}
+.ph.cut-t{border-radius:0 0 14px 14px;border-top:2px dashed #C9D0DE}
+.shots.four{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:10px}
+.shots.four>div{width:calc(50% - 5px);max-width:240px}
+.shots.four .ph{width:100%}
+.cap{font-size:12.5px;color:var(--mut);text-align:center;margin:4px 0 0;font-weight:700}
+ol.st{list-style:none;margin:0;padding:0;counter-reset:n}
+ol.st>li{counter-increment:n;position:relative;padding:4px 0 4px 31px}
+ol.st>li::before{content:counter(n);position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:13.5px;line-height:22px;text-align:center}
+ul.pl{margin:0;padding:0 0 0 18px}
+ul.pl li{padding:2px 0}
+.k{display:inline-block;border:1px solid #BFC7D6;border-radius:6px;padding:0 6px;background:#fff;font-weight:700;white-space:nowrap;line-height:1.45;font-size:.95em}
+.note{margin:10px 0 0;background:var(--goldbg);border:1px solid #EBDDB6;border-radius:11px;padding:9px 12px;font-size:15px}
+.note b.t{color:#7A5A12}
+.note ul{margin:2px 0 0;padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{background:#F1F3F8;font-size:13.5px;color:#3A4459;white-space:nowrap}
+td.c{white-space:nowrap;font-weight:700}
+.mut{color:var(--mut);font-size:14px}
+.toc{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0}
+.toc a{text-decoration:none;border:1px solid var(--line);background:#F7F8FB;border-radius:999px;padding:5px 11px;font-size:14.5px;font-weight:700}
+.faq dt{font-weight:800;margin-top:10px}
+.faq dd{margin:2px 0 0;color:#2A3346}
+.must{counter-reset:m;list-style:none;margin:0;padding:0}
+.must li{counter-increment:m;position:relative;padding:8px 0 8px 40px;border-bottom:1px solid var(--line);font-weight:700}
+.must li:last-child{border-bottom:0}
+.must li::before{content:counter(m);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:8px;background:var(--navy);color:#E9D29A;font-weight:800;text-align:center;line-height:28px}
+.must li span{display:block;font-weight:400;color:var(--mut);font-size:14.5px}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin-top:18px}
+.ponly,.pin{display:none}
+.tri>div{margin-bottom:14px}
+@media screen and (max-width:819.98px){
+  table.stk,table.stk tbody,table.stk tr,table.stk td{display:block}
+  table.stk tr:first-child{display:none!important}
+  table.stk tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  table.stk td{border:0;padding:0}
+  table.stk td.c{white-space:normal}
+  table.stk td:nth-child(3){color:var(--mut);font-size:14px}
+  table.stk.tag tr{display:grid;grid-template-columns:1fr auto;column-gap:10px}
+  table.stk.tag td:nth-child(1){grid-column:1;grid-row:1}
+  table.stk.tag td:nth-child(3){grid-column:2;grid-row:1;align-self:start;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;color:#3A4459;background:#F7F8FB;white-space:nowrap}
+  table.stk.tag td:nth-child(3)::before{content:"웍스 ";font-weight:400;color:var(--mut)}
+  table.stk.tag td.no{display:none}
+  table.stk.tag td:nth-child(2){grid-column:1/-1;grid-row:2;margin-top:2px}
+}
+@media (min-width:820px){
+  .blk{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+  .shots{flex-direction:row;align-items:flex-start;gap:12px;margin:4px 0 0}
+  .ph{width:250px}
+  .ph.cut-b,.ph.cut-t{border-radius:14px;border:1px solid #C9D0DE;box-shadow:0 2px 10px rgba(14,26,51,.10)}
+  .shots.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .shots.four>div{width:auto;max-width:none}
+  .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .tri>div{margin-bottom:0}
+  .tri .shots{justify-content:center;margin-bottom:10px}
+}
+@page{size:A4 portrait;margin:11mm 12mm 14mm;@bottom-center{content:"현장경비앱 사용설명서 · " counter(page) " / " counter(pages);font-size:8pt;color:#6B7486;font-family:"Malgun Gothic",sans-serif}}
+@media print{
+  html{scroll-behavior:auto}
+  body{background:#fff;font-size:9.6pt;line-height:1.5}
+  .bar,.sonly{display:none!important}
+  .ponly{display:block}
+  .pin{display:inline}
+  main{max-width:none;padding:0}
+  .cover{border-radius:3mm;padding:6mm 7mm 5.5mm;margin-bottom:4mm}
+  .cover h1{font-size:21pt;margin:1mm 0 2mm}
+  .cover p{font-size:10.2pt}.cover .co{font-size:8.5pt}.cover .ex{font-size:8.2pt;margin-top:2mm}
+  .sec{border-radius:2.5mm;padding:3.6mm 4.4mm 3.4mm;margin-bottom:3.4mm;break-inside:avoid;border-color:#D3D9E5}
+  h2{font-size:12.6pt;margin-bottom:.8mm;break-after:avoid}
+  h2 i{min-width:6.6mm;height:6.6mm;border-radius:1.8mm;font-size:9.6pt;padding:0 1.2mm}
+  h2 small{font-size:8.6pt}
+  h3{font-size:10.4pt;margin:2.6mm 0 .8mm;break-after:avoid}
+  .when{font-size:9.2pt;margin-bottom:2mm}
+  .blk{display:grid;grid-template-columns:auto 1fr;gap:5.5mm;align-items:start}
+  .shots{flex-direction:row;align-items:flex-start;gap:2.6mm;margin:.6mm 0 0}
+  .ph{width:48mm;border-radius:2.2mm;box-shadow:none;border:.25mm solid #BCC4D4}
+  .ph.cut-b,.ph.cut-t{border-radius:2.2mm;border:.25mm solid #BCC4D4}
+  .shots.four{display:grid;grid-template-columns:repeat(4,34mm);justify-content:space-around;gap:3mm}
+  .shots.four>div{width:auto;max-width:none}
+  .cap{font-size:7.8pt;margin-top:.8mm}
+  ol.st>li{padding:.7mm 0 .7mm 6.6mm}
+  ol.st>li::before{top:1.1mm;width:4.7mm;height:4.7mm;line-height:4.7mm;font-size:8.2pt}
+  .note{font-size:9pt;padding:1.9mm 2.8mm;border-radius:2mm;margin-top:2.2mm}
+  table{font-size:9pt}th{font-size:8.3pt}th,td{padding:1.35mm 1.6mm}
+  .mut{font-size:8.5pt}
+  .faq dt{margin-top:1.9mm}
+  .must li{padding:1.7mm 0 1.7mm 9mm}
+  .must li::before{top:1.5mm;width:6.2mm;height:6.2mm;line-height:6.2mm;border-radius:1.6mm;font-size:9pt}
+  .must li span{font-size:8.8pt}
+  .foot{font-size:8pt;margin-top:3mm}
+  .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .tri>div{margin-bottom:0}
+  .tri .shots{justify-content:center;margin-bottom:2mm}
+  .p1{padding:4.6mm 6mm 4mm;margin-bottom:4.4mm}
+  .p1 h2{font-size:14pt;margin-bottom:1.6mm}
+  .p1 table{font-size:10.4pt}.p1 th{font-size:9.2pt}.p1 th,.p1 td{padding:1.9mm 2mm}
+  .p1 td:nth-child(1){width:21%}.p1 td:nth-child(2){width:44%}
+  .p1 .must li{font-size:11pt;padding:2.1mm 0 2.1mm 10.5mm}
+  .p1 .must li::before{top:2mm;width:7mm;height:7mm;line-height:7mm;font-size:10pt}
+  .p1 .must li span{font-size:9.8pt}
+  .pb{break-before:page}
+}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/jeongsan/">‹ 앱으로</a><b>사용설명서</b><a href="#toc">목차</a></div>
+<main>
+
+<div class="cover">
+  <div class="co">주식회사 에스엠씨티건설 · 직원용</div>
+  <h1>현장경비앱 사용설명서</h1>
+  <p>현장에서 쓴 돈, 나온 사람, 들어온 자재, 사진을 휴대폰으로 올리는 앱입니다. 올린 것은 회사 정산앱으로 들어가고, 투입·입고·요청·일보는 현장 웍스방에도 자동으로 올라갑니다.</p>
+  <div class="ex">2026-12-25 기준 · 화면 속 이름·금액·업체는 보기용 예시입니다<span class="pin"> · 휴대폰에서는 앱의 홈 › 사용설명서 보기가 편합니다</span></div>
+</div>
+
+<section class="sec p1" id="day">
+  <h2><i>★</i>하루 순서 <small>이것만 따라 하면 됩니다</small></h2>
+  <table class="stk">
+    <tr><th>언제</th><th>누르는 곳</th><th>한마디</th></tr>
+    <tr><td class="c">현장 도착</td><td>현장 › 출근·퇴근 › <span class="k">출근</span></td><td>휴대폰 위치(GPS)를 켭니다</td></tr>
+    <tr><td class="c">작업 시작</td><td>현장 › 오늘 투입</td><td>직영은 실명, 도급은 업체와 명수</td></tr>
+    <tr><td class="c">자재가 들어오면</td><td>현장 › 입고 확인</td><td>받은 자리에서 바로</td></tr>
+    <tr><td class="c">작업 중</td><td>현장 › 보드판 사진</td><td>보드판이 자동으로 들어갑니다</td></tr>
+    <tr><td class="c">돈을 썼으면</td><td>올리기 › 영수증 사진</td><td>받은 날 바로</td></tr>
+    <tr><td class="c">자재가 필요하면</td><td>현장 › 자재마당 → 발주 요청 · 견적 요청</td><td>사기 전에 자재마당 먼저</td></tr>
+    <tr><td class="c">돈을 보내야 하면</td><td>올리기 › 지품 요청</td><td>과장님이 승인하면 처리됩니다</td></tr>
+    <tr><td class="c">자재가 남으면</td><td>현장 › 남은 자재</td><td>버리지 말고 자재마당으로</td></tr>
+    <tr><td class="c">마칠 때</td><td>현장 › 작업일보 → 출근·퇴근 › <span class="k">퇴근</span></td><td>일보는 하루 한 장</td></tr>
+  </table>
+  <div class="toc sonly" id="toc">
+    <a href="#s1">1 설치·첫 입장</a><a href="#s2">2 홈</a><a href="#s3">3 영수증</a><a href="#s4">4 카드 사용내역</a><a href="#s5">5 지품 요청</a><a href="#s6">6 현장 메뉴</a><a href="#s7">7 출근·퇴근</a><a href="#s8">8 오늘 투입</a><a href="#s9">9 보드판 사진</a><a href="#s10">10 작업일보</a><a href="#s11">11 발주·견적</a><a href="#s12">12 입고 확인</a><a href="#s13">13 남은 자재</a><a href="#s14">14 자재마당·요청 확인</a><a href="#s15">15 내역·월보고·설정</a><a href="#s16">16 자료가 가는 곳</a><a href="#s17">17 전권 직원</a><a href="#s18">18 자주 묻는 것</a>
+  </div>
+</section>
+
+<section class="sec p1" id="must">
+  <h2><i>!</i>꼭 지킬 것 다섯 가지</h2>
+  <ol class="must">
+    <li>일한 날에는 오늘 투입을 반드시 올립니다<span>직영은 실명으로, 도급은 업체와 명수로.</span></li>
+    <li>영수증은 받은 날 바로 올립니다<span>결제 방법은 실제대로 고릅니다.</span></li>
+    <li>자재를 받으면 그 자리에서 입고 확인을 합니다<span>부족·불량은 사진과 함께.</span></li>
+    <li>사기 전에 자재마당을 먼저 봅니다<span>남으면 버리지 말고 남은 자재로 올립니다.</span></li>
+    <li>같은 것을 두 번 올리지 않습니다<span>앱에 올린 것은 웍스방에 다시 올리지 않습니다.</span></li>
+  </ol>
+</section>
+
+<section class="sec pb" id="s1">
+  <h2><i>1</i>설치와 첫 입장 <small>처음 한 번</small></h2>
+  <p class="when">휴대폰에서 <b>smct00.co.kr/app</b> 을 엽니다. 갤럭시는 크롬, 아이폰은 사파리에서 엽니다.</p>
+  <div class="shots four">
+    <div><figure class="ph"><img src="guideimg/install_g.jpeg" width="780" height="916" alt="갤럭시 설치 화면" loading="lazy" decoding="async"></figure><p class="cap">갤럭시</p></div>
+    <div><figure class="ph"><img src="guideimg/install_i.jpeg" width="780" height="1352" alt="아이폰 설치 화면" loading="lazy" decoding="async"></figure><p class="cap">아이폰</p></div>
+    <div><figure class="ph"><img src="guideimg/gate1.jpeg" width="780" height="1336" alt="휴대폰 번호 넣는 화면" loading="lazy" decoding="async"></figure><p class="cap">번호 넣기</p></div>
+    <div><figure class="ph"><img src="guideimg/gate2.jpeg" width="780" height="1224" alt="인증코드 넣는 화면" loading="lazy" decoding="async"></figure><p class="cap">코드 넣기</p></div>
+  </div>
+  <ol class="st">
+    <li><b>갤럭시</b> — <span class="k">앱 설치</span>를 누릅니다. 단추가 없으면 크롬 오른쪽 위 <b>⋮</b> → <b>앱 설치</b>(또는 홈 화면에 추가) → <b>설치</b>.<br><b>아이폰</b> — 화면에 나온 순서대로 사파리 <b>공유</b> 단추 → <b>홈 화면에 추가</b> → <b>추가</b>.<br>홈 화면에 생긴 <b>현장경비앱</b> 아이콘을 엽니다.</li>
+    <li>본인 휴대폰 번호를 넣습니다.</li>
+    <li>개인정보 동의에 표시합니다.</li>
+    <li><span class="k">인증코드 요청</span>을 누릅니다. 코드는 내 휴대폰이 아니라 <b>대표님께</b> 갑니다.</li>
+    <li>대표님께 6자리 코드를 받아 10분 안에 넣습니다.</li>
+    <li><span class="k">입장</span>을 누릅니다.</li>
+  </ol>
+  <div class="note"><ul>
+    <li>한 번 인증한 휴대폰은 <b>180일</b> 동안 바로 열립니다.</li>
+    <li>회사에 휴대폰 번호가 등록된 직원만 들어올 수 있습니다. 안 되면 대표님께 말씀하세요.</li>
+    <li>웍스·카카오톡에서 주소를 누르면 "이 화면에서는 설치할 수 없습니다"가 나옵니다. <span class="k">설치할 수 있는 화면으로 열기</span>를 누르거나, 크롬(아이폰은 사파리)을 열어 주소를 직접 넣습니다.</li>
+  </ul></div>
+</section>
+
+<section class="sec" id="s2">
+  <h2><i>2</i>홈과 아래 메뉴</h2>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/home.jpeg" width="780" height="1430" alt="홈 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>이번 달에 내가 올린 경비 합계와 건수</li>
+        <li><span class="k">＋ 영수증 사진 올리기</span> — 가장 자주 쓰는 단추</li>
+        <li><b>카드 사용내역</b> — 카드 명세를 통째로 올립니다</li>
+        <li><b>지품 요청</b> — 송금·환급을 과장님께 요청합니다</li>
+        <li>현장별 합계</li>
+        <li><b>사용설명서 보기</b> — 이 설명서가 열립니다</li>
+        <li>아래 메뉴 — <b>홈 · 올리기 · 현장 · 내역 · 월보고 · 설정</b></li>
+      </ol>
+      <div class="note">"미분류 ○건 — 현장을 골라 주세요"가 뜨면 영수증 주소를 읽지 못한 것입니다. <span class="k">내역에서 고르기</span>를 눌러 현장을 고릅니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s3">
+  <h2><i>3</i>영수증 사진 <small>올리기</small></h2>
+  <p class="when">식대·유류·자재처럼 현장에서 쓴 돈의 영수증을 올립니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/receipt_a.jpeg" width="780" height="1184" alt="영수증 사진 올리는 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/receipt_b.jpeg" width="780" height="1586" alt="영수증 사진 올리는 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li><span class="k">사진 찍기</span> 또는 <span class="k">앨범에서</span>. 사진을 고르면 날짜·금액·가게 주소를 자동으로 읽어 채웁니다.</li>
+        <li>가게 주소 — 틀리면 고칩니다.</li>
+        <li>현장 — 주소에서 가장 가까운 현장이 자동으로 들어갑니다. 다르면 직접 고르고, 현장과 무관한 영업 경비는 <span class="k">영업비로</span>.</li>
+        <li>날짜와 구분(식대·유류·자재·장비·인건비·잡비·숙박·교통·접대·기타)</li>
+        <li>금액 — 자동으로 읽은 값이 맞는지 봅니다.</li>
+        <li>결제 — 법인카드·개인카드·현금·계좌이체 중 실제로 낸 방법</li>
+        <li>메모를 적고 <span class="k">올리기</span>.</li>
+      </ol>
+      <div class="note"><ul>
+        <li>결제 방법은 실제대로 고릅니다. 카드와 현금은 회사 장부에서 다르게 정리됩니다.</li>
+        <li>한 건은 한 곳에만 올립니다. 영수증으로 올린 돈을 지품 요청으로 또 올리면 두 번 잡힙니다.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s4">
+  <h2><i>4</i>카드 사용내역 <small>올리기</small></h2>
+  <p class="when">카드 명세(사진·캡처·엑셀·CSV·PDF)를 통째로 회사에 보냅니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/card.jpeg" width="780" height="1570" alt="카드 사용내역 올리는 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li><span class="k">사진 찍기</span> 또는 <span class="k">파일·앨범</span></li>
+        <li>현장</li>
+        <li>날짜와 카드 이름(예: 법인 국민)</li>
+        <li>합계 금액 — 모르면 비웁니다</li>
+        <li><span class="k">올리기</span></li>
+      </ol>
+      <div class="note">경리가 카드를 정리할 때 보는 자료입니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s5">
+  <h2><i>5</i>지품 요청 <small>올리기</small></h2>
+  <p class="when">업체·인부에게 돈을 보내 달라고 하거나, 내가 먼저 낸 돈을 돌려 달라고 할 때 씁니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/req_a.jpeg" width="780" height="1558" alt="지품 요청 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/req_b.jpeg" width="780" height="1662" alt="지품 요청 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li><span class="k">업체·사람에게 보내 주세요</span> 또는 <span class="k">제가 먼저 냈어요 (돌려 주세요)</span></li>
+        <li>견적서·거래명세서·카톡·문자·영수증 캡처가 있으면 올립니다. 받는 곳과 금액을 자동으로 읽어 채웁니다.</li>
+        <li>받는 곳(업체·사람 이름)</li>
+        <li>받는 곳 전화번호</li>
+        <li>금액</li>
+        <li>무엇에 대한 돈인지</li>
+        <li>현장, 보내야 할 날, 구분</li>
+        <li>과장님께 한마디를 적고 <span class="k">지품 요청 보내기</span></li>
+        <li>아래 '내 지품 요청'에 <b>대기 → 승인</b>(또는 반려)으로 바뀌어 보입니다. '내역'에서도 봅니다.</li>
+      </ol>
+      <div class="note"><ul>
+        <li>계좌번호는 적는 칸이 없습니다. 과장님이 받는 곳에 직접 확인합니다.</li>
+        <li>자동으로 읽은 값은 꼭 맞는지 확인합니다.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s6">
+  <h2><i>6</i>현장 메뉴</h2>
+  <p class="when">아래 메뉴의 <b>현장</b>을 누르면 열 가지가 나옵니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/menu.jpeg" width="780" height="1824" alt="현장 메뉴 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li><b>발주 · 재고 · 견적</b> — 발주 요청, 견적 요청, 입고 확인, 남은 자재, 자재마당</li>
+        <li><b>현장 · 인원</b> — 출근·퇴근, 오늘 투입, 보드판 사진, 작업일보, 요청 확인</li>
+      </ol>
+      <div class="note"><b class="t">어느 화면이나 같습니다</b><ul>
+        <li>맨 위에서 현장과 날짜를 고릅니다. 현장은 한 번 고르면 다음에도 그대로 나옵니다.</li>
+        <li>저장하면 아래 '최근 2주 적은 것'에 바로 보입니다. 잘못 적었으면 <span class="k">지우기</span>를 누르고 다시 적습니다.</li>
+        <li><span class="k">‹ 메뉴</span>를 누르면 이 화면으로 돌아옵니다.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s7">
+  <h2><i>7</i>출근 · 퇴근 <small>현장</small></h2>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/att.jpeg" width="780" height="1470" alt="출근 퇴근 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>현장을 고릅니다. 날짜는 오늘로 정해져 있습니다.</li>
+        <li>현장에 도착하면 <span class="k">출근</span>. 처음 누를 때 위치를 한 번 읽어도 되는지 묻습니다. 동의하고, 휴대폰이 위치 사용을 물으면 허용합니다. 출근은 하루 한 번입니다.</li>
+        <li>마칠 때 <span class="k">퇴근</span>. 다시 누르면 나중 시각으로 바뀝니다.</li>
+        <li>누른 시각과 현장까지의 거리가 남습니다.</li>
+      </ol>
+      <div class="note"><ul>
+        <li>남는 것은 <b>시각과 거리</b>뿐입니다. 위치 자체는 저장하지 않고, 따라다니며 기록하지도 않습니다.</li>
+        <li>"위치를 읽지 못했습니다"가 나오면 휴대폰 위치(GPS)를 켜고 위치 사용을 허용한 뒤 다시 누릅니다.</li>
+        <li>현장 위치가 아직 등록되지 않은 현장은 시각만 남습니다.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s8">
+  <h2><i>8</i>오늘 투입 <small>현장</small></h2>
+  <p class="when">그날 현장에 나온 사람과 장비를 적습니다. <b>일한 날에는 반드시 올립니다.</b></p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/crew_a.jpeg" width="780" height="1602" alt="오늘 투입 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/crew_b.jpeg" width="780" height="878" alt="오늘 투입 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li><b>직영</b> — 이름을 누르면 1공수, 한 번 더 누르면 반나절(0.5), 또 누르면 빠집니다.</li>
+        <li>처음 나온 사람은 실명을 적고 <span class="k">＋ 넣기</span>.</li>
+        <li><b>도급</b> — 계산서로 정리하는 업체는 업체 이름과 명수만 적습니다.</li>
+        <li><b>장비</b> — 이름과 대수.</li>
+        <li>합계가 맞는지 봅니다.</li>
+        <li><span class="k">저장</span>. 같은 날 다시 저장하면 고쳐집니다.</li>
+        <li>작업이 없는 날은 <span class="k">미투입 (작업 없음)</span>.</li>
+      </ol>
+      <div class="note">앞서 적은 날이 있으면 <span class="k">어제와 같게 채우기</span>가 나옵니다. 누른 뒤 달라진 사람만 고치면 됩니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s9">
+  <h2><i>9</i>보드판 사진 <small>현장</small></h2>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/photo_a.jpeg" width="780" height="1418" alt="보드판 사진 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/photo_b.jpeg" width="780" height="706" alt="보드판 사진 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>공종·위치·내용을 적습니다.</li>
+        <li>사진을 고릅니다. 여러 장을 한 번에 고를 수 있습니다(20장까지).</li>
+        <li>미리보기에서 보드판이 들어간 모습을 봅니다.</li>
+        <li><span class="k">보드판 넣어 올리기</span>.</li>
+      </ol>
+      <div class="note">사진마다 보드판(공사명·공종·위치·내용·날짜)이 자동으로 들어갑니다. 올린 장수는 그날 작업일보에도 붙습니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s10">
+  <h2><i>10</i>작업일보 <small>현장 · 하루 한 장</small></h2>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/ilbo_a.jpeg" width="780" height="1564" alt="작업일보 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/ilbo_b.jpeg" width="780" height="940" alt="작업일보 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>날씨·기온·강수 — 기상청 값이 자동으로 들어옵니다. 현장과 다르면 고칩니다.</li>
+        <li>오늘 한 작업 — 한 줄에 하나씩.</li>
+        <li>내일 작업과 특이사항(안전·지연·민원 등, 없으면 비웁니다).</li>
+        <li>현장대리인 이름.</li>
+        <li>인원·장비·입고·사진은 다시 적지 않습니다. 그날 오늘 투입·입고 확인·보드판 사진에 적은 것이 일보에 붙습니다.</li>
+        <li><span class="k">작업일보 저장</span>. 다시 저장하면 고쳐집니다.</li>
+      </ol>
+      <div class="note">오늘 투입을 먼저 올린 뒤 일보를 씁니다. 저장하면 회사 양식 엑셀 일보가 만들어집니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s11">
+  <h2><i>11</i>발주 요청 · 견적 요청 <small>현장</small></h2>
+  <p class="when">필요한 자재를 품목별로 올리면 과장님이 발주합니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/order_a.jpeg" width="780" height="1522" alt="발주 요청 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/order_b.jpeg" width="780" height="678" alt="발주 요청 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>품목 분류를 고릅니다.</li>
+        <li>업체 — 분류를 고르면 늘 하던 업체가 들어갑니다. 다르면 고칩니다.</li>
+        <li>품명·규격·수량. 여러 품목이면 <span class="k">＋ 품목 줄</span>.</li>
+        <li>필요한 날, 메모(하차 위치·연락할 사람), 도면·물량표 사진.</li>
+        <li><span class="k">발주 요청 올리기</span>.</li>
+      </ol>
+      <div class="note"><b class="t">견적 요청</b>도 화면이 같습니다. '필요한 날' 자리에 '견적 받을 날'을 적고 <span class="k">견적 요청 올리기</span>를 누르면 견적요청방으로 갑니다. 도면·사진을 붙이면 빠릅니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s12">
+  <h2><i>12</i>입고 확인 <small>현장</small></h2>
+  <p class="when">거래명세표에 사인하는 것과 같습니다. 자재를 받은 자리에서 적습니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/recv_a.jpeg" width="780" height="1398" alt="입고 확인 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/recv_b.jpeg" width="780" height="502" alt="입고 확인 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>거래처, 들어온 것, 수량.</li>
+        <li>상태 — <span class="k">맞음</span> <span class="k">부족</span> <span class="k">다름·불량</span></li>
+        <li>부족·불량이면 무엇이 얼마나인지 메모에 적고, 거래명세표나 자재 사진을 붙입니다.</li>
+        <li><span class="k">입고 확인 저장</span>.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s13">
+  <h2><i>13</i>남은 자재 <small>현장</small></h2>
+  <p class="when">남은 자재는 버리지 말고 올립니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/left_a.jpeg" width="780" height="1302" alt="남은 자재 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/left_b.jpeg" width="780" height="708" alt="남은 자재 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>남은 자재와 수량.</li>
+        <li>어림 금액 — 모르면 비웁니다. 과장님이 넣습니다.</li>
+        <li>보낸 곳 — <span class="k">자재마당</span> <span class="k">다른 현장</span> <span class="k">반품</span> <span class="k">폐기</span></li>
+        <li>메모와 사진(있으면).</li>
+        <li><span class="k">남은 자재 저장</span>.</li>
+      </ol>
+      <div class="note">자재마당에 올리면 다른 현장에서 보고 가져갑니다. 가져간 만큼 원가가 그 현장으로 옮겨집니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s14">
+  <h2><i>14</i>자재마당 · 요청 확인 <small>현장</small></h2>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/yard.jpeg" width="780" height="1216" alt="자재마당 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <p class="when" style="margin-bottom:4px"><b>자재마당</b> — 자재를 사기 전에 먼저 봅니다.</p>
+      <ol class="st">
+        <li>내 현장을 고릅니다.</li>
+        <li>쓸 것이 있으면 <span class="k">가져가기</span>를 누르고 가져갈 수량을 적습니다.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="blk" style="margin-top:12px">
+    <div class="shots"><figure class="ph"><img src="guideimg/reqs.jpeg" width="780" height="736" alt="요청 확인 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <p class="when" style="margin-bottom:4px"><b>요청 확인</b> — 최근 한 달 발주·견적·자재마당 요청이 어떻게 됐는지 봅니다.</p>
+      <ol class="st">
+        <li>처리 상황 — 대기 · 접수 · 발주함 · 견적받음 · 완료 · 반려. 과장님이 남긴 말은 ↳ 뒤에 나옵니다.</li>
+      </ol>
+      <div class="note">송금·환급 요청(지품 요청)은 여기가 아니라 '내역'에 있습니다.</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s15">
+  <h2><i>15</i>내역 · 월보고 · 설정</h2>
+  <div class="tri">
+    <div>
+      <div class="shots"><figure class="ph"><img src="guideimg/list.jpeg" width="780" height="684" alt="내역 화면" loading="lazy" decoding="async"></figure></div>
+      <p class="when" style="margin-bottom:4px"><b>내역</b> — 달마다 내가 올린 영수증·카드 사용내역·지품 요청.</p>
+      <ol class="st">
+        <li>달을 고릅니다.</li>
+        <li>지품 요청은 대기·승인·반려가 표시됩니다.</li>
+        <li>현장이 틀리면 <span class="k">현장 바꾸기</span>, 잘못 올렸으면 <span class="k">지우기</span>.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="shots"><figure class="ph"><img src="guideimg/rep.jpeg" width="780" height="800" alt="월보고 화면" loading="lazy" decoding="async"></figure></div>
+      <p class="when" style="margin-bottom:4px"><b>월보고</b> — 한 달 경비를 현장·구분별로 봅니다.</p>
+      <ol class="st">
+        <li>달을 고릅니다.</li>
+        <li>현장·구분별 금액과 합계.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="shots"><figure class="ph"><img src="guideimg/set.jpeg" width="780" height="940" alt="설정 화면" loading="lazy" decoding="async"></figure></div>
+      <p class="when" style="margin-bottom:4px"><b>설정</b> — 설명서와 휴대폰 인증.</p>
+      <ol class="st">
+        <li><span class="k">사용설명서 보기</span> — 이 설명서가 열립니다.</li>
+        <li>휴대폰을 바꾸거나 다른 사람에게 줄 때 <span class="k">이 휴대폰에서 나가기</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="note">달이 마감되면 그 달 것은 올리거나 고치거나 지울 수 없습니다. 고칠 것이 있으면 전권 직원에게 말합니다.</div>
+</section>
+
+<section class="sec" id="s16">
+  <h2><i>16</i>올린 자료가 가는 곳</h2>
+  <p class="when">휴대폰에서 올리면 회사 PC가 5분마다 받아 정산앱에 넣습니다.</p>
+  <table class="stk tag">
+    <tr><th>올린 것</th><th>회사에서 보는 곳</th><th>웍스방</th></tr>
+    <tr><td class="c">영수증 사진</td><td>정산앱 현장 장부 — 현금·계좌이체는 지출로, 카드는 참고 자료로. 월마감 때 직원별·현장별 경비 보고 엑셀</td><td class="no">—</td></tr>
+    <tr><td class="c">카드 사용내역</td><td>회사 PC에 파일로 보관(경리 참고)</td><td class="no">—</td></tr>
+    <tr><td class="c">지품 요청</td><td>정산앱 지품 요청 → 과장님·대표님 승인 → 지품</td><td>내부업무방</td></tr>
+    <tr><td class="c">출근·퇴근</td><td>정산앱 현장 일보·출퇴근(시각과 거리)</td><td>올라가지 않음</td></tr>
+    <tr><td class="c">오늘 투입</td><td>정산앱 투입 보고, 일용노무비 출역</td><td>현장방</td></tr>
+    <tr><td class="c">보드판 사진</td><td>회사 PC 사진 폴더, 정산앱 현장 일보·출퇴근</td><td>올라가지 않음</td></tr>
+    <tr><td class="c">작업일보</td><td>현장 폴더에 회사 양식 엑셀 일보</td><td>현장방</td></tr>
+    <tr><td class="c">발주 요청</td><td>정산앱 현장앱 요청 → 과장님이 발주</td><td>현장방</td></tr>
+    <tr><td class="c">견적 요청</td><td>정산앱 현장앱 요청</td><td>견적요청방</td></tr>
+    <tr><td class="c">입고 확인</td><td>정산앱 현장앱 요청</td><td>현장방</td></tr>
+    <tr><td class="c">남은 자재 · 가져가기</td><td>정산앱 현장앱 요청 — 금액이 있으면 현장 사이 원가가 옮겨집니다</td><td>현장방</td></tr>
+  </table>
+  <p class="mut" style="margin:8px 0 0">· 웍스방 자동 게시는 웍스방이 연결된 현장만 됩니다. · 본관 현장(125) 작업일보는 회사 PC가 따로 만들어, 앱 일보는 엑셀·웍스방으로 가지 않습니다. · 원본 파일은 회사 드롭박스 005_클로드박 › AI팀 › 검수본 › 현장경비업로드 › 연-월 › 현장명 에 쌓입니다(회사 PC가 켜져 있을 때).</p>
+</section>
+
+<section class="sec" id="s17">
+  <h2><i>17</i>전권 직원에게만 보이는 것</h2>
+  <p class="when">아래 메뉴 끝이 '설정' 대신 <b>관리</b>로 나옵니다. 사용설명서와 '이 휴대폰에서 나가기'는 관리 화면 맨 아래에 있습니다.</p>
+  <div class="blk">
+    <div class="shots"><figure class="ph"><img src="guideimg/att_full.jpeg" width="780" height="456" alt="전권 직원의 출근 퇴근 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st">
+        <li>출근·퇴근 화면의 <span class="k">지금 서 있는 곳을 이 현장 위치로 저장</span> — 현장 안에 서서 한 번 누릅니다. 그 뒤부터 그 현장의 출퇴근 거리가 정확해집니다. <b>현장마다 한 번</b> 해 주세요.</li>
+      </ol>
+      <div class="note"><ul>
+        <li>내역에서 다른 직원이 올린 것도 고치고 지울 수 있습니다(마감 전).</li>
+        <li>월보고 맨 아래 <span class="k">월마감</span> — 마감하면 직원은 그 달 것을 고칠 수 없고, 회사 PC가 직원별·현장별 경비 보고 엑셀을 만듭니다.</li>
+      </ul></div>
+    </div>
+  </div>
+  <div class="blk" style="margin-top:12px">
+    <div class="shots"><figure class="ph cut-b"><img src="guideimg/adm_a.jpeg" width="780" height="824" alt="관리 화면" loading="lazy" decoding="async"></figure><figure class="ph cut-t"><img src="guideimg/adm_b.jpeg" width="780" height="748" alt="관리 화면" loading="lazy" decoding="async"></figure></div>
+    <div>
+      <ol class="st" style="counter-reset:n 1">
+        <li>관리 › 직원 관리 — 직원 정보를 고치거나 지웁니다.</li>
+        <li>관리 › 직원 추가 — 직원번호·이름·직함·휴대폰 번호·권한을 넣고 <span class="k">추가</span>. 등록한 번호로 인증하면 그 직원 계정으로 들어옵니다.</li>
+        <li>관리 › 현장 위치 — 영수증을 가장 가까운 현장에 자동으로 넣을 때 쓰는 위치입니다.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s18">
+  <h2><i>18</i>자주 묻는 것</h2>
+  <dl class="faq">
+    <dt>인증코드가 안 와요.</dt><dd>코드는 내 휴대폰이 아니라 대표님께 갑니다. 대표님께 6자리를 받아 10분 안에 넣습니다.</dd>
+    <dt>출근을 눌렀는데 거리가 안 나오거나 어림값이라고 나와요.</dt><dd>그 현장 위치가 아직 정확히 등록되지 않은 것입니다. 시각은 그대로 남습니다. 전권 직원이 현장에서 위치를 한 번 저장하면 됩니다.</dd>
+    <dt>영수증이 다른 현장으로 들어갔어요.</dt><dd>내역에서 그 줄의 <span class="k">현장 바꾸기</span>를 누릅니다.</dd>
+    <dt>잘못 올렸어요.</dt><dd>내역이나 각 화면 아래 '최근 2주 적은 것'에서 지우고 다시 올립니다. 출근·퇴근 기록과 마감된 달 기록은 지울 수 없습니다.</dd>
+    <dt>인터넷이 안 될 때는요?</dt><dd>앱은 열리지만 올리기는 인터넷이 될 때 합니다. "올렸습니다"가 떠야 올라간 것입니다.</dd>
+    <dt>웍스방에 또 올려야 하나요?</dt><dd>아닙니다. 투입·입고·남은 자재·발주·작업일보는 앱이 현장 웍스방에 올립니다. 같은 내용을 다시 올리지 않습니다.</dd>
+    <dt>휴대폰을 바꿨어요.</dt><dd>새 휴대폰에서 설치와 인증을 한 번 다시 합니다. 쓰던 휴대폰은 설정에서 <span class="k">이 휴대폰에서 나가기</span>를 누릅니다.</dd>
+  </dl>
+</section>
+
+<p class="foot">주식회사 에스엠씨티건설 · 현장경비앱 사용설명서 · <span style="white-space:nowrap">2026-12-25</span></p>
+</main>
+</body>
+</html>
