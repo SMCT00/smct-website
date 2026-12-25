@@ -1025,7 +1025,7 @@ body{overflow-x:hidden}
  <div class="mega" id="mega"><div class="wrap" id="megain"></div></div>
 </header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap fl"><div><b>(주)DMI 건축자재쇼핑몰</b> <span class="gold">· 에스엠씨티건설</span><br>체험판 — 정식 오픈 전<br>가격 순위는 광고와 무관합니다<br><a href="#/help" class="gold">고객센터</a> · <a href="#/seller" class="gold">판매자 입점 신청</a> · <a href="#/event" class="gold">연말 기획전</a></div><div>체험판 · 가격은 모두 가상 값이며 판매 가격이 아닙니다</div></div></footer>
+<footer><div class="wrap fl"><div><b>(주)DMI 건축자재쇼핑몰</b><br><span class="gold">운영 (주)DMI · 시공 협력 SMCT건설</span><br>체험판 — 정식 오픈 전<br>가격 순위는 광고와 무관합니다<br><a href="#/help" class="gold">고객센터</a> · <a href="#/seller" class="gold">판매자 입점 신청</a> · <a href="#/event" class="gold">연말 기획전</a></div><div>체험판 · 가격은 모두 가상 값이며 판매 가격이 아닙니다</div></div></footer>
 <nav class="mnav" id="mnav">
  <a href="#/" data-k="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>홈</a>
  <a href="#/cat" data-k="cat"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>카테고리</a>
@@ -1098,7 +1098,7 @@ const ARTMAP={foam2:['foam',['#f4f4f6','#cfd3da']],roll2:['roll',['#cfe0d6']],ba
 MOCK.forEach(([c,k,name,unit,price],i)=>{
  const seed=(i*37+11)%100;
  const sellers=['가상 판매처 A','가상 판매처 B','가상 판매처 C'];
- const offers=sellers.map((s,j)=>{const v=Math.round(price*(1+j*.055)/10)*10;return{seller:s,item:name,shown:v,vat:'포함',pack:'1'+unit,packQty:1,unit,incl:v,perUnit:v,ship:j===0?'SMCT 직배송(시험)':j===1?'택배 3,000원(가상)':'화물 착불(가상)',url:'example',ok:true,rating:+(4.2+((seed+j*13)%8)/10).toFixed(1)}});
+ const offers=sellers.map((s,j)=>{const v=Math.round(price*(1+j*.055)/10)*10;return{seller:s,item:name,shown:v,vat:'포함',pack:'1'+unit,packQty:1,unit,incl:v,perUnit:v,ship:j===0?'DMI 직배송(시험)':j===1?'택배 3,000원(가상)':'화물 착불(가상)',url:'example',ok:true,rating:+(4.2+((seed+j*13)%8)/10).toFixed(1)}});
  P.push({id:P.length,name,c,k,real:false,offers,unit,list:Math.round(price*(1.12+(seed%4)*.04)/100)*100,
   rating:+(4.3+(seed%7)/10).toFixed(1),reviews:30+seed*7,sold:120+seed*23,deal:i%4===0,bulk:true,fast:i%3!==2});
 });
@@ -1135,7 +1135,7 @@ function card(p,rank){
  if(pr){priceHtml=`${p.real?'':''}${off?`<div class="was">정가<s>${won(p.list)}</s></div>`:p.real?`<div class="was">판매처 ${p.offers.length}곳 최저</div>`:''}<div class="pr">${off?`<span class="off">${off}%</span>`:''}<b>${fmt(pr)}<small>원</small></b></div>`;
   if(p.real&&b.packQty>1)sub=`<div class="unit">(1${b.unit}당 ${won(b.perUnit)})</div>`; else sub=`<div class="unit">1${p.real?b.unit:p.unit} 기준 · VAT 포함</div>`;}
  else priceHtml=`<div class="was">판매처 ${p.offers.length}곳</div><div class="pr"><b style="font-size:16px;color:#6b7280">가격 확인 중</b></div>`,sub='<div class="unit">부가세 포함 여부 확인 후 공개</div>';
- const dlv=p.real?`<div class="dlv gold">${b?esc(b.ship):'판매처별 배송'}</div>`:p.fast?`<div class="dlv">🚚 SMCT 직배송 · 내일 도착(시험)</div>`:`<div class="dlv gold">📦 판매처 배송 · 2~3일</div>`;
+ const dlv=p.real?`<div class="dlv gold">${b?esc(b.ship):'판매처별 배송'}</div>`:p.fast?`<div class="dlv">🚚 DMI 직배송 · 내일 도착(시험)</div>`:`<div class="dlv gold">📦 판매처 배송 · 2~3일</div>`;
  const rv=p.real?`<div class="stars">평점 없음</div>`:`<div class="stars">${stars(p.rating)} (${fmt(p.reviews)})</div>`;
  const pt=pr?`<div class="pt">최대 ${fmt(pr*pointRate/100)}P 적립(시험)</div>`:'';
  const tags=`<div class="tags">${p.real?'<span class="tg real">비교 예시</span>':'<span class="tg mock">가상</span>'}${p.deal?'<span class="tg gold">오늘특가</span>':''}${!p.real&&p.bulk?'<span class="tg">대량할인</span>':''}${p.real&&!pr?'<span class="tg wait">VAT 확인중</span>':''}</div>`;
@@ -1153,7 +1153,7 @@ function wallQty(L,H,side){const A=L*H,cl=x=>Math.ceil(x-1e-9);
  return [[0,cl(A*side/1.62*1.05),'석고보드 9.5T (양면이면 2배)'],[1,cl(L/0.45)+1,'스터드 65형 @450'],[9,cl(L*2/3),'러너 65형 상·하'],[4,cl(A/12.6),'그라스울 24K 50T (벽 속)']]}
 function home(){
  const slides=[
-  ['hero3','SMCT 직배송','오늘 주문하면<br><em>내일 현장</em>에 도착','오후 6시 전 주문하면 석고보드·경량·단열재를 한 차에 묶어 현장까지 바로 (시험 문구)','#/s?fast=1','직배송 자재 보기'],
+  ['hero3','DMI 직배송','오늘 주문하면<br><em>내일 현장</em>에 도착','오후 6시 전 주문하면 석고보드·경량·단열재를 한 차에 묶어 현장까지 바로 (시험 문구)','#/s?fast=1','직배송 자재 보기'],
   ['hero1','실구매가 비교',`같은 자재,<br><em>가장 싼 곳</em>에서`,`부가세·단위·배송까지 맞춘 한눈에 보는 가격으로 판매처 ${SELLERS.size}곳을 한 번에 비교합니다`,'#/s?real=1','가격비교 보러가기'],
   ['hero2','대량구매 할인','많이 살수록<br><em>더 싸게</em>','10개 이상 3%, 50개 이상 5% 자동 할인 · 현장 단위 대량 견적까지 (시험값)','#/s?o=sold','많이 찾는 자재']
  ];
@@ -1161,14 +1161,14 @@ function home(){
  const realOnes=P.filter(p=>p.real);
  $('#app').innerHTML=`
  <section class="h4" id="hero">${slides.map((s,i)=>`<div class="sl${i===0?' on':''}"><div class="bg" style="background-image:url(${ph(s[0])})"></div><div class="in"><div class="tx"><div class="kick">${s[1]}</div><h2>${s[2]}</h2><p>${s[3]}</p><div class="ctas"><a class="g" href="${s[4]}">${s[5]} ›</a><a class="o" href="#calc">벽체 물량 계산하기</a></div></div>
-  <div class="gift"><div class="t">WELCOME BENEFIT</div><div class="v">5,000P</div><div class="d">첫 구매 고객 포인트 (시험값)</div><ul><li>SMCT 직배송 5만 원 이상 무료</li><li>대량구매 자동 할인</li><li>현장 대량 견적 상담</li></ul><button onclick="location.hash='#/join'">혜택 받고 시작하기</button><small>적립률·유효기간은 회사 결정 후 확정</small></div></div></div>`).join('')}
+  <div class="gift"><div class="t">WELCOME BENEFIT</div><div class="v">5,000P</div><div class="d">첫 구매 고객 포인트 (시험값)</div><ul><li>DMI 직배송 5만 원 이상 무료</li><li>대량구매 자동 할인</li><li>현장 대량 견적 상담</li></ul><button onclick="location.hash='#/join'">혜택 받고 시작하기</button><small>적립률·유효기간은 회사 결정 후 확정</small></div></div></div>`).join('')}
   <span class="tag">AI 연출 이미지</span>
   <div class="hnav">${slides.map((s,i)=>`<button class="${i===0?'on':''}" data-i="${i}"><i><b></b></i>0${i+1}  ${s[1]}</button>`).join('')}</div>
  </section>
  <div class="stats">
   <div><span class="ic">📦</span><div><b data-n="${P.length}">0</b><span>취급 자재 (시험)</span></div></div>
   <div><span class="ic">⚖️</span><div><b data-n="${SELLERS.size}">0</b><span>가격 비교 판매처</span></div></div>
-  <div><span class="ic">🏗️</span><div><b data-n="495" data-s="+">0</b><span>SMCT 시공 현장</span></div></div>
+  <div><span class="ic">🏗️</span><div><b data-n="495" data-s="+">0</b><span>시공 협력 SMCT건설 현장</span></div></div>
   <div><span class="ic">⏱️</span><div><b class="cd1">--:--:--</b><span>오늘 특가 남은 시간</span></div></div>
  </div>
 
@@ -1198,13 +1198,13 @@ function home(){
  <div class="grid rank" id="rgrid"></div>
 
  <div class="ttl"><div><div class="k">SHOP THE SPACE</div><h3>이 공간에 쓰인 <em>자재</em></h3><p>사진 속 금색 점을 눌러 보세요</p></div></div>
- <div class="space"><div class="pic" style="background-image:url(${ph('hero2')})"><button class="pin" style="left:30%;top:16%" data-p="15">+</button><button class="pin" style="left:63%;top:36%" data-p="0">+</button><button class="pin" style="left:12%;top:46%" data-p="4">+</button><span class="tag">AI 연출 이미지 · SMCT 시공 사진 아님</span></div>
+ <div class="space"><div class="pic" style="background-image:url(${ph('hero2')})"><button class="pin" style="left:30%;top:16%" data-p="15">+</button><button class="pin" style="left:63%;top:36%" data-p="0">+</button><button class="pin" style="left:12%;top:46%" data-p="4">+</button><span class="tag">AI 연출 이미지 · 실제 시공 사진 아님</span></div>
   <div class="side"><h4>이 공간 자재 3가지</h4>${[[15,'천장'],[0,'벽체'],[4,'벽 속 단열']].map(([id,w])=>{const p=P[id];return `<a class="it" data-p="${id}" href="#/p/${id}"><img src="${ph(PHOTO[p.c])}" alt=""><div><span>${w}</span><b>${esc(p.name)}</b><em>${price(p)?won(price(p)):'가격 확인 중'}</em></div></a>`}).join('')}<a href="#/s?c=0" style="text-align:center;color:#0B1F3A;font-weight:800;padding:10px">벽체·천장 자재 더 보기 ›</a></div></div>
 
  <div class="ttl"><div><div class="k">PRICE CHECK</div><h3>같은 자재도 <em>판매처마다</em> 다릅니다</h3><p>가상 가격(시험) · 부가세 확인된 판매처끼리만 비교</p></div><a href="#/s?real=1">가격비교 전체 ›</a></div>
  <div class="cmpcards">${realOnes.map(p=>{const b=best(p),g=realGap(p),ok=p.offers.filter(o=>o.ok).sort((a,c)=>a.perUnit-c.perUnit);return `<a class="cc" href="#/p/${p.id}"><div class="im"><img src="${ph(PHOTO[p.c])}" alt="">${g?`<span class="gap">최대 ${g}% 차이</span>`:''}</div><div class="bd"><b class="nm">${esc(p.name)}</b>${b?`<div class="row best"><span>🏆 ${esc(b.seller)}</span><em>${won(b.perUnit)}/${b.unit}</em></div>${ok.slice(1,3).map(o=>`<div class="row"><span>${esc(o.seller)}</span><span>${won(o.perUnit)}/${o.unit}</span></div>`).join('')}<div class="bar"><i style="width:${100-g}%"></i></div>`:`<div class="row"><span>판매처 ${p.offers.length}곳</span><span>부가세 확인 중</span></div>`}</div></a>`}).join('')}</div>
 
- <div class="perks"><div><i>🚚</i><b>SMCT 직배송</b><span>오후 6시 전 주문, 내일 현장 도착 (시험)</span></div><div><i>⚖️</i><b>진짜 가격 비교</b><span>부가세·단위 맞춘 실구매가 · 광고 순위 없음</span></div><div><i>🏗️</i><b>건설사가 직접 운영</b><span>에스엠씨티건설이 현장에서 쓰는 자재로 구성</span></div><div><i>💳</i><b>포인트 적립</b><span>구매액 1% 적립 (시험값)</span></div></div>`;
+ <div class="perks"><div><i>🚚</i><b>DMI 직배송</b><span>오후 6시 전 주문, 내일 현장 도착 (시험)</span></div><div><i>⚖️</i><b>진짜 가격 비교</b><span>부가세·단위 맞춘 실구매가 · 광고 순위 없음</span></div><div><i>🏗️</i><b>(주)DMI가 직접 운영</b><span>시공 협력 SMCT건설이 현장에서 쓰는 자재로 구성</span></div><div><i>💳</i><b>포인트 적립</b><span>구매액 1% 적립 (시험값)</span></div></div>`;
  // 히어로
  const sl=[...document.querySelectorAll('.h4 .sl')],nb=[...document.querySelectorAll('.hnav button')];
  const go=i=>{heroI=(i+sl.length)%sl.length;sl.forEach((s,j)=>s.classList.toggle('on',j===heroI));nb.forEach((d,j)=>{d.classList.remove('on');if(j===heroI){void d.offsetWidth;d.classList.add('on')}});clearInterval(heroT);heroT=setInterval(()=>{if(document.getElementById('hero'))go(heroI+1);else clearInterval(heroT)},6000)};
@@ -1250,14 +1250,14 @@ function search(q){
  const sorters={rec:(a,b)=>(b.real-a.real)||((b.sold||0)-(a.sold||0)),low:(a,b)=>v(a)-v(b),high:(a,b)=>(price(b)||0)-(price(a)||0),sold:(a,b)=>(b.sold||0)-(a.sold||0),rate:(a,b)=>(ratingOf(b)||0)-(ratingOf(a)||0),pt:(a,b)=>(price(b)||0)-(price(a)||0)};
  list.sort(sorters[o]||sorters.rec);
  const set=(k,val)=>{const n=new URLSearchParams(q);if(val===null||val==='')n.delete(k);else n.set(k,val);return '#/s?'+n.toString()};
- const title=kw?`'<em>${esc(kw)}</em>' 검색 결과`:hasC?CATS[+c][0]:deal?'오늘의 특가':real?'판매처 가격비교 상품':fast?'SMCT 직배송 상품':'전체 상품';
+ const title=kw?`'<em>${esc(kw)}</em>' 검색 결과`:hasC?CATS[+c][0]:deal?'오늘의 특가':real?'판매처 가격비교 상품':fast?'DMI 직배송 상품':'전체 상품';
  const O=[['rec','추천순'],['low','낮은가격순'],['high','높은가격순'],['sold','판매량순'],['rate','평점높은순'],['pt','적립많은순']];
  // 상단 배너
  const pool=hasC?P.filter(p=>p.c===+c):list;
  const prs=pool.map(price).filter(Boolean),lo=prs.length?Math.min(...prs):0,nReal=pool.filter(p=>p.real).length,nDeal=pool.filter(p=>p.deal).length;
  const bImg=hasC?IMG[PHOTO[+c]]:deal?IMG.hero2:real?IMG.hero1:IMG.hero3;
- const bSub=hasC?CATCOPY[+c]:deal?'자정까지 남은 시간 <b id="r6cd">--:--:--</b>':real?'가상 가격(시험) · 부가세 확인된 판매처만 최저가':kw?'규격까지 넣으면 더 정확하게 찾습니다':'건축자재 30종 · 남색 SMCT 직배송';
- const chips=[['fast','🚚 SMCT 직배송',fast],['deal','⏰ 오늘의 특가',deal],['real','📊 가격비교 예시',real]];
+ const bSub=hasC?CATCOPY[+c]:deal?'자정까지 남은 시간 <b id="r6cd">--:--:--</b>':real?'가상 가격(시험) · 부가세 확인된 판매처만 최저가':kw?'규격까지 넣으면 더 정확하게 찾습니다':'건축자재 30종 · 남색 DMI 직배송';
+ const chips=[['fast','🚚 DMI 직배송',fast],['deal','⏰ 오늘의 특가',deal],['real','📊 가격비교 예시',real]];
  const subc=hasC?[...new Set(P.filter(p=>p.c===+c).map(p=>p.name.split(' ')[0]))].slice(0,6):[];
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › ${hasC?`<a href="#/cat">카테고리</a> › ${CATS[+c][0]}`:'검색'}</div>
  <div class="r6-cb" style="background-image:linear-gradient(90deg,rgba(11,31,58,.94) 0%,rgba(11,31,58,.78) 45%,rgba(11,31,58,.2) 100%),url('${bImg}')">
@@ -1267,7 +1267,7 @@ function search(q){
  <div class="r6-chips">${chips.map(([k,n,on])=>`<button class="${on?'on':''}" data-h="${set(k,on?null:1)}">${n}</button>`).join('')}${subc.map(s=>`<button class="${norm(kw)===norm(s)?'on':''}" data-h="${set('q',norm(kw)===norm(s)?null:s)}"># ${esc(s)}</button>`).join('')}</div>
  <div class="srch"><aside class="filter" id="filter">
   <h5>카테고리</h5><label><input type="radio" name="fc" ${!hasC?'checked':''} data-h="${set('c',null)}">전체</label>${CATS.map(([n],i)=>`<label><input type="radio" name="fc" ${hasC&&+c===i?'checked':''} data-h="${set('c',i)}">${n} <span style="color:#9ca3af">(${P.filter(p=>p.c===i).length})</span></label>`).join('')}
-  <h5>배송·혜택</h5><label><input type="checkbox" ${fast?'checked':''} data-h="${set('fast',fast?null:1)}">SMCT 직배송만</label><label><input type="checkbox" ${deal?'checked':''} data-h="${set('deal',deal?null:1)}">오늘의 특가</label><label><input type="checkbox" ${real?'checked':''} data-h="${set('real',real?null:1)}">가격비교 예시만</label>
+  <h5>배송·혜택</h5><label><input type="checkbox" ${fast?'checked':''} data-h="${set('fast',fast?null:1)}">DMI 직배송만</label><label><input type="checkbox" ${deal?'checked':''} data-h="${set('deal',deal?null:1)}">오늘의 특가</label><label><input type="checkbox" ${real?'checked':''} data-h="${set('real',real?null:1)}">가격비교 예시만</label>
   <h5>가격대</h5><div class="rg"><input id="fmin" inputmode="numeric" placeholder="최소" value="${min||''}">~<input id="fmax" inputmode="numeric" placeholder="최대" value="${max||''}"></div><button class="clr" id="fapply" style="border-color:#0B1F3A;color:#0B1F3A;font-weight:700">가격 적용</button>
   <button class="clr" onclick="location.hash='#/s'">필터 초기화</button>
   <div class="r6-qad"><b>🏗️ 현장 단위로 사시나요?</b><span>물량표만 올리면 대량 견적을 받아 보실 수 있습니다.</span><a href="#/quote">대량 견적 요청 ›</a></div></aside>
@@ -1344,7 +1344,7 @@ function quotePage(q){
  const draw=()=>{
   const ref=QI.reduce((a,x)=>a+(price(P[x.id])||0)*x.q,0),nq=QI.reduce((a,x)=>a+x.q,0),noPr=QI.filter(x=>!price(P[x.id])).length;
   $('#q_rows').innerHTML=QI.length?QI.map((x,i)=>{const p=P[x.id],pr=price(p);return `<div class="r6-qr"><img src="${IMG[PHOTO[p.c]]}" alt=""><div class="n"><b>${esc(p.name)}</b><span>${pr?'판매가 '+won(pr)+' / '+(p.real?best(p).unit:p.unit):'가격 확인 중'}</span></div><div class="qt"><button type="button" data-m="${i}">−</button><input data-i="${i}" value="${x.q}" inputmode="numeric"><button type="button" data-p="${i}">+</button></div><b class="am">${pr?won(pr*x.q):'-'}</b><button type="button" class="x" data-x="${i}" aria-label="빼기">✕</button></div>`}).join(''):`<div class="r6-qe">아직 품목이 없습니다. 아래에서 품목을 고르거나 <b>장바구니에서 불러오기</b>를 누르세요.<br>품목을 몰라도 물량표·도면만 올려서 요청할 수 있습니다.</div>`;
-  $('#q_sum').innerHTML=`<div class="r"><span>품목</span><b>${QI.length}개</b></div><div class="r"><span>총 수량</span><b>${fmt(nq)}</b></div><div class="r"><span>첨부</span><b id="q_fn">${(f.files||[]).length}개</b></div><div class="tt"><span>판매가 기준 참고 금액</span><b>${won(ref)}</b></div><p>${noPr?`가격 확인 중 ${noPr}개는 빠진 금액입니다. `:''}대량 견적가는 SMCT 담당자가 확인한 뒤 회신합니다. 이 금액은 확정가가 아닙니다.</p>`;
+  $('#q_sum').innerHTML=`<div class="r"><span>품목</span><b>${QI.length}개</b></div><div class="r"><span>총 수량</span><b>${fmt(nq)}</b></div><div class="r"><span>첨부</span><b id="q_fn">${(f.files||[]).length}개</b></div><div class="tt"><span>판매가 기준 참고 금액</span><b>${won(ref)}</b></div><p>${noPr?`가격 확인 중 ${noPr}개는 빠진 금액입니다. `:''}대량 견적가는 DMI 담당자가 확인한 뒤 회신합니다. 이 금액은 확정가가 아닙니다.</p>`;
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const x=QI[+b.dataset.m];x.q=Math.max(1,x.q-10);draw()});
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{QI[+b.dataset.p].q+=10;draw()});
   document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{QI.splice(+b.dataset.x,1);draw()});
@@ -1352,7 +1352,7 @@ function quotePage(q){
  };
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › 현장 대량 견적</div>
  <div class="r6-qh" style="background-image:linear-gradient(90deg,rgba(11,31,58,.95) 0%,rgba(11,31,58,.8) 50%,rgba(11,31,58,.25) 100%),url('${IMG.hero1}')">
-  <div><small>FOR CONSTRUCTION SITES</small><h1>현장 대량 견적 요청</h1><p>품목·수량을 고르거나 <b>물량표·도면만 올려도</b> 됩니다.<br>SMCT가 현장 조건(하차·양중·납기)까지 보고 견적을 드립니다.</p></div>
+  <div><small>FOR CONSTRUCTION SITES</small><h1>현장 대량 견적 요청</h1><p>품목·수량을 고르거나 <b>물량표·도면만 올려도</b> 됩니다.<br>DMI가 현장 조건(하차·양중·납기)까지 보고 견적을 드립니다.</p></div>
   <ol><li><i>1</i><b>요청</b><span>품목·물량표</span></li><li><i>2</i><b>담당자 확인</b><span>규격·현장 조건</span></li><li><i>3</i><b>견적서 회신</b><span>확정 후 주문</span></li></ol>
  </div>
  <div class="r6-q">
@@ -1402,12 +1402,12 @@ function my(){
  const fr=Object.values(freq).sort((a,b)=>b.n-a.n||b.q-a.q).slice(0,6);
  const last=o[0];const sites=[...new Set(o.map(x=>x.site).filter(Boolean))];
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › 마이페이지</div>
- <div class="r6-mc"><div class="r6-who"><div class="r6-av">${u?esc((u.biz||u.name).slice(0,1)):'?'}</div><div><small>${u?(u.type==='biz'?'사업자 회원':'개인 회원'):'비회원 (시험)'}</small><h2>${u?esc(u.biz||u.name)+' <span>'+esc(u.name)+' 님</span>':'로그인하고 혜택 받기'}</h2><span class="r6-lv">${u?'SMCT 골드 · 시험 등급':'가입하면 5,000P (시험값)'}</span></div>
+ <div class="r6-mc"><div class="r6-who"><div class="r6-av">${u?esc((u.biz||u.name).slice(0,1)):'?'}</div><div><small>${u?(u.type==='biz'?'사업자 회원':'개인 회원'):'비회원 (시험)'}</small><h2>${u?esc(u.biz||u.name)+' <span>'+esc(u.name)+' 님</span>':'로그인하고 혜택 받기'}</h2><span class="r6-lv">${u?'DMI 골드 · 시험 등급':'가입하면 5,000P (시험값)'}</span></div>
   <a class="r6-btn ${u?'':'g'}" href="#/join">${u?'정보 수정':'회원가입'}</a></div>
   <div class="r6-st"><a href="#/my" onclick="document.getElementById('r6pt').scrollIntoView({behavior:'smooth'});return false"><b>${fmt(bal())}<small>P</small></b><span>포인트</span></a><a href="#/my" onclick="document.getElementById('r6od').scrollIntoView({behavior:'smooth'});return false"><b>${o.length}</b><span>주문</span></a><a href="#/quote"><b>${qs.length}</b><span>견적 요청</span></a><a href="#/my" onclick="document.getElementById('r6ws').scrollIntoView({behavior:'smooth'});return false"><b>${wish.length}</b><span>찜</span></a></div></div>
  ${last?`<section class="sec"><div class="sec-h"><h3>진행 중인 주문</h3><span style="color:#6b7280;font-size:12.5px">${esc(last.date)} · ${esc(last.no)}</span></div><div class="r6-trk"><div class="info"><b>${esc(last.site||'')}</b><span>${esc(last.items[0].n)}${last.items.length>1?` 외 ${last.items.length-1}건`:''} · ${won(last.pay)}</span><span>도착 목표 ${esc(last.eta||'-')} · ${esc(last.drop||'')}</span></div><div class="tl5"><div class="on"><i>✓</i>주문 접수</div><div><i>📦</i>출고 준비</div><div><i>🚚</i>배송 중</div><div><i>🏗️</i>현장 도착</div></div></div></section>`:''}
  <div class="my r6-my"><div>
-  <div class="wallet" id="r6pt"><small>SMCT 포인트 (시험)</small><strong>${fmt(bal())} P</strong><small>1P = 1원처럼 표시 · 실제 현금 사용 여부는 법령 확인 후 결정</small><div class="wb" style="margin-top:16px"><button class="f" onclick="location.hash='#/'">포인트로 쇼핑</button><button id="reset">시험 초기화</button></div></div>
+  <div class="wallet" id="r6pt"><small>DMI 포인트 (시험)</small><strong>${fmt(bal())} P</strong><small>1P = 1원처럼 표시 · 실제 현금 사용 여부는 법령 확인 후 결정</small><div class="wb" style="margin-top:16px"><button class="f" onclick="location.hash='#/'">포인트로 쇼핑</button><button id="reset">시험 초기화</button></div></div>
   <div class="box" style="margin-top:14px"><b style="color:#0B1F3A">적립 기준 (시험값)</b><p style="margin:6px 0 0;color:#4b5563;font-size:13px">구매액의 ${pointRate}% 적립 · 유효기간·최소 사용액은 회사 결정 후 표시</p></div>
   <div class="box r6-site" style="margin-top:14px"><b style="color:#0B1F3A">내 현장 배송지</b>${sites.length?sites.map(s=>`<div><span>🏗️ ${esc(s)}</span><em>최근 주문</em></div>`).join(''):'<p style="color:#6b7280;margin:6px 0 0;font-size:13px">주문하면 현장 배송지가 여기에 모입니다.</p>'}</div>
   <div class="box hist" style="margin-top:14px"><h2>포인트 내역</h2>${[...S.pts].reverse().map(x=>`<div class="r"><span>${esc(x.t)}</span><b class="${x.v>=0?'p':'m'}">${x.v>=0?'+':''}${fmt(x.v)}P</b></div>`).join('')}</div>
@@ -1440,7 +1440,7 @@ const TIPS={0:['보드 이음부는 스터드 위에서 맞추고, 위아래 줄
  5:['포장에 적힌 물 배합비를 지킵니다.','개봉한 자재는 가능한 한 빨리 씁니다.','추운 날은 양생 조건을 확인합니다.'],
  6:['욕실·주방은 곰팡이 방지형, 유리·금속은 용도 표시를 확인합니다.','시공 면의 먼지·물기를 먼저 없앱니다.','마스킹테이프로 선을 잡으면 마감이 깔끔합니다.'],
  7:['앙카는 바탕재(콘크리트·벽돌·석고)에 맞는 종류를 고릅니다.','피스 길이는 보드 두께+바탕재 물림 길이로 고릅니다.','공구 규격(타카·드릴)에 맞는지 먼저 확인합니다.']};
-const FAQ=c=>[[ '화물 하차는 어떻게 하나요?','SMCT 직배송은 주문서에서 하차 조건(지게차·수작업·양중)을 고릅니다. 하차비가 생기면 결제 전에 먼저 보여 드립니다. (시험 — 기준은 정식 오픈 때 확정)'],
+const FAQ=c=>[[ '화물 하차는 어떻게 하나요?','DMI 직배송은 주문서에서 하차 조건(지게차·수작업·양중)을 고릅니다. 하차비가 생기면 결제 전에 먼저 보여 드립니다. (시험 — 기준은 정식 오픈 때 확정)'],
  ['사업자 세금계산서가 되나요?','주문서에서 세금계산서 발행과 사업자번호를 넣을 수 있게 만들었습니다. 실제 발행은 정식 오픈 때 연결합니다. (시험)'],
  ['재단·개봉한 자재도 반품되나요?','재단·개봉한 자재는 반품이 제한됩니다. 세부 기준은 정식 오픈 전에 정해 이 자리에 표시합니다.'],
  ...(c===0?[['욕실에 일반 석고보드를 써도 되나요?','습기가 많은 곳은 방수석고보드를 권합니다. 설계도서와 현장 기준이 먼저입니다.']]:c===2?[['단열재 두께는 어떻게 고르나요?','설계도서의 단열 기준(지역·부위별)을 먼저 확인하세요. 모르시면 현장 대량 견적으로 문의해 주세요.']]:[])];
@@ -1467,7 +1467,7 @@ function detail(id){
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › <a href="#/s?c=${p.c}">${CATS[p.c][0]}</a> › ${esc(p.name)}</div>
  <section class="pd5">
   <div class="g5"><div class="ths5">${[0,1,2,3].map(v=>`<button class="${v===0?'on':''}" data-v="${v}" aria-label="사진 ${v+1}">${pimg(p,v)}</button>`).join('')}</div>
-   <div class="main5" id="mimg">${pimg(p,0)}<div class="rib">${p.deal?'<span class="r">오늘특가</span>':''}${p.real?'<span>가격비교 예시</span>':''}${!p.real&&p.fast?'<span>SMCT 직배송</span>':''}${!p.real&&p.bulk?'<span class="w">대량할인</span>':''}</div><span class="zhint">🔍 사진을 누르면 크게</span><span class="ainote">AI 연출 이미지</span></div></div>
+   <div class="main5" id="mimg">${pimg(p,0)}<div class="rib">${p.deal?'<span class="r">오늘특가</span>':''}${p.real?'<span>가격비교 예시</span>':''}${!p.real&&p.fast?'<span>DMI 직배송</span>':''}${!p.real&&p.bulk?'<span class="w">대량할인</span>':''}</div><span class="zhint">🔍 사진을 누르면 크게</span><span class="ainote">AI 연출 이미지</span></div></div>
   <div class="buy5">
    <div class="bc"><a href="#/s?c=${p.c}">${CATS[p.c][0]} ›</a><span>${p.real?`판매처 ${p.offers.length}곳 비교 상품`:'제조사 확인 중'}</span></div>
    <h1>${esc(p.name)}</h1>
@@ -1505,7 +1505,7 @@ function detail(id){
    <div class="rvl5">${[['현장소장','현장 납품 시간 맞춰 와서 좋았습니다. 포장 상태 양호하고 파손 없었습니다.'],['인테리어 사장','규격 정확하고 다른 곳보다 저렴했어요. 세트로 같이 담으니 빠진 게 없었습니다.'],['셀프 시공','계산기로 수량 뽑고 그대로 주문했는데 딱 맞았습니다.']].map(([w,t],i)=>`<div class="r"><div><div class="who">${stars(5-i%2)} <span class="bd">${w}</span> ${['김**','이**','박**'][i]} · 2026.12.${18-i}</div><p>${t}</p></div><div class="ph">${pimg(p,i+1)}</div></div>`).join('')}</div>`
   :'<p style="color:#6b7280;margin:0">가격비교 예시 상품은 다른 사이트의 상품평을 옮기지 않습니다. 정식 오픈 후 이곳에서 구매한 분의 상품평만 받습니다.</p>'}
   <div class="h35" id="t4">배송·교환</div>
-  <table class="spec5"><tr><th>배송</th><td>${p.real?'판매처별 배송 조건 그대로 표시 (위 가격비교 참고)':'SMCT 직배송(시험): 5만 원 이상 무료, 미만 3,000원 · 오후 6시 전 주문 시 다음 날 도착 목표'}</td></tr><tr><th>하차</th><td>주문서에서 지게차·수작업·양중 중 선택 · 하차비가 생기면 결제 전에 먼저 표시 (시험)</td></tr><tr><th>교환·반품</th><td>재단·개봉 자재는 반품 제한 · 세부 기준은 정식 오픈 전 확정</td></tr></table>
+  <table class="spec5"><tr><th>배송</th><td>${p.real?'판매처별 배송 조건 그대로 표시 (위 가격비교 참고)':'DMI 직배송(시험): 5만 원 이상 무료, 미만 3,000원 · 오후 6시 전 주문 시 다음 날 도착 목표'}</td></tr><tr><th>하차</th><td>주문서에서 지게차·수작업·양중 중 선택 · 하차비가 생기면 결제 전에 먼저 표시 (시험)</td></tr><tr><th>교환·반품</th><td>재단·개봉 자재는 반품 제한 · 세부 기준은 정식 오픈 전 확정</td></tr></table>
   <div class="h35">자주 묻는 질문</div>
   <div class="faq5">${FAQ(p.c).map(([a,c],i)=>`<details ${i===0?'open':''}><summary>${a}</summary><p>${c}</p></details>`).join('')}</div>
  </section>
@@ -1569,7 +1569,7 @@ const MISS=[[c=>P[c.id].c===0,28,'석고보드에는 피스가 필요합니다']
 function cart(){
  if(!S.cart.length){$('#app').innerHTML=`${steps(0)}<div class="done5"><div class="top"><div class="ok" style="background:#fff">🛒</div><h2>장바구니가 비어 있습니다</h2><p>현장에 필요한 자재를 담아 보세요</p></div><div class="act" style="padding-top:26px"><a class="f" href="#/">쇼핑 계속하기</a><a href="#calc">벽체 물량 계산하기</a></div></div>`;return}
  const k=calc(),eta=md(etaDate());
- const groups=[['direct','🚚','SMCT 직배송',`${eta} 도착 예정 · 오후 6시 전 주문 (시험)`,''],['seller','📦','판매처 배송','판매처별 배송 조건 · 배송비 따로','y']];
+ const groups=[['direct','🚚','DMI 직배송',`${eta} 도착 예정 · 오후 6시 전 주문 (시험)`,''],['seller','📦','판매처 배송','판매처별 배송 조건 · 배송비 따로','y']];
  const inG=(c,g)=>(g==='direct')===isDirect(P[c.id],c.s);
  const need=Math.max(0,50000-k.mockGoods),fw=Math.min(100,k.mockGoods/50000*100);
  const have=new Set(S.cart.map(c=>c.id));
@@ -1581,14 +1581,14 @@ function cart(){
   const ng=!p.real?(nx?`<div class="nudge">${nx-c.q}${esc(u)} 더 담으면 ${nx===10?3:5}% 할인 <button data-to="${i}" data-n="${nx}">+${nx-c.q}</button></div>`:`<div class="nudge ok">✓ 대량할인 5% 적용</div>`):'';
   return `<div class="ci5"><input type="checkbox" data-i="${i}" class="ck" ${c.ck?'checked':''} aria-label="선택"><a class="im" href="#/p/${p.id}">${pimg(p)}</a><div style="min-width:0"><a class="nm" href="#/p/${p.id}">${esc(p.name)}</a><div class="sl">${esc(o.seller)} · ${esc(o.pack)} ${won(o.incl)}${p.real?' · '+esc(o.ship):''}</div>${t&&nx?`<div class="nudge ok" style="margin-right:6px">✓ ${t}% 적용 중</div>`:''}${ng}<div class="ctl"><div class="qty"><button data-m="${i}">−</button><input value="${c.q}" data-q="${i}" inputmode="numeric" aria-label="수량"><button data-p="${i}">+</button></div><button class="x" data-x="${i}">삭제</button></div></div><div class="rt">${d?`<s>${won(l)}</s>`:''}<b>${won(l-d)}</b><small>${fmt(Math.floor((l-d)*pointRate/100))}P 적립</small></div></div>`};
  $('#app').innerHTML=`${steps(0)}<div class="cart5"><div>
-  ${k.mockGoods>0?`<div class="fsb"><span class="ic">🚚</span><div class="t">${need?`SMCT 직배송 <b>${won(need)}</b> 더 담으면 <b>무료배송</b>`:'<b>무료배송</b> 조건을 채웠습니다 — 한 차에 묶어 현장까지'}<div class="tk"><i style="width:${fw}%"></i></div></div><small>5만 원 기준(시험값)</small></div>`:''}
+  ${k.mockGoods>0?`<div class="fsb"><span class="ic">🚚</span><div class="t">${need?`DMI 직배송 <b>${won(need)}</b> 더 담으면 <b>무료배송</b>`:'<b>무료배송</b> 조건을 채웠습니다 — 한 차에 묶어 현장까지'}<div class="tk"><i style="width:${fw}%"></i></div></div><small>5만 원 기준(시험값)</small></div>`:''}
   <div class="allck5"><label><input type="checkbox" id="all" ${S.cart.every(c=>c.ck)?'checked':''}> 전체 선택 (${S.cart.filter(c=>c.ck).length}/${S.cart.length})</label><div style="display:flex;gap:6px"><button id="quote">🧾 견적서 출력</button><button id="delsel">선택 삭제</button></div></div>
   ${groups.map(([g,ic,t,s,y])=>{const list=S.cart.filter(c=>inG(c,g));if(!list.length)return '';return `<div class="grp5"><div class="gh"><b><i>${ic}</i>${t} <small style="color:#6b7280;font-weight:400">${list.length}개</small></b><span class="${y}">${s}</span></div>${list.map(row).join('')}</div>`}).join('')}
   ${k.realSeller.size?`<p style="font-size:12.5px;color:#6b7280;margin:-4px 0 14px 4px">※ 가격비교 예시 상품(${[...k.realSeller].map(esc).join(', ')})은 판매처별 배송비가 따로 붙습니다. 결제 전 판매처 조건을 확인합니다.</p>`:''}
   ${miss.length?`<div class="grp5"><div class="gh"><b><i>🔎</i>빠뜨린 자재 없나요?</b><span class="y">담은 자재를 보고 골랐습니다 · 누르셔야만 담깁니다</span></div>${miss.map(([id,why])=>{const x=P[id],xb=best(x);return `<div class="ci5" style="grid-template-columns:76px minmax(0,1fr) auto"><a class="im" style="width:76px;height:76px" href="#/p/${id}">${pimg(x)}</a><div><div class="nm">${esc(x.name)}</div><div class="sl">${why}</div></div><div class="rt"><b style="font-size:16px">${won(xb.incl)}</b><br><button class="qchip" data-addc="${id}" style="margin-top:6px">+ 담기</button></div></div>`}).join('')}</div>`:''}
  </div>
  <aside class="sum5"><div class="hd5"><small>결제 예정 금액</small><b>${k.items.length}개 상품 선택</b></div><div class="bd5">
-  <div class="r"><span>상품금액</span><b>${won(k.goods)}</b></div><div class="r"><span>대량구매 할인</span><b style="color:#e0262b">−${won(k.dis)}</b></div><div class="r"><span>SMCT 직배송비</span><b>${k.ship?won(k.ship):'무료'}</b></div>
+  <div class="r"><span>상품금액</span><b>${won(k.goods)}</b></div><div class="r"><span>대량구매 할인</span><b style="color:#e0262b">−${won(k.dis)}</b></div><div class="r"><span>DMI 직배송비</span><b>${k.ship?won(k.ship):'무료'}</b></div>
   <div class="r"><span>포인트 사용 <small style="color:#6b7280">(보유 ${fmt(bal())}P)</small></span></div><div class="usept"><input id="upt" inputmode="numeric" value="${usePt||''}" placeholder="0"><button id="uall">전액 사용</button></div>
   <div class="tt"><span>결제 예정</span><b>${won(k.pay)}</b></div>
   ${saved?`<div class="saved"><span>🎉 이번 주문으로 아낀 금액</span><span>${won(saved)}</span></div>`:''}
@@ -1631,9 +1631,9 @@ function orderPage(){
   <div class="fbox"><h3><i>3</i>결제 · 증빙</h3>${opt('pay',[['법인카드','💳 법인카드','사업자 카드 결제'],['계좌이체','🏦 계좌이체','입금 확인 후 출고'],['후불','🧾 사업자 후불','거래 승인된 업체만 (협의)']],F.pay)}
    <div class="fgrid" style="margin-top:12px"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="f_tax" ${F.tax?'checked':''} style="width:18px;height:18px;accent-color:#0B1F3A">세금계산서 발행</label><label>사업자번호<input id="f_biz" value="${esc(F.biz)}" placeholder="000-00-00000" inputmode="numeric"></label></div></div>
  </div>
- <aside class="sum5"><div class="hd5"><small>주문 상품 ${k.items.length}개</small><b>${md(e1)} 도착 목표 · SMCT 직배송분</b></div><div class="bd5">
+ <aside class="sum5"><div class="hd5"><small>주문 상품 ${k.items.length}개</small><b>${md(e1)} 도착 목표 · DMI 직배송분</b></div><div class="bd5">
   <div class="mini5">${k.items.map(c=>{const p=P[c.id];return `<div class="r"><div class="ph">${pimg(p)}</div><span>${esc(p.name)}</span><b>×${fmt(c.q)}</b></div>`}).join('')}</div>
-  <div style="height:10px"></div><div class="r"><span>상품금액</span><b>${won(k.goods)}</b></div><div class="r"><span>대량구매 할인</span><b style="color:#e0262b">−${won(k.dis)}</b></div><div class="r"><span>SMCT 직배송비</span><b>${k.ship?won(k.ship):'무료'}</b></div><div class="r"><span>포인트 사용</span><b style="color:#e0262b">−${fmt(usePt)}P</b></div>
+  <div style="height:10px"></div><div class="r"><span>상품금액</span><b>${won(k.goods)}</b></div><div class="r"><span>대량구매 할인</span><b style="color:#e0262b">−${won(k.dis)}</b></div><div class="r"><span>DMI 직배송비</span><b>${k.ship?won(k.ship):'무료'}</b></div><div class="r"><span>포인트 사용</span><b style="color:#e0262b">−${fmt(usePt)}P</b></div>
   <div class="tt"><span>최종 결제</span><b>${won(k.pay)}</b></div>
   <button class="go5" id="place">${won(k.pay)} 결제하기 <em>(시험)</em></button>
   <div class="safe"><span>🔒 실제 결제 없음</span><span>↩ <a href="#/cart" style="text-decoration:underline">장바구니로</a></span></div></div></aside></div>`;
@@ -1657,7 +1657,7 @@ const EV_END=new Date(2026,11,31,23,59,59);
 const COUPONS=[
  {id:'C1',t:'첫 주문 5,000원',d:'10만 원 이상 주문 시',v:'5,000원'},
  {id:'C2',t:'대량구매 3% 추가',d:'50만 원 이상 · 최대 3만 원',v:'3%'},
- {id:'C3',t:'SMCT 직배송비 무료',d:'금액 조건 없이 1회',v:'무료'}
+ {id:'C3',t:'DMI 직배송비 무료',d:'금액 조건 없이 1회',v:'무료'}
 ];
 const THEMES=[
  {k:'wall',t:'칸막이 벽체 세트',s:'보드·스터드·러너를 한 번에',cats:[0,1],img:'board'},
@@ -1704,7 +1704,7 @@ function sellerPage(){
    <label>담당자 <em>*</em><input id="s_name" value="${esc(sv.name||'')}" placeholder="이름"></label>
    <label>휴대폰 <em>*</em><input id="s_tel" value="${esc(sv.tel||'')}" inputmode="tel" placeholder="010-0000-0000" maxlength="13"></label>
    <label>출고지<select id="s_area">${['서울','경기','인천','강원','충청','전라','경상','제주'].map(a=>`<option ${sv.area===a?'selected':''}>${a}</option>`).join('')}</select></label>
-   <label>배송 방식<select id="s_ship">${['자체 화물·용달','택배','SMCT 직배송 위탁(협의)'].map(a=>`<option ${sv.ship===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
+   <label>배송 방식<select id="s_ship">${['자체 화물·용달','택배','DMI 직배송 위탁(협의)'].map(a=>`<option ${sv.ship===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
    <div class="lbl">취급 분류 <span>(여러 개 선택)</span></div>
    <div class="r6-like">${CATS.map(([n],i)=>`<label><input type="checkbox" class="s_cat" value="${i}" ${(sv.cats||[]).includes(i)?'checked':''}><span>${n}</span></label>`).join('')}</div>
    <h2 style="margin-top:22px">② 첫 상품 등록 <span style="font-size:13px;color:#6b7280;font-weight:400">오른쪽에 손님이 보는 모습이 바로 나옵니다</span></h2>
@@ -1760,11 +1760,11 @@ function trackPage(no){
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › <a href="#/my">마이페이지</a> › 배송조회</div>
  <section class="r7-tk"><div class="hd"><div><small>주문번호 ${esc(o.no)} · 시험 주문</small><h1>${['주문을 받았습니다','출고를 준비하고 있습니다','현장으로 가고 있습니다','현장에 도착했습니다'][st]}</h1><p>${esc(o.site||'현장')} · 도착 목표 <b>${esc(o.eta||'-')}</b> · 하차 ${esc(o.drop||'-')}</p></div>
   <div class="eta"><span>도착 목표</span><b>${esc(o.eta||'-')}</b></div></div>
-  <div class="road"><span class="a">🏭 판매처·SMCT 물류</span><span class="b">🏗️ ${esc(o.site||'현장')}</span><div class="ln"><i style="width:${pos}%"></i></div><em style="left:${pos}%">🚚</em></div>
+  <div class="road"><span class="a">🏭 판매처·DMI 물류</span><span class="b">🏗️ ${esc(o.site||'현장')}</span><div class="ln"><i style="width:${pos}%"></i></div><em style="left:${pos}%">🚚</em></div>
   <div class="tl">${ST.map(([i,t,d],k)=>`<div class="${k<=st?'on':''} ${k===st?'now':''}"><i>${i}</i><b>${t}</b><span>${esc(d)}</span></div>`).join('')}</div>
  </section>
  <div class="r7-tw"><div class="box"><h2 style="font-size:17px">배송 정보</h2>
-  <div class="r7-kv"><span>배송 방법</span><b>SMCT 직배송 · 화물차(차종은 물량 보고 배정)</b></div>
+  <div class="r7-kv"><span>배송 방법</span><b>DMI 직배송 · 화물차(차종은 물량 보고 배정)</b></div>
   <div class="r7-kv"><span>하차 조건</span><b>${esc(o.drop||'-')}</b></div>
   <div class="r7-kv"><span>담당 기사</span><b>${st>=2?'배정 완료 · 출발 시 문자 안내(시험)':'출고 준비 때 배정'}</b></div>
   <div class="r7-kv"><span>현장</span><b>${esc(o.site||'-')}</b></div>
@@ -1778,10 +1778,10 @@ function trackPage(no){
 
 /* 고객센터 */
 const FAQ7=[
- ['배송','오후 6시까지 주문하면 정말 내일 오나요?','SMCT 직배송 표시 상품은 오후 6시까지 주문하면 다음 날(일요일 제외) 현장 도착을 목표로 합니다. 판매처 배송 상품은 판매처 출고 마감에 따릅니다. (시험 문구 · 정식 기준은 오픈 전 확정)'],
+ ['배송','오후 6시까지 주문하면 정말 내일 오나요?','DMI 직배송 표시 상품은 오후 6시까지 주문하면 다음 날(일요일 제외) 현장 도착을 목표로 합니다. 판매처 배송 상품은 판매처 출고 마감에 따릅니다. (시험 문구 · 정식 기준은 오픈 전 확정)'],
  ['배송','현장 주소로 받을 수 있나요? 층별 양중도 되나요?','주문서에 현장명·주소·담당자를 적으면 현장으로 보냅니다. 지게차·수작업·층별 양중 중에서 고르면 결제 전에 하차비가 먼저 표시됩니다.'],
- ['배송','배송비는 어떻게 계산되나요?','SMCT 직배송은 5만 원 이상 무료(시험값), 판매처 배송은 각 판매처 조건(화물 착불·택배비 등)을 상품 화면에 그대로 적어 둡니다.'],
- ['세금계산서','세금계산서는 언제 발행되나요?','주문서의 세금계산서 칸에 사업자 정보를 넣으면 결제 확인 후 발행합니다. 발행 주체(판매처/SMCT)는 정식 오픈 전에 확정합니다.'],
+ ['배송','배송비는 어떻게 계산되나요?','DMI 직배송은 5만 원 이상 무료(시험값), 판매처 배송은 각 판매처 조건(화물 착불·택배비 등)을 상품 화면에 그대로 적어 둡니다.'],
+ ['세금계산서','세금계산서는 언제 발행되나요?','주문서의 세금계산서 칸에 사업자 정보를 넣으면 결제 확인 후 발행합니다. 발행 주체(판매처/DMI)는 정식 오픈 전에 확정합니다.'],
  ['결제','사업자 후불 결제가 되나요?','시험판에서는 법인카드·계좌이체·사업자 후불을 고를 수 있게만 만들어 두었습니다. 후불 한도·심사 기준은 회사가 정한 뒤 열립니다.'],
  ['반품·교환','자재를 많이 시켰는데 남으면 반품되나요?','미개봉·미손상 자재는 반품 요청을 받습니다. 석고보드처럼 파손이 쉬운 자재와 재단 상품의 기준, 반품 운임은 정식 오픈 전에 정합니다.'],
  ['반품·교환','받았는데 깨져 있으면요?','하차할 때 사진을 찍어 1:1 문의에 올려 주세요. 파손분은 다시 보내 드리는 것을 원칙으로 합니다(시험 문구).'],
@@ -1844,7 +1844,7 @@ function route(){
  window.scrollTo(0,0);
 }
 $('#scat').innerHTML='<option value="">전체</option>'+CATS.map(([n],i)=>`<option value="${i}">${n}</option>`).join('');
-$('#gnb').innerHTML=[['#/','홈'],['#/s?deal=1','오늘의 특가<span class="hot">HOT</span>'],['#/event','연말 기획전<span class="hot" style="background:#0B1F3A;color:#e4c35a">쿠폰</span>'],['#/s?real=1','판매처 가격비교'],['#/s?fast=1','SMCT 직배송'],['#/s?o=sold','많이 찾는 자재'],['#/quote','현장 대량견적<span class="hot" style="background:#C9A227;color:#0B1F3A">NEW</span>']].map(([h,n])=>`<a href="${h}">${n}</a>`).join('')+CATS.map(([n],i)=>`<a class="hide-m" href="#/s?c=${i}">${n}</a>`).join('');
+$('#gnb').innerHTML=[['#/','홈'],['#/s?deal=1','오늘의 특가<span class="hot">HOT</span>'],['#/event','연말 기획전<span class="hot" style="background:#0B1F3A;color:#e4c35a">쿠폰</span>'],['#/s?real=1','판매처 가격비교'],['#/s?fast=1','DMI 직배송'],['#/s?o=sold','많이 찾는 자재'],['#/quote','현장 대량견적<span class="hot" style="background:#C9A227;color:#0B1F3A">NEW</span>']].map(([h,n])=>`<a href="${h}">${n}</a>`).join('')+CATS.map(([n],i)=>`<a class="hide-m" href="#/s?c=${i}">${n}</a>`).join('');
 $('#megain').innerHTML=CATS.map(([n],i)=>`<div><h4>${n}</h4>${P.filter(p=>p.c===i).map(p=>`<a href="#/p/${p.id}">${esc(p.name)}</a>`).join('')}</div>`).join('');
 $('#catbtn').onclick=e=>{e.stopPropagation();const o=$('#mega').classList.toggle('open');$('#catbtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',e=>{if(!e.target.closest('#mega'))$('#mega').classList.remove('open')});
