@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SMCT 자재마당 — 건축자재 쇼핑몰 (체험판)</title>
+<title>(주)DMI 건축자재쇼핑몰 (체험판)</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{--navy:#0B1F3A;--navy2:#132d52;--gold:#C9A227;--gold2:#e4c35a;--red:#e0262b;--line:#e3e7ee;--bg:#f3f5f8;--text:#111827;--sub:#4b5563;--green:#0a7f55}
@@ -1012,7 +1012,7 @@ body{overflow-x:hidden}
 <div class="util"><div class="wrap"><div><span>건축자재 전문몰</span><span>사업자 대량구매 상담</span></div><div><a href="#/join">회원가입</a><span></span><a href="#/quote">현장 대량견적</a><span></span><a href="#/event">기획전</a><span></span><a href="#/track">배송조회</a><span></span><a href="#/help">고객센터</a><span></span><a href="#/seller">입점 신청</a><span></span><a href="#/my">주문조회</a><span></span><a href="#/my">포인트 지갑</a><span></span><a href="#/cart">장바구니</a></div></div></div>
 <header class="top" id="hdr">
  <div class="wrap hd">
-  <a class="logo" href="#/"><span class="em"><b>SM</b></span><span class="nm"><b>SMCT 자재마당</b><small>BUILDING MATERIALS MALL</small></span></a>
+  <a class="logo" href="#/"><span class="em"><b>DMI</b></span><span class="nm"><b>(주)DMI 건축자재쇼핑몰</b><small>BUILDING MATERIALS MALL</small></span></a>
   <button class="catbtn" id="catbtn" aria-expanded="false"><i></i>카테고리</button>
   <form class="search" id="sform"><select id="scat" aria-label="분류"></select><input id="sq" type="search" placeholder="자재명·규격으로 검색 (예: 석고보드 9.5T, 스터드 65)" aria-label="검색어"><button>검색</button><div class="ac" id="ac"></div></form>
   <div class="icons">
@@ -1025,7 +1025,7 @@ body{overflow-x:hidden}
  <div class="mega" id="mega"><div class="wrap" id="megain"></div></div>
 </header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap fl"><div><b>SMCT 자재마당</b> <span class="gold">· 에스엠씨티건설</span><br>체험판 — 정식 오픈 전<br>가격 순위는 광고와 무관합니다<br><a href="#/help" class="gold">고객센터</a> · <a href="#/seller" class="gold">판매자 입점 신청</a> · <a href="#/event" class="gold">연말 기획전</a></div><div>체험판 · 가격은 모두 가상 값이며 판매 가격이 아닙니다</div></div></footer>
+<footer><div class="wrap fl"><div><b>(주)DMI 건축자재쇼핑몰</b> <span class="gold">· 에스엠씨티건설</span><br>체험판 — 정식 오픈 전<br>가격 순위는 광고와 무관합니다<br><a href="#/help" class="gold">고객센터</a> · <a href="#/seller" class="gold">판매자 입점 신청</a> · <a href="#/event" class="gold">연말 기획전</a></div><div>체험판 · 가격은 모두 가상 값이며 판매 가격이 아닙니다</div></div></footer>
 <nav class="mnav" id="mnav">
  <a href="#/" data-k="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>홈</a>
  <a href="#/cat" data-k="cat"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>카테고리</a>
@@ -1261,7 +1261,7 @@ function search(q){
  const subc=hasC?[...new Set(P.filter(p=>p.c===+c).map(p=>p.name.split(' ')[0]))].slice(0,6):[];
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › ${hasC?`<a href="#/cat">카테고리</a> › ${CATS[+c][0]}`:'검색'}</div>
  <div class="r6-cb" style="background-image:linear-gradient(90deg,rgba(11,31,58,.94) 0%,rgba(11,31,58,.78) 45%,rgba(11,31,58,.2) 100%),url('${bImg}')">
-  <div><small>${hasC?'CATEGORY':'SMCT 자재마당'}</small><h1>${title}</h1><p>${bSub}</p></div>
+  <div><small>${hasC?'CATEGORY':'(주)DMI 건축자재쇼핑몰'}</small><h1>${title}</h1><p>${bSub}</p></div>
   <div class="r6-kp"><div><b>${pool.length}</b><span>상품</span></div><div><b>${lo?fmt(lo)+'<small>원~</small>':'-'}</b><span>최저 판매가</span></div><div><b>${nReal}</b><span>가격비교</span></div><div><b>${nDeal}</b><span>특가</span></div></div>
  </div>
  <div class="r6-chips">${chips.map(([k,n,on])=>`<button class="${on?'on':''}" data-h="${set(k,on?null:1)}">${n}</button>`).join('')}${subc.map(s=>`<button class="${norm(kw)===norm(s)?'on':''}" data-h="${set('q',norm(kw)===norm(s)?null:s)}"># ${esc(s)}</button>`).join('')}</div>
@@ -1293,7 +1293,7 @@ function joinPage(){
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › 회원가입</div>
  <div class="r6-join">
   <div class="r6-jl" style="background-image:linear-gradient(160deg,rgba(11,31,58,.95),rgba(11,31,58,.75)),url('${IMG.hero3}')">
-   <small>SMCT 자재마당 회원 혜택</small><h2>가입하면 바로<br><em>5,000P</em></h2>
+   <small>(주)DMI 건축자재쇼핑몰 회원 혜택</small><h2>가입하면 바로<br><em>5,000P</em></h2>
    <ul><li><i>🎁</i><div><b>첫 구매 5,000P</b><span>가입 즉시 지갑에 (시험값)</span></div></li><li><i>📦</i><div><b>대량구매 자동 할인</b><span>10개↑ 3% · 50개↑ 5% (시험값)</span></div></li><li><i>🧾</i><div><b>사업자 세금계산서</b><span>주문서에서 바로 신청</span></div></li><li><i>🏗️</i><div><b>현장 배송지 저장</b><span>현장마다 주소·담당자 기억</span></div></li><li><i>📐</i><div><b>현장 대량 견적</b><span>물량표만 올리면 견적 요청</span></div></li></ul>
    <p>체험판 — 입력한 정보는 이 기기 브라우저에만 저장되고 어디로도 보내지 않습니다.</p>
   </div>
@@ -1491,7 +1491,7 @@ function detail(id){
  ${needBox?`<section class="sec5" style="padding:0;border:0;background:none">${needBox}</section>`:''}
  <nav class="tabs5" id="tabs"><a href="#" data-t="t1" class="on">상품정보</a><a href="#" data-t="t2">가격비교</a><a href="#" data-t="t3">상품평${rv?' '+fmt(p.reviews):''}</a><a href="#" data-t="t4">배송·교환·문의</a></nav>
  <section class="sec5" style="margin-top:14px">
-  <div id="t1" class="story"><div class="bg" style="background-image:url(${IMG[heroK]})"></div><span class="tag">AI 연출 이미지</span><div class="tx"><div class="k">SMCT 자재마당 PICK · ${CATS[p.c][0]}</div><h3>규격은 정확하게,<br><em>가격은 투명하게</em></h3><p>${esc(p.name)} — 부가세·판매단위·배송 조건을 맞춘 실구매가로 보여 드립니다.</p></div></div>
+  <div id="t1" class="story"><div class="bg" style="background-image:url(${IMG[heroK]})"></div><span class="tag">AI 연출 이미지</span><div class="tx"><div class="k">(주)DMI 건축자재쇼핑몰 PICK · ${CATS[p.c][0]}</div><h3>규격은 정확하게,<br><em>가격은 투명하게</em></h3><p>${esc(p.name)} — 부가세·판매단위·배송 조건을 맞춘 실구매가로 보여 드립니다.</p></div></div>
   <div class="pts3"><div><i>🧾</i><b>VAT 포함 실구매가</b><span>부가세 별도 가격은 ×1.1로 바꿔 비교하고, 확인 안 된 곳은 최저가 순위에서 뺍니다.</span></div><div><i>📏</i><b>규격·단위 그대로</b><span>두께·폭·길이와 판매 단위(장·개·롤·포)를 상품명에 그대로 적습니다.</span></div><div><i>🚚</i><b>현장 직배송 (시험)</b><span>오후 6시 전 주문하면 다음 날 현장 도착을 목표로 합니다. 조건은 정식 오픈 때 확정.</span></div></div>
   <div class="h35">상품 규격</div>
   <table class="spec5"><tr><th>품명·규격</th><td>${esc(p.name)}</td></tr><tr><th>분류</th><td>${CATS[p.c][0]}</td></tr><tr><th>판매 단위</th><td>${b?esc(b.pack):'판매처별 상이'}</td></tr>${ds?`<tr><th>1${esc(unitN)} 시공 면적</th><td>약 ${ds.toFixed(2)}㎡ (규격으로 계산)</td></tr>`:''}<tr><th>가격 기준</th><td>VAT 포함 · 배송비 별도${p.real?' · 가상 데이터(시험)':' · 가상 데이터(시험)'}</td></tr><tr><th>데이터 출처</th><td>${p.real?'시험용 가상 값':'시험용 가상 값'}</td></tr><tr><th>제조사·KS 인증·시험성적서</th><td>정식 오픈 전 거래처 자료로 채움 (확인 전 표시하지 않음)</td></tr></table>
@@ -1615,7 +1615,7 @@ function cart(){
 function printQuote(){const k=calc();if(!k.items.length){toast('견적서에 넣을 상품을 선택해 주세요');return}
  const rows=k.items.map((c,i)=>{const p=P[c.id],o=p.offers[c.s],l=o.incl*c.q,d=Math.round(l*tierPct(p,c.q)/100);return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(o.pack)}</td><td style="text-align:right">${fmt(c.q)}</td><td style="text-align:right">${fmt(o.incl)}</td><td style="text-align:right">${fmt(l-d)}</td><td>${esc(o.seller)}</td></tr>`}).join('');
  const w=window.open('','_blank');if(!w){toast('팝업이 막혀 있습니다');return}
- w.document.write(`<!doctype html><meta charset="utf-8"><title>자재 견적서(시험)</title><style>body{font:13px "Malgun Gothic",sans-serif;margin:30px;color:#111}h1{color:#0B1F3A;border-bottom:3px solid #C9A227;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cfd6e1;padding:7px}th{background:#0B1F3A;color:#f3d77a}.t td{font-weight:800;background:#fffaea}.n{color:#b42318;font-weight:700}</style><h1>SMCT 자재마당 · 자재 견적서 <small style="font-size:13px;color:#6b7280">(체험판 · 금액 확정 아님)</small></h1><div>작성일 ${new Date().toLocaleDateString('ko-KR')} · VAT 포함 · 배송비 ${k.ship?fmt(k.ship)+'원':'무료/판매처별'}</div><table><tr><th>No</th><th>품명·규격</th><th>단위</th><th>수량</th><th>단가</th><th>금액</th><th>판매처</th></tr>${rows}<tr class="t"><td colspan="5">합계 (대량할인 −${fmt(k.dis)}원 반영 · 배송비 포함)</td><td style="text-align:right">${fmt(k.goods-k.dis+k.ship)}</td><td></td></tr></table><p class="n">※ 시험판 견적서입니다. 가상 상품 가격은 실제 가격이 아니며, 외부 제출용이 아닙니다.</p><script>print()<\/script>`);w.document.close()}
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>자재 견적서(시험)</title><style>body{font:13px "Malgun Gothic",sans-serif;margin:30px;color:#111}h1{color:#0B1F3A;border-bottom:3px solid #C9A227;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cfd6e1;padding:7px}th{background:#0B1F3A;color:#f3d77a}.t td{font-weight:800;background:#fffaea}.n{color:#b42318;font-weight:700}</style><h1>(주)DMI 건축자재쇼핑몰 · 자재 견적서 <small style="font-size:13px;color:#6b7280">(체험판 · 금액 확정 아님)</small></h1><div>작성일 ${new Date().toLocaleDateString('ko-KR')} · VAT 포함 · 배송비 ${k.ship?fmt(k.ship)+'원':'무료/판매처별'}</div><table><tr><th>No</th><th>품명·규격</th><th>단위</th><th>수량</th><th>단가</th><th>금액</th><th>판매처</th></tr>${rows}<tr class="t"><td colspan="5">합계 (대량할인 −${fmt(k.dis)}원 반영 · 배송비 포함)</td><td style="text-align:right">${fmt(k.goods-k.dis+k.ship)}</td><td></td></tr></table><p class="n">※ 시험판 견적서입니다. 가상 상품 가격은 실제 가격이 아니며, 외부 제출용이 아닙니다.</p><script>print()<\/script>`);w.document.close()}
 
 
 function orderPage(){
@@ -1684,7 +1684,7 @@ function eventPage(q){
  </section>
  ${reals.length?`<section class="sec r7-gp"><div class="sec-h"><h3>이번 주 판매처별 가격 차이 <small>가상 가격(시험) · 부가세 포함 · 같은 단위끼리만</small></h3><a href="#/s?real=1">가격비교 전체 ›</a></div>
   ${reals.map(({p,g})=>`<a class="r" href="#/p/${p.id}"><span class="nm">${esc(p.name)}</span><span class="bar"><i style="width:${Math.max(8,g.pct*5)}%"></i></span><span class="pc">최대 <b>${g.pct}%</b> 차이</span><span class="am">${fmt(g.mn)}원 ~ ${fmt(g.mx)}원/${esc(g.unit)}</span></a>`).join('')}
-  <p class="r7-note">같은 자재도 판매처에 따라 이만큼 다릅니다. 자재마당은 가장 싼 곳을 먼저 보여 드립니다(광고와 무관).</p></section>`:''}`;
+  <p class="r7-note">같은 자재도 판매처에 따라 이만큼 다릅니다. (주)DMI 건축자재쇼핑몰은 가장 싼 곳을 먼저 보여 드립니다(광고와 무관).</p></section>`:''}`;
  document.querySelectorAll('.r7-c').forEach(el=>el.querySelector('button').onclick=()=>{const id=el.dataset.c;if(S.coupons.includes(id)){toast('이미 받은 쿠폰입니다');return}S.coupons.push(id);save();el.classList.add('got');el.querySelector('button').textContent='받음 ✓';$('#cpn').textContent=S.coupons.length;toast('쿠폰을 받았습니다 · 마이페이지 쿠폰함에 보관 (시험)')});
  clearInterval(evT);const f=()=>{const e=$('#evd');if(!e){clearInterval(evT);return}let ms=Math.max(0,EV_END-new Date());const d=Math.floor(ms/864e5);const [h,m,s]=hms(ms-d*864e5);e.textContent=d;$('#evh').textContent=h;$('#evm').textContent=m;$('#evs').textContent=s};f();evT=setInterval(f,1000);
 }
@@ -1694,7 +1694,7 @@ const UNITS=['장','개','㎡','포','박스','롤','묶음'];
 function sellerPage(){
  const sv=S.sellerForm||{};
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › 판매자 입점센터</div>
- <section class="r7-sh"><div><small>SMCT 자재마당 판매자 입점센터 (시험)</small><h1>현장 구매자에게<br><em>바로 파는 자재몰</em></h1><p>상품을 올리면 같은 자재끼리 가격·배송비·단위를 맞춰 비교해 보여 줍니다. 순위는 광고비가 아니라 가격으로 정합니다.</p></div>
+ <section class="r7-sh"><div><small>(주)DMI 건축자재쇼핑몰 판매자 입점센터 (시험)</small><h1>현장 구매자에게<br><em>바로 파는 자재몰</em></h1><p>상품을 올리면 같은 자재끼리 가격·배송비·단위를 맞춰 비교해 보여 줍니다. 순위는 광고비가 아니라 가격으로 정합니다.</p></div>
   <ol><li><b>1</b>입점 신청</li><li><b>2</b>사업자 확인</li><li><b>3</b>상품·가격 등록</li><li><b>4</b>판매 시작</li></ol></section>
  <div class="r7-sw">
   <form class="box r6-jf r7-sf" id="sf" autocomplete="off">
@@ -1720,7 +1720,7 @@ function sellerPage(){
    <button class="r6-go" id="s_go">입점 신청하기 <em>(시험 · 어디로도 보내지 않음)</em></button>
   </form>
   <aside class="r7-pv"><div class="box"><h2 style="font-size:16px">손님에게 보이는 모습</h2><div id="pv"></div></div>
-   <div class="box" style="margin-top:12px"><h2 style="font-size:16px">자재마당이 해 드리는 것</h2><ul class="r7-ul"><li>부가세 별도 가격은 <b>×1.1</b>로 바꿔 같은 기준으로 비교</li><li>묶음·박스 상품은 <b>1장·1㎡당 가격</b>으로 환산</li><li>부가세 미확인 상품은 <b>최저가 순위에서 제외</b>(손님 오해 방지)</li><li>현장 대량견적 요청을 판매처에 연결</li></ul></div>
+   <div class="box" style="margin-top:12px"><h2 style="font-size:16px">(주)DMI 건축자재쇼핑몰이 해 드리는 것</h2><ul class="r7-ul"><li>부가세 별도 가격은 <b>×1.1</b>로 바꿔 같은 기준으로 비교</li><li>묶음·박스 상품은 <b>1장·1㎡당 가격</b>으로 환산</li><li>부가세 미확인 상품은 <b>최저가 순위에서 제외</b>(손님 오해 방지)</li><li>현장 대량견적 요청을 판매처에 연결</li></ul></div>
    ${(S.sellers||[]).length?`<div class="box" style="margin-top:12px"><h2 style="font-size:16px">신청 내역 (이 기기)</h2>${S.sellers.map(x=>`<div class="r7-sl"><b>${esc(x.biz)}</b><span>${esc(x.date)} · ${esc(x.gname)} · <em>서류 확인 대기(시험)</em></span></div>`).join('')}</div>`:''}
   </aside>
  </div>`;
@@ -1793,7 +1793,7 @@ function helpPage(q){
  const cs=['전체',...new Set(FAQ7.map(f=>f[0]))];let cur=cs.includes(q.get('c'))?q.get('c'):'전체',kw='';
  S.inq=S.inq||[];
  $('#app').innerHTML=`<div class="crumb"><a href="#/">홈</a> › 고객센터</div>
- <section class="r7-hh" style="background-image:linear-gradient(120deg,rgba(11,31,58,.95),rgba(11,31,58,.78)),url('${IMG.hero2}')"><small>SMCT 자재마당 고객센터</small><h1>무엇을 도와드릴까요?</h1>
+ <section class="r7-hh" style="background-image:linear-gradient(120deg,rgba(11,31,58,.95),rgba(11,31,58,.78)),url('${IMG.hero2}')"><small>(주)DMI 건축자재쇼핑몰 고객센터</small><h1>무엇을 도와드릴까요?</h1>
   <div class="r7-hs"><input id="hq" placeholder="예: 세금계산서, 하차, 반품"><span>🔍</span></div>
   <div class="r7-qk"><a href="#/track">🚚 배송조회</a><a href="#/quote">📐 대량견적</a><a href="#/seller">🏪 입점 신청</a><a href="#hinq" onclick="document.getElementById('hinq').scrollIntoView({behavior:'smooth'});return false">✉️ 1:1 문의</a></div></section>
  <div class="r7-hw"><section class="sec" style="margin-top:0"><div class="sec-h"><h3>자주 묻는 질문</h3></div><div class="r6-chips" id="hc">${cs.map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div><div id="hl" class="r7-fq"></div></section>
