@@ -14,11 +14,13 @@ export function parse(text,t){
   const h=m[1]?num(m[1]):0,mi=m[3]?30:m[2]?+m[2]:0
   if(h*60+mi>0&&h*60+mi<=7*24*60)return {kind:'remind',at:t+(h*60+mi)*MIN,what:tidy(m[4])||'약속한 시간'}
  }
- m=s.match(/^(오늘|내일|모레)?\s*(오전|오후|아침|저녁|밤|낮)?\s*(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시\s*(?:(\d{1,2})\s*분|(반))?\s*에?\s*(.+?)\s*(?:알려|깨워|말해)\s*(?:줘|주라|줄래|주세요|줘요)?[.!?]?$/)
+ m=s.match(/^(오늘|내일|모레)?\s*(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시\s*(?:(\d{1,2})\s*분|(반))?\s*에?\s*(.+?)\s*(?:알려|깨워|말해)\s*(?:줘|주라|줄래|주세요|줘요)?[.!?]?$/)
  if(m){
-  let h=num(m[3]);const mi=m[5]?30:m[4]?+m[4]:0,pm=/오후|저녁|밤/.test(m[2]||''),am=/오전|아침/.test(m[2]||'')
+  let h=num(m[3]);const mi=m[5]?30:m[4]?+m[4]:0,w=m[2]||'',pm=/오후|저녁/.test(w)||w==='밤'&&h>=5&&h<12||w==='낮'&&h>=1&&h<=6,am=/오전|아침|새벽/.test(w)||w==='밤'&&h<5
   if(!(h>=0&&h<=24&&mi<60))return null
   if(pm&&h<12)h+=12;if(am&&h===12)h=0
+  // 밤 12시는 자정, 밤 1~4시는 새벽, 낮 1~6시는 오후로 알아듣는다.
+  if(w==='밤'&&h===12)h=24
   const now=new Date(t+KST),base=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-KST,plus={내일:1,모레:2}[m[1]]||0
   let at=base+plus*DAY+h*3600000+mi*MIN
   if(!plus&&at<=t&&!pm&&!am&&h<12&&at+12*3600000>t)at+=12*3600000

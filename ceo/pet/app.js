@@ -190,9 +190,42 @@ function form(id,fn){
  }
 }
 const labels={feed:'밥',play:'놀기',clean:'치우기',wash:'씻기',sleep:'재우기',wake:'깨우기',pet:'쓰다듬기',rest:'쓰다듬기'}
+// 동물이 먼저 꺼내는 말. 첫날 안내와 잘 시간은 늘 보이고, 반가운 인사와 기념일은 그날 처음 2분만 보인다.
+let nudged={},firstShown=''
+function nudgeLine(){
+ const n=lists.nudge
+ if(!n?.say||!P)return ''
+ if(['first','firstDone','bedSoon','restSoon'].includes(n.kind))return n.say
+ const key=P.id+n.kind+(lists.days?.last||''),t=now()
+ if(nudged.key!==key){
+  let at=0;try{const old=JSON.parse(localStorage.getItem('nudge')||'{}');if(old.key===key)at=old.at}catch{}
+  nudged={key,at:at||t};if(!at)try{localStorage.setItem('nudge',JSON.stringify(nudged))}catch{}
+ }
+ return t-nudged.at<120000?n.say:''
+}
 function speakLine(q){
  const w=E.want(q,now())
- return speech||w.say
+ return speech||nudgeLine()||w.say
+}
+const iga=w=>w+((w.charCodeAt(w.length-1)-44032)%28>0?'이가':'가')
+// 사는 곳 시계로 읽은 시각: "아침 7시". 날이 바뀌면 "내일 아침 7시".
+function clockAt(t,tz=540){
+ const d=new Date(t+tz*6e4),h=d.getUTCHours(),m=d.getUTCMinutes(),next=d.toISOString().slice(0,10)!==new Date(now()+tz*6e4).toISOString().slice(0,10)
+ return (next?'내일 ':'')+(h<5?'새벽 ':h<12?'아침 ':h<18?'낮 ':'저녁 ')+(h%12||12)+'시'+(m?' '+m+'분':'')
+}
+// 약속한 시간에 잠든 동안인가(일어날 시각이 지났으면 아니다).
+const napNow=q=>!q.passed&&q.napping&&lists.nap?.until>now()?lists.nap:null
+const gameNames=()=>Object.fromEntries([...(globalThis.Games?.list||[])].map(([id,v])=>[id,v.name]))
+const petCard=(p,t)=>({id:p.id,species:p.species,owner:p.owner,stage:E.stageOf(p,t),tz:p.tz??540,area:p.area,games:gameNames()})
+// 말놀이 단추: AI 없이 정해진 말로 답하는 집에서 끝말잇기·수수께끼·이야기 짓기를 바로 시작한다.
+function chips(){
+ const kind=lists.playing,mode=lists.playMode,plain=!!lists.kin&&!lists.base?.on&&!(lists.friends||[]).length
+ $('#chips').hidden=!kind&&!plain
+ if(!kind&&!plain)return
+ const list=kind==='chain'?[['힌트','힌트'],['그만','그만하기']]:kind==='story'?[['끝','이야기 끝내기'],['그만','그만하기']]:
+  kind==='riddle'?[...({more:[['하나 더','하나 더']],guess:[['딩동댕','딩동댕! 맞았어']],pose:[]})[mode]||[['힌트','힌트'],['답 알려 줘','답 알려 줘']],['그만','그만하기']]:
+  [['끝말잇기 하자','끝말잇기'],['수수께끼 내 줘','수수께끼'],['이야기 지어 보자','이야기 짓기']]
+ $('#chips').replaceChildren(...list.map(([say,label])=>button(label,()=>chat(say,false))))
 }
 // 사는 곳의 계절과 시각에 맞춰 방과 마당을 꾸민다. 시간대가 바뀌었으면(이사·여행) 서버에도 한 번 알린다.
 let zoned
@@ -220,6 +253,26 @@ function home(q){
  $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(q.rest?' · 병원에서 쉬는 중':'')
  $('#daily').hidden=q.farewellAt==null
  $('#daily').textContent=E.farewellDay(q,t)+'일째 · '+E.farewellLine(q,records('memory'),t)
+ // 함께 논 날(하루 빠져도 줄지 않는다)과 지난 7일
+ const dn=lists.days?.n||0,tz=q.tz??540
+ $('#streak').hidden=!dn
+ if(dn){
+  const dots=el('span',null,'dots');let on=0
+  for(let i=6;i>=0;i--){const day=new Date(t-i*864e5+tz*6e4).toISOString().slice(0,10),had=!!lists.log?.[day];if(had)on++;dots.append(el('i',null,(had?'on':'')+(i?'':' now')))}
+  dots.setAttribute('role','img');dots.setAttribute('aria-label','지난 7일 가운데 '+on+'일 함께 놀았어요')
+  $('#streak').replaceChildren(el('b','함께 논 날 '+dn+'일'),dots)
+ }
+ // 약속한 시간에 잠든 동물: 언제 일어나는지 알려 준다. 곧 잘 시간이면 미리 알려 준다.
+ const nap=napNow(q),nudge=lists.nudge,soon=!nap&&['bedSoon','restSoon'].includes(nudge?.kind)
+ $('#napBar').hidden=!nap&&!soon
+ $('#napBar').textContent=nap?(nap.why==='limit'?'오늘은 많이 놀아서 쉬고 있어요. ':'약속한 잘 시간이라 자고 있어요. ')+clockAt(nap.until,tz)+'에 일어나요. 쓰다듬거나 말을 남길 수는 있어요.':soon?nudge.kind==='bedSoon'?nudge.min+'분 뒤에 잘 시간이에요.':'오늘 노는 시간이 '+nudge.min+'분 남았어요.':''
+ // 첫날 안내: 밥 주기 → 말 걸기 → 게임 한 판
+ const first=nudge?.kind==='first'?nudge.step:''
+ $('#guideBox').hidden=!first
+ if(first)$('#guideBox').replaceChildren(el('b','처음 만난 날이에요. 차례대로 해 봐요'),...[['feed','밥 주기'],['talk','말 걸기'],['game','게임 한 판']].map(([k,label],i)=>el('span',(lists.first?.[k]?'✓ ':(i+1)+' ')+label,k===first?'now':lists.first?.[k]?'done':'')),button('안내 그만 보기',()=>save('first',{skip:true})))
+ $('#words').classList.toggle('hint',first==='talk');$('nav a[href="#games"]').classList.toggle('hint',first==='game')
+ // 한 걸음을 마치면 방금 한 말을 잠깐 보여 준 뒤 다음 걸음을 말해 준다.
+ if(first!==firstShown){firstShown=first;if(first&&speech)setTimeout(()=>{if(lists.nudge?.step===first&&page==='home'&&!session&&!busy){speech='';route()}},4500)}
  $('#bars').replaceChildren()
  for(const [key,label] of Object.entries({food:'먹이',energy:'체력',hygiene:'청결',fun:'재미',love:'사랑'})){
   const box=el('label',label),meter=el('meter')
@@ -231,6 +284,8 @@ function home(q){
  $('#care').replaceChildren()
  for(const k of ['feed','play','clean','wash',q.sleeping?'wake':'sleep','pet']){
   const b=button(labels[k],()=>choose(k))
+  // 약속한 시간에 잠든 동안에는 쓰다듬기와 치우기만 된다. 첫날에는 다음에 누를 단추가 반짝인다.
+  b.disabled=!!nap&&!['pet','clean'].includes(k);b.classList.toggle('hint',first==='feed'&&k==='feed')
   b.prepend(icon(k));$('#care').append(b)
  }
  $('#mess').replaceChildren()
@@ -288,6 +343,16 @@ $('#touch').onclick=()=>run(()=>care('pet'))
 
 function learned(){
  globalThis.World?.album($('#album'),P,lists.photos)
+ // 그림일기와 같이 지은 이야기
+ const D=globalThis.Diary
+ $('#diary').hidden=!D
+ if(D)D.show($('#diaryList'),petCard(P,now()),lists.log||{},now())
+ $('#tales').hidden=!lists.tales?.length
+ $('#taleList').replaceChildren(...(lists.tales||[]).map(m=>{
+  const row=el('div',null,'item');row.append(el('span',m.text),button('지우기',()=>ask('이야기를 지울까요?',m.text.slice(0,80),'지우기',()=>save('memory',{tale:m.id})),'danger'));return row
+ }))
+ const asking=(lists.asks||[]).filter(a=>a.what==='link')
+ $('#commandNote').textContent=young()?'엄마 아빠가 허락하면 만들어져요.'+(asking.length?' 지금 허락을 기다리는 것: '+asking.map(a=>a.text).join(', '):''):''
  const box=$('#learned')
  $('#storyTitle').textContent=P.name+((P.name.charCodeAt(P.name.length-1)-44032)%28?'이가':'가')+' 기억하는 이야기'
  box.replaceChildren()
@@ -301,7 +366,7 @@ function learned(){
    row.append(el('span',m.text))
    if(k==='command'&&safe(m.url))row.append(link(m.url,'열기'))
    if(k==='moment')row.append(el('time',new Date(m.at).toLocaleDateString('ko-KR')))
-   row.append(button('지우기',()=>ask('기록을 지울까요?',m.text,'지우기',()=>save('memory',{id:m.id}))))
+   row.append(button('지우기',()=>ask('기록을 지울까요?',m.text,'지우기',()=>save('memory',{id:m.id})),'danger'))
    box.append(row)
   }
  }
@@ -354,7 +419,7 @@ function mini(q){
 }
 let miming,told=''
 let session=0,serial=0,recognizer,context,playback,actual='',quiet=0
-let P,lists={},page,selected,speech='',adopting=false,etag='',pip,busy=false
+let P,lists={},page,selected,speech='',adopting=false,etag='',pip,busy=false,napTold=''
 const floating=false,opening=new Set(),records=k=>lists[k]||[]
 async function openLetter(m){
  if(opening.has(m.id))return
@@ -437,16 +502,20 @@ function draw(){
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=/^#in=/.test(location.hash)?'setup':location.hash.slice(1)
+ // 약속한 시간에 잠든 동안에는 마당·게임·공부를 쉬고 집을 보여 준다.
+ const resting=!!napNow(q)&&['family','games','memory'].includes(hash)
+ if(resting&&napTold!==hash)notice(iga(P.name)+' 자고 있어요. 일어나면 같이 해요.')
+ napTold=resting?hash:''
  if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
- if(hash==='family'){show(hash);family(q);return}
- if(hash==='games'){show(hash);gameList();return}
+ if(hash==='family'&&!resting){show(hash);family(q);return}
+ if(hash==='games'&&!resting){show(hash);gameList();return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
- if(hash==='memory'){show(hash);globalThis.Learn?.show();book();return}
+ if(hash==='memory'&&!resting){show(hash);globalThis.Learn?.show();book();return}
  if(hash==='story'){show(hash);learned();return}
  if(hash==='friends'){show(hash);friends();return}
  if(hash==='setup'){show(hash);setup(q);$('#apple').hidden=!apple||installed;$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
- show('home');home(q);historyView()
+ show('home');home(q);historyView();chips()
 }
 // 안드로이드에서는 바탕화면 앱에 아이의 종류와 이름만 건넨다. 앱이 없으면 받는 곳으로 간다.
 const inKakao=/KAKAOTALK/i.test(navigator.userAgent||'')
@@ -540,7 +609,11 @@ click('#joinDevice',()=>editFields('기기 연결',[['연결 번호 또는 복�
 click('#pair',async()=>popup('다른 기기에서 5분 안에 한 번만 입력하세요.',(await api('pair',{})).code))
 form('#rename',(name,owner)=>save('rename',{name,owner}))
 form('#teach',async text=>{await save('memory',{text});$('#teach').reset()})
-form('#command',async(text,url)=>{await save('memory',{text,url});$('#command').reset()})
+// 어린이와 청소년의 집에서는 사이트 바로가기를 부모가 허락해야 만들어진다.
+form('#command',async(text,url)=>{
+ if(young()){await save('ask',{what:'link',text,url});notice('엄마 아빠께 허락을 부탁했어요.')}else await save('memory',{text,url})
+ $('#command').reset()
+})
 // 식구 휴대폰에서는 기기 이름을 묻지 않고 바로 태어난다.
 async function born(name,owner){
  await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined})
@@ -576,7 +649,7 @@ async function kinfolk(path='kin',data={}){
   row.append(el('span',k.name+' · '+(k.adult?'어른':k.teen?'만 14~17세':'만 14세 미만')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 초대',()=>kinfolk('invite',{id:k.id})),
    ...(k.adult?[]:[button(k.teen?'만 14세 미만으로 바꾸기':'만 14세가 넘었어요',()=>k.teen?kinfolk('teen',{id:k.id,on:false}):ask(k.name+'이(가) 기본 AI와 이야기해도 될까요?','만 14~17세만 켜 주세요. 보호자로서 허락하는 거예요. 주고받는 말은 안전 검사를 하고, 부모가 볼 수 있어요.','허락하기',()=>kinfolk('teen',{id:k.id,on:true})))]),
    ...(k.adult?[...(baseSet?.on?[]:[1]).map(()=>button(k.share?'제미나이 같이 쓰기 끄기':'제미나이 같이 쓰기 켜기',()=>k.share?kinfolk('share',{id:k.id,on:false}):ask(k.name+'님과 내 제미나이를 같이 쓸까요?','하루 40번까지 쓰고, 요금은 내 열쇠로 나와요.','같이 쓰기',()=>kinfolk('share',{id:k.id,on:true})))),button(k.parent?'부모 해제':'부모로 정하기',()=>kinfolk('parent',{id:k.id,on:!k.parent}))]:[]),
-   button('초대 거두기',()=>ask(k.name+'의 초대를 거둘까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','거두기',()=>kinfolk('uninvite',{id:k.id}))))
+   button('초대 없애기',()=>ask(k.name+'의 초대를 없앨까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','없애기',()=>kinfolk('uninvite',{id:k.id})),'danger'))
   return row
  }))
 }
@@ -599,17 +672,47 @@ async function kids(path='kids',data={}){
  $('#kidPause').textContent=k.paused?'대화 다시 열기':'대화 쉬게 하기'
  click('#kidPause',()=>kids('guide',{id:k.id,paused:!k.paused}))
  $('#kidSay input').placeholder=k.pet+' 말투로 말해 주세요'
+ kidExtras(k)
  const box=$('#kidChat'),sign=k.id+k.chat.length+(k.chat.at(-1)?.at||'')+(k.chat.at(-1)?.text||'')
  if(sign===kidSeen&&box.childNodes.length)return
  kidSeen=sign
  box.replaceChildren(...(k.chat.length?k.chat.map(c=>{
   const row=el('p',c.text,(c.role==='user'?'':'mine')+(c.help?' help':''))
-  row.prepend(el('small',c.role==='user'?k.name+(c.help?' · 꼭 살펴봐 주세요':''):c.from?k.pet+' · '+c.from+'의 말':k.pet))
+  row.prepend(el('small',c.role==='user'?k.name+(c.help?' · 꼭 살펴봐 주세요':c.ask?' · 궁금해한 것':''):c.from?k.pet+' · '+c.from+'의 말':k.pet))
   return row
- }):[el('p','아직 나눈 이야기가 없어요.')]))
+ }):[el('p','아직 나눈 이야기가 없어요. 아이가 말을 걸면 여기에 보여요. 아래 칸에서 먼저 말을 걸어 줄 수도 있어요.')]))
  box.scrollTop=box.scrollHeight
 }
 form('#kidSay',async text=>{await kids('speak',{id:kidId,text});$('#kidSay input').value=''})
+// 육아 화면의 나머지: 아이가 허락을 구한 일, 잠자리 약속, 한 주 요약, 그림일기, 궁금해한 것
+let ruleSig='',extraSig=''
+function kidExtras(k){
+ const t=now(),who=iga(k.name),today=new Date(t+k.tz*6e4).toISOString().slice(0,10)
+ $('#kidAsks').replaceChildren(...k.asks.map(a=>{
+  const row=el('div',null,'item ask')
+  row.append(el('span',who+' '+({fare:'동물과 이별 준비를 하고 싶어 해요. 열흘 뒤 동물이 추모관으로 떠나요.',young:'동물에게 회춘약을 먹이고 싶어 해요. 동물이 다섯 살 젊어져요.',link:'"'+a.text+'"라고 말하면 사이트가 열리게 하고 싶어 해요. '+a.url})[a.what]),
+   ...(a.what==='link'&&safe(a.url)?[link(a.url,'주소 열어 보기')]:[]),button('허락',()=>kids('allow',{id:k.id,ask:a.id,ok:true}),'primary'),button('다음에',()=>kids('allow',{id:k.id,ask:a.id,ok:false})))
+  return row
+ }))
+ // 쓰는 중인 칸은 건드리지 않고, 저장된 약속이 바뀌었을 때만 다시 채운다.
+ const sig=k.id+JSON.stringify(k.rules)
+ if(sig!==ruleSig){ruleSig=sig;$('#ruleBed').value=k.rules?.bed||'';$('#ruleWake').value=k.rules?.wake||'';$('#ruleLimit').value=String(k.rules?.limit||0)}
+ const span=m=>m>=60?Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''):m+'분',napping=k.nap&&k.nap.until>t
+ $('#ruleNow').textContent=(napping?(k.nap.why==='limit'?'오늘 노는 시간을 다 써서 ':'약속한 시각이라 ')+iga(k.pet)+' 자고 있어요. '+clockAt(k.nap.until,k.tz)+'에 일어나요. ':k.rules?'약속이 켜져 있어요. ':'아직 정한 약속이 없어요. ')+'오늘 논 시간은 '+span(Math.round((k.log[today]?.ms||0)/60000))+'이에요.'
+ click('#ruleSave',async()=>{await kids('rules',{id:k.id,bed:$('#ruleBed').value,wake:$('#ruleWake').value,limit:Number($('#ruleLimit').value)});notice('약속을 저장했어요. 아이 화면에는 1분 안에 나타나요.')})
+ click('#ruleClear',async()=>{await kids('rules',{id:k.id});notice('약속을 없앴어요.')})
+ const asked=k.chat.filter(c=>c.ask),sign=k.id+today+JSON.stringify([k.log,k.days,asked.map(c=>c.text)])
+ if(sign===extraSig)return
+ extraSig=sign
+ $('#kidWonder').replaceChildren(...(asked.length?[el('h3','아이가 궁금해한 것'),...asked.map(c=>el('p',c.text)),el('small','동물이 모른다고 하고 적어 둔 물음이에요. 위 칸에서 동물이 되어 답해 줄 수 있어요.')]:[]))
+ const D=globalThis.Diary
+ if(!D)return
+ const w=D.week(k.log,t,k.tz),n=(...keys)=>keys.reduce((a,key)=>a+(w.sum[key]||0),0),bars=el('div',null,'week'),top=Math.max(30,...w.rows.map(r=>r.min))
+ for(const r of w.rows){const col=el('span'),bar=el('i');bar.style.height=(r.on?Math.round(4+r.min/top*56):2)+'px';col.append(bar,el('b',r.label),el('small',r.on?span(r.min):'·'));bars.append(col)}
+ const parts=[['밥·간식',n('feed','snack'),'번'],['놀이',n('ball','tickle','walk','trick'),'번'],['씻기·치우기',n('wash','clean'),'번'],['쓰다듬기',n('pet'),'번'],['말 걸기',n('talk'),'번'],['게임',n('game'),'판'],['공부',n('learn'),'번'],['수수께끼',n('riddle'),'개'],['끝말잇기',n('chainWin','chainLose'),'판'],['같이 지은 이야기',n('story'),'편'],['약속한 시간에 잔 날',n('bed'),'일']].filter(p=>p[1]).map(p=>p[0]+' '+p[1]+p[2])
+ $('#kidSum').replaceChildren(el('p','지난 7일 가운데 '+w.days+'일 함께 놀았어요. 모두 '+span(w.min)+(k.days?' · 처음부터 세면 '+k.days.n+'일':'')),bars,el('p',parts.length?parts.join(' · '):'이번 주에는 아직 한 일이 없어요.'))
+ D.show($('#kidDiary'),{id:k.petId,species:k.species,owner:k.owner,stage:k.stage,tz:k.tz,area:k.area,games:gameNames()},k.log,t,3)
+}
 setInterval(()=>{if(P&&page==='kids'&&!document.hidden)run(()=>kids())},5000)
 // 인터넷 서버와 노트북 가운데 어디서 돌릴지 고른다. 언제든 되돌릴 수 있다.
 let asked=0
@@ -646,14 +749,21 @@ function setup(q){
  }
  $('#devices').replaceChildren(...lists.devices.map(d=>{
   const row=el('div',null,'item')
-  row.append(el('span',d.name+(d.id===lists.device?' (이 기기)':'')+' · '+new Date(d.last).toLocaleString('ko-KR')),button('끊기',()=>ask('기기를 끊을까요?',d.name+(lists.devices.length===1?' · 마지막 기기예요. 복구 글자가 있어야 돌아올 수 있어요.':''),'끊기',()=>save('disconnect',{id:d.id}))))
+  row.append(el('span',d.name+(d.id===lists.device?' (이 기기)':'')+' · '+new Date(d.last).toLocaleString('ko-KR')),button('끊기',()=>ask('기기를 끊을까요?',d.name+(lists.devices.length===1?' · 마지막 기기예요. 복구 글자가 있어야 돌아올 수 있어요.':''),'끊기',()=>save('disconnect',{id:d.id})),'danger'))
   return row
  }))
- $('#young').disabled=E.ageOf(q,now())<20||q.farewellAt!=null
- click('#young',()=>ask('회춘약을 먹일까요?','다섯 살 젊어져요. 한 달에 한 번 쓸 수 있어요.','먹이기',()=>save('young')))
- const cancel=q.farewellAt!=null
- $('#fare').textContent=cancel?'이별 취소하기':'이별 준비하기'
- click('#fare',()=>cancel?save('fare',{cancel}):ask('이별을 준비할까요?','열흘 동안 추억을 돌아봐요.','계속',()=>ask('열흘 뒤 추모관으로 보낼까요?','떠난 뒤에는 다시 키울 수 없어요.','이별 시작',()=>save('fare'))))
+ alarm()
+ // 어린이와 청소년의 집: 회춘약과 이별 준비는 부모가 허락한 뒤 하루 동안만 열린다.
+ const waits=what=>(lists.asks||[]).some(a=>a.what===what),locked=what=>young()&&!(lists.allow?.[what]>now())
+ const beg=what=>async()=>{await save('ask',{what});notice('엄마 아빠께 허락을 부탁했어요.')},begging=what=>waits(what)?'허락을 기다리는 중이에요':'엄마 아빠께 허락 구하기'
+ $('#youngNote').hidden=$('#fareNote').hidden=!young()
+ $('#young').disabled=E.ageOf(q,now())<20||q.farewellAt!=null||locked('young')&&waits('young')
+ $('#young').textContent=locked('young')?begging('young'):'회춘약 먹이기'
+ click('#young',locked('young')?beg('young'):()=>ask('회춘약을 먹일까요?','다섯 살 젊어져요. 한 달에 한 번 쓸 수 있어요.','먹이기',()=>save('young')))
+ const cancel=q.farewellAt!=null,shut=!cancel&&locked('fare')
+ $('#fare').textContent=cancel?'이별 취소하기':shut?begging('fare'):'이별 준비하기'
+ $('#fare').disabled=shut&&waits('fare');$('#fare').classList.toggle('danger',!cancel&&!shut)
+ click('#fare',cancel?()=>save('fare',{cancel}):shut?beg('fare'):()=>ask('이별을 준비할까요?','열흘 동안 추억을 돌아봐요.','계속',()=>ask('열흘 뒤 추모관으로 보낼까요?','떠난 뒤에는 다시 키울 수 없어요.','이별 시작',()=>save('fare'))))
  preview()
 }
 // 쓰다듬으면 하트가 떠오른다.
@@ -777,7 +887,7 @@ function friends(){
   const n=el('section'),name=el('strong',(f.leader?'★ 대장 · ':'')+f.name)
   name.dataset.ai=f.id;name.classList.toggle('busy',lists.calling?.[f.id]>now())
   n.append(name,el('p',f.state+' · 오늘 '+f.count+'/'+f.limit+'회 · '+f.score+'점'),el('small',f.model),el('br'),
-   button('대장 지정',()=>save('leader',{id:f.id})),button('하루 한도',()=>editFields('하루 한도',[['하루 호출 상한',f.limit]],v=>v&&save('limit',{id:f.id,limit:Number(v)}))),button('모델 변경',()=>connect(f.id,true)),...(f.ask?[button('내용 보고 동의하기',async()=>{if(await consent(f.id,f.id==='custom'?f.url:''))await save('agree',{id:f.id,agree:lists.agree})},'primary')]:[]),button('동의 거두고 끊기',()=>ask('동의를 거두고 끊을까요?',f.name+'에는 이제 아무 말도 보내지 않고, 넣어 둔 열쇠도 지워요.','끊기',async()=>{given='';await save('remove',{id:f.id});notice('끊었어요. 이제 보내지 않아요.')})))
+   button('대장 지정',()=>save('leader',{id:f.id})),button('하루 한도',()=>editFields('하루 한도',[['하루 호출 상한',f.limit]],v=>v&&save('limit',{id:f.id,limit:Number(v)}))),button('모델 변경',()=>connect(f.id,true)),...(f.ask?[button('내용 보고 동의하기',async()=>{if(await consent(f.id,f.id==='custom'?f.url:''))await save('agree',{id:f.id,agree:lists.agree})},'primary')]:[]),button('동의 거두고 끊기',()=>ask('동의를 거두고 끊을까요?',f.name+'에는 이제 아무 말도 보내지 않고, 넣어 둔 열쇠도 지워요.','끊기',async()=>{given='';await save('remove',{id:f.id});notice('끊었어요. 이제 보내지 않아요.')}),'danger'))
   orbit.append(n)
  }
  const ready=!!lists.base?.on,none=!lists.friends.length&&!ready
@@ -785,7 +895,7 @@ function friends(){
  const top=lists.friends.filter(f=>f.state==='깨어 있음'&&!f.ask).sort((a,b)=>b.leader-a.leader||b.score-a.score)[0]
  $('#whoAnswers').textContent=top?top.name+' (내가 연결한 AI)':'천지창조 기본 AI. 무료이고 따로 할 일이 없어요.'
  $('#mine').hidden=!ready
- $('#myAI').replaceChildren(...[['openrouter','로그인만 하면 끝','무료 AI 모음 · 구글 계정으로 돼요 · 하루 50번'],['openai','챗GPT','열쇠 필요 · 쓴 만큼 요금'],['anthropic','클로드','열쇠 필요 · 쓴 만큼 요금'],['groq','다른 AI','그록, 코히어, 미스트랄 등에서 골라요']]
+ $('#myAI').replaceChildren(...[['openrouter','로그인만 하면 끝','무료 AI 모음 · 구글 계정으로 돼요 · 하루 50번'],['openai','챗GPT','따로 등록이 필요해요 · 쓴 만큼 요금'],['anthropic','클로드','따로 등록이 필요해요 · 쓴 만큼 요금'],['groq','다른 AI','그록, 코히어, 미스트랄 등에서 골라요']]
   .filter(([id])=>!lists.friends.some(f=>f.id===id)).map(([id,name,line])=>{const b=button('',()=>pick(id),id==='openrouter'?'primary':'');b.append(el('strong',name),el('small',line));return b}))
  $('#add').hidden=ready
  $('#freeBox').hidden=ready&&!lists.friends.length&&$('#connect').hidden
@@ -966,6 +1076,39 @@ setInterval(()=>{if(P&&!adopting&&!document.hidden)run(async()=>{
 window.addEventListener('pagehide',()=>seen(false))
 setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)
 if(!away&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+// 휴대폰 알림: 이 기기에서 받기·끄기, 동물이 먼저 건네는 안부 횟수. 받는 주소는 서버에만 두고 화면에는 번호만 온다.
+const swAt=away?'sw.js':'/sw.js',canPush=()=>'serviceWorker' in navigator&&!!globalThis.PushManager&&!!globalThis.Notification
+const myPush=()=>{try{return localStorage.getItem('pushId')||''}catch{return ''}}
+function alarm(){
+ const mine=myPush(),all=lists.push||[],on=!!mine&&all.includes(mine),ok=canPush()
+ $('#pushInfo').textContent=on?'이 기기에서 알림을 받고 있어요.':!ok?(apple?installed?'이 아이폰에서는 알림을 받을 수 없어요. iOS 16.4부터 받을 수 있어요.':'아이폰은 홈 화면에 앱으로 넣은 뒤, 그 앱에서 알림을 켤 수 있어요.':'이 브라우저에서는 알림을 받을 수 없어요. 크롬으로 열어 주세요.'):
+  '알림을 켜면 '+(young()?'':'아이가 힘든 말을 하거나 허락을 구할 때 바로 알려 드리고, ')+'동물이 하루 한두 번 먼저 안부를 전해요.'
+ $('#pushOn').hidden=!ok&&!on;$('#pushOn').textContent=on?'이 기기 알림 끄기':'이 기기에서 알림 받기'
+ $('#pushTest').hidden=!on;$('#helloPick').hidden=!all.length
+ $('#hello').value=String(lists.hello??1)
+}
+click('#pushOn',async()=>{
+ const mine=myPush()
+ if(mine&&(lists.push||[]).includes(mine)){
+  await api('push',{off:mine});try{localStorage.removeItem('pushId')}catch{}
+  try{await (await (await navigator.serviceWorker.getRegistration(swAt))?.pushManager.getSubscription())?.unsubscribe()}catch{}
+  await sync();route();return notice('이 기기 알림을 껐어요.')
+ }
+ if(!canPush())return
+ if(await Notification.requestPermission()!=='granted')return notice('알림이 막혀 있어요. 휴대폰 설정에서 이 앱(브라우저)의 알림을 허용한 뒤 다시 눌러 주세요.')
+ const reg=await navigator.serviceWorker.register(swAt);await navigator.serviceWorker.ready
+ const {key}=await api('push',{}),raw=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),want={userVisibleOnly:true,applicationServerKey:raw}
+ // 예전에 다른 열쇠로 받아 둔 것이 남아 있으면 지우고 새로 받는다.
+ const sub=await reg.pushManager.subscribe(want).catch(async()=>{await (await reg.pushManager.getSubscription())?.unsubscribe();return reg.pushManager.subscribe(want)})
+ const j=sub.toJSON(),r=await api('push',{sub:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}}})
+ try{localStorage.setItem('pushId',r.id)}catch{}
+ await sync();route();notice('알림을 켰어요. 시험 알림을 하나 보낼게요.')
+ await api('push',{test:true}).catch(()=>{})
+})
+click('#pushTest',async()=>{const r=await api('push',{test:true});notice('기기 '+r.sent+'대로 시험 알림을 보냈어요.')})
+$('#hello').onchange=()=>run(()=>save('push',{hello:Number($('#hello').value)}))
+// 알림을 눌러 들어오면 그 화면(육아 등)으로 간다.
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',e=>{const go=e.data?.go;if(typeof go==='string'&&/^#[a-z]{0,12}$/.test(go))location.hash=go})
 // 소리가 없어도 말풍선이 뜨면 글자에 맞춰 입을 움직인다.
 function mime(text){
  if(playback||!text||!globalThis.Face)return 0
@@ -991,12 +1134,15 @@ function browserVoice(){
 function petVoice(){return P.voice||({cat:'Leda',turtle:'Gacrux',rabbit:'Achernar'})[P.species]||'Puck'}
 function voiceSettings(){
  const v=browserVoice(),name=petVoice()
+ // 제미나이 목소리 칸은 어른이 제미나이를 쓸 수 있는 집에서만 보인다(아이와 기본 AI 집에서는 못 쓴다).
+ const gem=!young()&&!lists.base?.on
+ $('#gemVoice').hidden=$('#gemLimit').hidden=$('#voiceCost').hidden=!gem
  $('#voiceName').value=name
  $('#talkSound').value=P.talk||'cry'
  $('#petSex').value=P.sex||''
  $('#voiceLimit').value=lists.voiceLimit??60
  $('#voiceInfo').textContent='현재 목소리 · '+(actual||(natural()?'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||name):v?.name||'브라우저 기본'))+
- ((!natural()||actual&&!actual.startsWith('제미나이'))&&!/natural|online|google/i.test(v?.name||'')?' · 제미나이를 연결하면 훨씬 자연스러워져요':'')
+ (gem&&(!natural()||actual&&!actual.startsWith('제미나이'))&&!/natural|online|google/i.test(v?.name||'')?' · 제미나이를 연결하면 훨씬 자연스러워져요':'')
  const g=lists.catalog?.find(f=>f.id==='gemini')
  $('#voiceCost').textContent=g?[g.info,g.training].join(' '):''
 }

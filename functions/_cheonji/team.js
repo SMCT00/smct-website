@@ -45,7 +45,7 @@ export async function talk(s,t,call0,text,team,spoken){
   const out=await call(p,prompt+(team?'답을 비교·종합하고 다른 점과 불확실한 점을 명시해. ':'')+context.slice(0,split),input)
   if(out)return {...E.parseReply(out),say:(team&&answers.length===1?'답한 친구는 하나뿐이야. ':'')+E.parseReply(out).say,team:!team&&json(out)?.team===true,answers,by:[...new Set([p.id,...answers.map(a=>a.id)])]}
  }
- if(answers.length)return {say:(answers.length===1?'답한 친구는 하나뿐이야. ':'종합하지 못했어. 첫 답을 보여 줄게. ')+answers[0].answer,answers,by:answers.map(a=>a.id),remember:[]}
+ if(answers.length)return {say:(answers.length===1?'답한 친구는 하나뿐이야. ':'친구들 말을 하나로 모으지 못했어. 먼저 온 답부터 들려줄게. ')+answers[0].answer,answers,by:answers.map(a=>a.id),remember:[]}
  throw Error()
 }
 // 동물 선생님의 수업: 짧은 설명과 문제. 문제는 답을 가린 채 한 번 더 풀게 해서, 답이 갈리는 것은 빼 버린다.

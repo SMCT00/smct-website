@@ -1,0 +1,138 @@
+// 날마다 남기는 것: 함께 논 날, 오늘 한 일, 논 시간. 그리고 부모가 정한 잠자리 약속과 허락.
+// 벌은 없다. 시간이 되면 동물이 먼저 졸려 하고, 하루 빠져도 함께 논 날은 줄지 않는다.
+import './public/engine.js'
+import {LINES} from './bank.js'
+const E=globalThis.Engine
+const tzOf=x=>x.pet?.tz??540
+export const dayKey=(t,tz=540)=>new Date(t+tz*60000).toISOString().slice(0,10)
+const minOf=(t,tz=540)=>{const d=new Date(t+tz*60000);return d.getUTCHours()*60+d.getUTCMinutes()}
+// '21:30' → 1290. 틀린 글자면 null.
+export const hm=v=>{const m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(v||'');return m?m[1]*60+ +m[2]:null}
+// 같은 씨앗이면 늘 같은 말을 고른다(화면을 새로 열 때마다 말이 바뀌지 않게).
+export const pick=(list,seed)=>{let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return list[(h>>>0)%list.length]}
+export const clock=(t,tz=540)=>{const m=minOf(t,tz),h=Math.floor(m/60);return (h<12?'아침 ':h<18?'낮 ':'저녁 ')+(h%12||12)+'시'+(m%60?' '+m%60+'분':'')}
+// 오늘 한 일을 적는 칸. 35일 치만 둔다.
+export function today(x,t){
+ const k=dayKey(t,tzOf(x));x.log??={}
+ if(!x.log[k]){
+  x.log[k]={}
+  const keep=Object.keys(x.log).sort().slice(-35)
+  for(const d of Object.keys(x.log))if(!keep.includes(d))delete x.log[d]
+ }
+ return x.log[k]
+}
+export function mark(x,t,what,n=1){const d=today(x,t);d[what]=(d[what]||0)+n;return d}
+// 첫날 세 걸음(밥 → 말 걸기 → 게임)
+export function did(x,t,what){
+ const f=x.first
+ if(!f||f.done||f[what])return
+ f[what]=t
+ if(f.feed&&f.talk&&f.game)f.done=t
+}
+// 지금 자야 하는 때인가: 잠자리 약속 시각이거나, 하루 노는 시간을 다 썼을 때.
+export function napOf(x,t){
+ const r=x.rules
+ if(!r||!x.pet||x.pet.passed)return null
+ const tz=tzOf(x),m=minOf(t,tz),bed=hm(r.bed),wake=hm(r.wake)??420
+ const until=()=>{let d=wake-m;if(d<=0)d+=1440;return t-t%60000+d*60000}
+ if(bed!=null&&(bed>wake?m>=bed||m<wake:m>=bed&&m<wake))return {why:'bed',until:until()}
+ if(!(r.limit>0))return null
+ // 쉬기 시작했으면 다음 날 일어나는 시각까지 쉰다.
+ if(x.nap?.why==='limit'&&t<x.nap.until)return {why:'limit',until:x.nap.until}
+ return (x.log?.[dayKey(t,tz)]?.ms||0)>=r.limit*60000?{why:'limit',until:until()}:null
+}
+// 곧 잘 시간: 잠자리 10분 전, 노는 시간 5분 전.
+export function soonOf(x,t){
+ const r=x.rules
+ if(!r||x.nap||!x.pet||x.pet.passed)return
+ const tz=tzOf(x),m=minOf(t,tz),bed=hm(r.bed)
+ if(bed!=null){const left=(bed-m+1440)%1440;if(left>0&&left<=10)return {why:'bed',min:left}}
+ if(r.limit>0){const left=Math.ceil((r.limit*60000-(x.log?.[dayKey(t,tz)]?.ms||0))/60000);if(left>0&&left<=5)return {why:'limit',min:left}}
+}
+// 집 사람이 들어와 무엇이든 할 때마다 부른다.
+export function tend(x,t,uuid){
+ if(!x.pet||x.pet.passed)return
+ const tz=tzOf(x),k=dayKey(t,tz),d=today(x,t),gap=t-(x.useAt||0)
+ // 논 시간: 화면이 열려 있으면 1분에 한 번은 들어온다. 오래 끊겼다 들어오면 15초만 센다.
+ d.ms=(d.ms||0)+(gap>=0&&gap<150000?gap:15000);x.useAt=t
+ // 함께 논 날: 예전부터 쓰던 집은 남은 기록으로 한 번 세어 둔다.
+ if(!x.days){
+  const seen=new Set()
+  for(const c of x.chat||[])if(c.at)seen.add(dayKey(c.at,tz))
+  for(const m of x.memory||[])if(m.at&&!/^age\d/.test(m.id))seen.add(dayKey(m.at,tz))
+  for(const v of Object.values(x.photos||{}))seen.add(dayKey(v,tz))
+  seen.delete(k)
+  for(const v of seen)if(v>k)seen.delete(v)
+  x.days={n:seen.size,last:[...seen].sort().at(-1)||'',prev:''}
+ }
+ if(x.days.last!==k){
+  const away=x.days.last?Math.round((Date.parse(k)-Date.parse(x.days.last))/86400000):0
+  x.days={n:x.days.n+1,last:k,prev:x.days.last,...(away>=2?{back:k}:{})}
+ }
+ const say=text=>{x.chat=[...(x.chat||[]).slice(-59),{id:uuid(),role:'assistant',text,at:t}]}
+ const nap=napOf(x,t)
+ if(nap){
+  if(!x.pet.napping){
+   const q=E.tick(x.pet,t)
+   if(!q.passed&&!q.rest){
+    x.pet={...q,sleeping:true,napping:true}
+    say(pick(nap.why==='bed'?LINES.bedNow:LINES.restNow,k+nap.why))
+    if(nap.why==='bed')d.bed=1
+   }
+  }else x.pet.sleeping=true
+  x.nap=nap
+ }else{
+  if(x.pet.napping){
+   const q=E.tick(x.pet,t)
+   x.pet={...q,sleeping:false};delete x.pet.napping
+   // 아침이 아닐 때 깨면 아침 인사는 하지 않는다.
+   const h=Math.floor(minOf(t,tz)/60),calm=LINES.wakeUp.filter(s=>!/아침|햇살|어젯밤/.test(s))
+   if(!q.passed)say(pick(h>=4&&h<11||!calm.length?LINES.wakeUp:calm,k))
+  }
+  delete x.nap
+ }
+}
+const MILE=[3,5,7,10,14,20,30,50,70,100,150,200,300,365,500,730,1000]
+// 화면을 열었을 때 동물이 먼저 꺼내는 말 하나.
+export function nudge(x,t){
+ if(!x.pet||x.pet.passed)return
+ const k=dayKey(t,tzOf(x)),soon=soonOf(x,t)
+ if(soon){
+  const all=soon.why==='bed'?LINES.bedSoon:LINES.restSoon,fit=all.filter(s=>!/\d+분/.test(s)||soon.min>=(soon.why==='bed'?8:4))
+  return {kind:soon.why==='bed'?'bedSoon':'restSoon',min:soon.min,say:pick(fit,k+soon.why)}
+ }
+ const f=x.first
+ if(f&&!f.done){
+  const step=!f.feed?'feed':!f.talk?'talk':'game'
+  return {kind:'first',step,say:pick(LINES[{feed:'firstFeed',talk:'firstTalk',game:'firstGame'}[step]],x.pet.id)}
+ }
+ if(f?.done&&!f.skip&&t-f.done<180000)return {kind:'firstDone',say:pick(LINES.firstDone,x.pet.id)}
+ const n=x.days?.n
+ if(x.days?.last===k&&MILE.includes(n))return {kind:'milestone',n,say:pick(LINES.milestone,k).replace('{n}',n)}
+ if(x.days?.back===k)return {kind:'back',say:pick(LINES.back,k)}
+}
+// 아이가 부모에게 허락을 구한다: 이별 준비, 회춘약, 사이트 바로가기.
+export function ask(x,t,b,uuid,check,str){
+ check(['fare','young','link'].includes(b.what))
+ const a={id:uuid(),what:b.what,at:t}
+ if(b.what==='link'){a.text=str(b.text,80);a.url=str(b.url,2000);check(new URL(a.url).protocol==='https:')}
+ x.asks=[...(x.asks||[]).filter(o=>!(o.what===a.what&&o.text===a.text&&o.url===a.url)),a].slice(-5)
+ return a
+}
+// 부모의 답. 허락하면 하루 동안 한 번 열리고, 바로가기는 바로 만들어 준다.
+export function allow(x,t,b,uuid,check){
+ const a=(x.asks||[]).find(a=>a.id===b.ask)
+ check(a,404,'이미 답했거나 없는 부탁이에요.')
+ x.asks=x.asks.filter(o=>o!==a)
+ let text='엄마 아빠가 이번에는 다음에 하자고 하셨어.'
+ if(b.ok===true){
+  if(a.what==='link'){
+   x.memory=[{id:uuid(),kind:'command',url:a.url,text:a.text,at:t},...(x.memory||[]).filter(m=>!(m.kind==='command'&&m.text===a.text))]
+   text='엄마 아빠가 허락해 주셨어! 이제 "'+a.text+'"라고 말하면 열어 줄게.'
+  }else{
+   x.allow={...x.allow,[a.what]:t+86400000}
+   text='엄마 아빠가 허락해 주셨어! 설정에서 다시 눌러 줘. 하루 동안 열려 있어.'
+  }
+ }
+ x.chat=[...(x.chat||[]).slice(-59),{id:uuid(),role:'assistant',text,at:t}]
+}

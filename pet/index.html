@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=63a01912"><link rel="stylesheet" href="game_hide.css?v=63a01912"><link rel="stylesheet" href="game_block.css?v=63a01912"><link rel="stylesheet" href="game_beat.css?v=63a01912"><link rel="stylesheet" href="game_charade.css?v=63a01912"><link rel="stylesheet" href="game_match.css?v=63a01912"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
+<link rel="stylesheet" href="style.css?v=0c92a4b9"><link rel="stylesheet" href="game_hide.css?v=0c92a4b9"><link rel="stylesheet" href="game_block.css?v=0c92a4b9"><link rel="stylesheet" href="game_beat.css?v=0c92a4b9"><link rel="stylesheet" href="game_charade.css?v=0c92a4b9"><link rel="stylesheet" href="game_match.css?v=0c92a4b9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
 </head>
 <body>
 <header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
@@ -38,6 +38,7 @@
 <div id="scene"><button id="touch" aria-label="쓰다듬기"></button><div class="bubble" id="speech" aria-live="polite"></div><img id="cloud" src="img/pout.svg" alt="" hidden><div id="mess"></div><div id="voicebar"><p id="phase" role="status"></p><button class="primary" id="dialogue">말로 대화</button></div></div>
 <div id="panel">
 <div class="row" id="identity"><strong></strong><span></span></div>
+<div class="row" id="streak" hidden></div><p id="napBar" role="status" hidden></p><div id="guideBox" hidden></div>
 <label>성격 <select id="homePersona"></select></label><div id="daily" class="accent" hidden></div>
 <div id="bars"></div><div id="care"></div>
 <small id="noAI" hidden>아직 AI가 연결되지 않아 간단한 말만 해요. <a href="#friends">내 AI 연결하기</a></small>
@@ -46,6 +47,7 @@
 <div id="history"></div>
 <div id="compose">
 <form id="talk"><input id="words" required maxlength="3000" placeholder="오늘은 어떤 하루였어?" aria-label="말 걸기"><button type="button" id="mic" aria-label="말로 입력하기"></button><button class="primary" id="send">보내기</button></form>
+<div class="row" id="chips" hidden></div>
 <div class="row" id="tools"><button id="team">친구들 불러서 같이</button><label><input type="checkbox" id="sound" checked>소리 켜기</label></div>
 <small id="micInfo">목소리는 천지창조 서버에서만 글자로 바꾸고 바로 지워요.</small>
 </div></div>
@@ -62,22 +64,35 @@
 <h1>우리 집 아이</h1><p>아이가 키우는 동물이 되어 말할 수 있어요. 아이 화면에는 엄마 아빠도 함께 본다고 늘 적혀 있어요.</p>
 <div class="row" id="kidPick"></div>
 <section id="kidRoom" hidden><div class="row"><strong></strong><button id="kidPause"></button></div>
+<div id="kidAsks"></div>
 <div id="kidChat" class="talkbox"></div>
 <form id="kidSay"><input required maxlength="500" aria-label="동물이 되어 말하기"><button class="primary">말하기</button></form>
-<small>말한 뒤 10분 동안은 동물이 혼자 대답하지 않고 내 말을 기다려요.</small></section>
+<small>말한 뒤 10분 동안은 동물이 혼자 대답하지 않고 내 말을 기다려요.</small>
+<div id="kidWonder"></div>
+<details class="fold" id="kidRules"><summary>잠자리 약속과 하루 노는 시간</summary>
+<p>정한 시각이 되면 동물이 먼저 졸려 하며 잠들고, 일어나는 시각에 스스로 깨요. 화면을 잠그지는 않아요. 동물이 자는 동안 밥·놀이·게임·공부를 쉬고, 쓰다듬기와 말 남기기는 돼요.</p>
+<label>자는 시각 <input type="time" id="ruleBed"></label>
+<label>일어나는 시각 (비우면 아침 7시) <input type="time" id="ruleWake"></label>
+<label>하루 노는 시간 <select id="ruleLimit"><option value="0">정하지 않음</option><option value="30">30분</option><option value="60">1시간</option><option value="90">1시간 30분</option><option value="120">2시간</option><option value="180">3시간</option></select></label>
+<div class="row"><button class="primary" id="ruleSave">약속 저장</button><button id="ruleClear">약속 없애기</button></div><p id="ruleNow"></p></details>
+<details class="fold" id="kidWeek" open><summary>한 주 요약</summary><div id="kidSum"></div></details>
+<details class="fold" id="kidDiaryFold"><summary>동물이 쓴 그림일기</summary><div id="kidDiary"></div></details></section>
 </main>
 <main id="memory" hidden>
 <h1>선생님이랑 공부하기</h1><div id="class"></div>
-<details id="research" class="fold"><summary>궁금한 것 조사시키기</summary><p>주제를 주면 AI가 찾아 정리해 와요. 글을 붙여 넣으면 그 글만 보고 요점을 뽑아요.</p><input id="topic" placeholder="예: 겨울철 콘크리트 양생" aria-label="조사할 것"><textarea id="article" placeholder="요점을 뽑을 글 (없어도 돼요)" aria-label="요점을 뽑을 글"></textarea>
+<details id="research" class="fold"><summary>궁금한 것 조사시키기</summary><p>주제를 주면 AI가 찾아 정리해 와요. 글을 붙여 넣으면 그 글만 보고 요점을 뽑아요.</p><input id="topic" placeholder="예: 강아지는 왜 꼬리를 흔들까" aria-label="조사할 것"><textarea id="article" placeholder="요점을 뽑을 글 (없어도 돼요)" aria-label="요점을 뽑을 글"></textarea>
 <button class="primary" id="study">조사해 와</button> <strong id="progress"></strong><p id="studyTime"></p><div id="cards"></div></details>
 </main>
 <main id="story" hidden>
-<h1 id="storyTitle">기억하는 이야기</h1><section id="album"></section><h2>나에 대해 알려 주기</h2><p>여기 적어 두면 이야기할 때 떠올려요. 예: 유치원 때 별명은 콩이야. 김치찌개를 좋아해.</p>
+<h1 id="storyTitle">기억하는 이야기</h1>
+<section id="diary" hidden><h2>그림일기</h2><p>오늘 같이 한 일을 동물이 일기로 써요.</p><div id="diaryList"></div></section>
+<section id="tales" hidden><h2>같이 지은 이야기</h2><div id="taleList"></div></section>
+<section id="album"></section><h2>나에 대해 알려 주기</h2><p>여기 적어 두면 이야기할 때 떠올려요. 예: 유치원 때 별명은 콩이야. 김치찌개를 좋아해.</p>
 <form id="teach"><input required maxlength="500" placeholder="나에 대해 알려 주기" aria-label="기억할 이야기"><button class="primary">기억해 줘</button></form>
 <div id="learned"></div>
 <section><h2>말 한마디로 사이트 열기</h2>
 <p>아래에 말과 주소를 적어 두면, 그 말을 했을 때 바로 여는 단추가 나와요.</p>
-<form id="command"><input required maxlength="80" placeholder="날씨 보여 줘" aria-label="할 말"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form></section>
+<form id="command"><input required maxlength="80" placeholder="날씨 보여 줘" aria-label="할 말"><input required type="url" placeholder="https://…" aria-label="열 주소"><button>저장</button></form><small id="commandNote"></small></section>
 </main>
 <main id="friends" hidden><h1>대답하는 AI</h1><div id="freeBox"><label><input id="free" type="checkbox" checked> 무료만 쓰기</label>
 <p>결제를 켠 계정은 비용이 생길 수 있어요. 시험과 목록 조회도 하루 횟수에 포함해요.</p></div>
@@ -97,6 +112,10 @@
 <section id="apple" hidden><h2>아이폰 화면에 앱으로 넣기</h2><p>한 번만 넣으면 앱처럼 열리고, 키우던 친구가 그대로 나와요.</p>
 <button id="appleGo" class="primary">그림 보며 넣기</button>
 <p>아이폰은 앱이 다른 앱 위를 걸어 다니는 것을 막아 두었어요. 친구는 이 앱 안에서 걸어 다녀요.</p></section>
+<section id="alarm"><h2>알림</h2><p id="pushInfo"></p>
+<div class="row"><button id="pushOn" class="primary">이 기기에서 알림 받기</button><button id="pushTest" hidden>시험 알림 보내기</button></div>
+<label id="helloPick" hidden>동물이 먼저 건네는 안부 <select id="hello"><option value="0">받지 않기</option><option value="1">하루 한 번 (오후)</option><option value="2">하루 두 번 (아침·오후)</option></select></label>
+<small>밤에는 보내지 않아요. 조르는 말은 하지 않고, 방금 앱을 썼으면 보내지 않아요.</small></section>
 <section id="kin" hidden><h2>가족 초대 (식구 휴대폰·태블릿)</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
 <form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="2">만 14~17세</option><option value="0">만 14세 미만</option></select>
 <label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden></small>
@@ -110,26 +129,26 @@
 <section><h2>목소리</h2>
 <label>말할 때 소리 <select id="talkSound"><option value="cry">울음소리 (말은 글로)</option><option value="human">사람 목소리</option></select></label>
 <label>친구 성별 <select id="petSex"><option value="">고르지 않음</option><option value="m">수컷</option><option value="f">암컷</option></select></label>
-<label>제미나이 목소리 <select id="voiceName"><option value="Puck">밝고 신난 목소리</option><option value="Leda">앳된 목소리</option><option value="Gacrux">묵직하고 어른스러운 목소리</option><option value="Achernar">부드러운 목소리</option></select></label>
-<label>하루 음성 상한 <input type="number" min="0" id="voiceLimit"></label>
+<label id="gemVoice">제미나이 목소리 <select id="voiceName"><option value="Puck">밝고 신난 목소리</option><option value="Leda">앳된 목소리</option><option value="Gacrux">묵직하고 어른스러운 목소리</option><option value="Achernar">부드러운 목소리</option></select></label>
+<label id="gemLimit">하루에 말하는 횟수 <input type="number" min="0" id="voiceLimit"></label>
 <button id="preview">들어 보기</button><p id="voiceInfo"></p><small id="voiceCost"></small></section>
 <h1>우리 집 설정</h1>
 <label>성격 <select id="setupPersona"></select></label><form id="rename"><input required maxlength="16" aria-label="이름"><input required maxlength="16" aria-label="호칭"><button>바꾸기</button></form>
-<section class="mine"><h2>기기 허락</h2><div id="devices"></div></section>
+<section class="mine"><h2>연결된 기기</h2><div id="devices"></div></section>
 <button id="pair" class="mine">연결 번호 만들기</button> <a href="#memorial">추모관</a>
 <p>앱으로 설치하려면 브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.</p>
 <section id="where" hidden><h2>노트북 없이 쓰기</h2><p></p><button></button></section>
 <section class="mine"><h2>다른 화면으로 보기</h2><div class="row"><a href="#watch">시계 보기</a><a href="#glass">안경 보기</a><span id="install"></span></div><p>안경 화면을 누르면 집으로 돌아와요.</p></section>
 <section><h2>성장 미리보기</h2><p>나이를 움직여 봐도 실제 나이는 그대로예요.</p>
 <input type="range" id="age" min="0" max="39" value="3" aria-label="미리 볼 나이"><div id="example"></div></section>
-<section><h2>회춘약</h2><p>스무 살이 넘으면 다섯 살 젊어지게 할 수 있어요. 한 달에 한 번이에요.</p><button id="young">회춘약 먹이기</button></section>
-<section><h2>이별 준비</h2><p>열흘 동안 함께 추억을 돌아봐요. 열흘이 지나기 전까지 언제든 취소할 수 있어요.</p><button id="fare"></button></section>
+<section><h2>회춘약</h2><p>스무 살이 넘으면 다섯 살 젊어지게 할 수 있어요. 한 달에 한 번이에요.</p><button id="young">회춘약 먹이기</button><small id="youngNote" hidden>엄마 아빠가 허락해야 먹일 수 있어요.</small></section>
+<section><h2>이별 준비</h2><p>열흘 동안 함께 추억을 돌아봐요. 열흘이 지나기 전까지 언제든 취소할 수 있어요.</p><button id="fare"></button><small id="fareNote" hidden>엄마 아빠가 허락해야 시작할 수 있어요.</small></section>
 </main>
 <main id="memorial" hidden></main><main id="mini" hidden></main>
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <dialog id="photo"><img alt=""><b></b><small></small><form method="dialog" class="row"><a class="call" href="#">사진 저장</a><button class="primary">닫기</button></form></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=63a01912"></script>
+<script src="engine.js?v=0c92a4b9"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js?v=63a01912"></script><script src="world.js?v=63a01912"></script><script src="grow.js?v=63a01912"></script><script src="film.js?v=63a01912"></script><script src="yard.js?v=63a01912"></script><script src="roam.js?v=63a01912"></script><script src="qr.js?v=63a01912"></script><script src="ear.js?v=63a01912"></script><script src="learn.js?v=63a01912"></script><script src="music.js?v=63a01912"></script><script src="games.js?v=63a01912"></script><script src="game_hide.js?v=63a01912"></script><script src="game_block.js?v=63a01912"></script><script src="game_beat.js?v=63a01912"></script><script src="game_charade.js?v=63a01912"></script><script src="game_match.js?v=63a01912"></script>
-<script src="app.js?v=63a01912"></script></body></html>
+<script src="face.js?v=0c92a4b9"></script><script src="world.js?v=0c92a4b9"></script><script src="grow.js?v=0c92a4b9"></script><script src="film.js?v=0c92a4b9"></script><script src="yard.js?v=0c92a4b9"></script><script src="roam.js?v=0c92a4b9"></script><script src="qr.js?v=0c92a4b9"></script><script src="ear.js?v=0c92a4b9"></script><script src="learn.js?v=0c92a4b9"></script><script src="music.js?v=0c92a4b9"></script><script src="games.js?v=0c92a4b9"></script><script src="game_hide.js?v=0c92a4b9"></script><script src="game_block.js?v=0c92a4b9"></script><script src="game_beat.js?v=0c92a4b9"></script><script src="game_charade.js?v=0c92a4b9"></script><script src="game_match.js?v=0c92a4b9"></script>
+<script src="diary_bank.js?v=0c92a4b9"></script><script src="diary.js?v=0c92a4b9"></script><script src="app.js?v=0c92a4b9"></script></body></html>

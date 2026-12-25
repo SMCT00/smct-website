@@ -5,6 +5,7 @@ import {askBase,current} from './base.js'
 import {encrypt} from './providers.js'
 import {family} from './kin.js'
 import {answers,no} from './answer.js'
+import {tick} from './notify.js'
 const HOME='http://127.0.0.1:8960',text=new TextEncoder()
 export const DDL=['CREATE TABLE IF NOT EXISTS pet_data(k TEXT PRIMARY KEY,v TEXT NOT NULL,rev INTEGER NOT NULL)']
 export const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)}
@@ -94,12 +95,15 @@ export async function fromPhone(ctx,job){
  const env=await setup(ctx),kin=job.kin?await env.store.get('kin/'+job.kin):null
  if(job.kin&&!kin)return answer(no(403,'초대가 끝났어요.'))
  const at='in/'+(kin?kin.id:'phone')
+ // 누가 들어올 때마다 동물의 안부를 보낼 집이 있는지 본다(5분에 한 번만 실제로 돈다).
+ env.later?.(tick(env).catch(()=>{}))
  return answer(await answers(env,kin,{read:async()=>(await env.store.get(at))?.cookie,write:cookie=>env.store.set(at,{cookie})})(job))
 }
 // 사무실 컴퓨터 화면에서 온 부탁(열쇠를 확인한 뒤에만 부른다).
 export async function fromPC(ctx,b){
  const env=await setup(ctx),post=b.method==='POST'
  if(b.name==='desktop')env.desktopKey=JSON.parse(b.body).key
+ env.later?.(tick(env).catch(()=>{}))
  const r=await handle(new Request(HOME+'/api/'+b.name,{method:b.method,headers:{host:'127.0.0.1:8960','content-type':b.type||'',...(b.origin?{origin:b.origin}:{}),...(b.cookie?{cookie:b.cookie}:{}),...(b.etag?{'if-none-match':b.etag}:{})},body:post?b.body:undefined}),env)
  const out=new Response(r.body,r),cookie=out.headers.get('set-cookie')
  if(cookie){out.headers.delete('set-cookie');out.headers.set('x-cj',cookie)}
@@ -155,6 +159,9 @@ export async function tries({ai},list){
  return Promise.all(list.slice(0,30).map(async({model,...o})=>{const t=Date.now();try{const r=await ai.run(model,o);return {model,ms:Date.now()-t,text:r?.choices?.[0]?.message?.content??r?.response??JSON.stringify(r).slice(0,300),usage:r?.usage}}catch(e){return {model,ms:Date.now()-t,error:String(e?.message||e).slice(0,200)}}}))
 }
 // 노트북에 두는 사본, 그리고 되돌아갈 때 가져갈 자료. 비밀값은 노트북에 이미 있으므로 보내지 않는다.
-export async function give({db,master}){
+export async function give(ctx){
+ const {db,master}=ctx
+ // 노트북이 10분마다 사본을 받아 갈 때도 안부를 보낼 집이 있는지 본다.
+ ctx.later?.(setup(ctx).then(tick).catch(()=>{}))
  return (await openD1(db,master).list('')).filter(([k])=>k!=='vault'&&!k.startsWith('match/'))
 }

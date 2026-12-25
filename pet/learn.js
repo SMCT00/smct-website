@@ -101,9 +101,9 @@ function start(){
 async function teach(want,level){
  const subject=wide(want,level)
  const mine=++turn;busy=true
- if(own.includes(subject))return show(make(subject,level))
+ if(own.includes(subject))return show({...make(subject,level),subject})
  scene('talk','"'+subject+'" 이야기를 준비하고 있어. 20초쯤 걸려!',el('div',null,'thinking'),button('그만두기',start))
- try{const l=await hooks.lesson(subject,level);if(mine===turn)show({...l,ai:true})}
+ try{const l=await hooks.lesson(subject,level);if(mine===turn)show({...l,ai:true,subject})}
  catch(e){if(mine===turn)scene('idle',e?.userMessage||'지금은 이야기가 잘 안 떠올라. 조금 뒤에 다시 해 보자!',button('다시 해 보기',()=>teach(want,level),'primary'),button('다른 것 배우기',start))}
 }
 function show(l){
@@ -134,7 +134,7 @@ function play(l){
   const all=right===n
   scene(all?'love':'idle',all?'다 맞혔어! 오늘은 네가 선생님 해!':right*2>=n?'잘했어! '+right+'개나 맞혔네!':'오늘 새로 배운 게 많네! 또 하면 금방 늘 거야.',el('h2',n+'문제 가운데 '+right+'개 맞혔어요'),
    ...(wrong.length?[el('p','틀린 문제는 모아 뒀어요. 나중에 다시 풀 수 있어요.')]:[]),button('더 배우기',start,'primary'))
-  await hooks.done({right,total:n,wrong,solved});busy=false
+  await hooks.done({right,total:n,wrong,solved,...(l.subject?{subject:l.subject}:{})});busy=false
  }
  next()
 }
