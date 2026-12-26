@@ -1,5 +1,5 @@
 // SMCT 현장경비 — 화면은 휴대폰에 저장해 두고 누르는 즉시 연다(새 화면은 뒤에서 받아 둠). 숫자·사진은 항상 서버에서 받는다
-const V = "smct-gyeongbi-app-261226a";
+const V = "smct-gyeongbi-app-261226b";
 const HOME = "/jeongsan/";
 const FIXED = ["/gate/smct-logo.png", "/icons/expense/icon-192.png", "/icons/expense/favicon-32.png"]; // 바뀌지 않는 그림
 // 인증 전에는 /jeongsan/ 이 인증 화면으로 넘어간다 → 넘어간 응답은 저장하지 않는다

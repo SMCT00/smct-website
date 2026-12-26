@@ -52,6 +52,7 @@ nav.tabs button.on{color:var(--gold)}
 .item .t{flex:1;min-width:0}.item .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .a{font-weight:900;color:var(--navy);text-align:right}
 .x{background:none;border:0;color:var(--red);font-size:13px;font-weight:700;padding:4px 0 0}
+.pick{margin:8px 0 2px}.pick .chip{display:inline-block;max-width:100%;margin:5px 6px 0 0;padding:8px 11px;border:1px solid #C9CED8;border-radius:16px;background:#fff;font-size:13px;font-weight:700;color:var(--navy);text-align:left}.pick .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}.pick .chip.done{color:#8A93A5;border-style:dashed;font-weight:400}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid #EEF0F4;text-align:left}
 th{color:#fff;background:var(--navy);font-weight:700}td.n,th.n{text-align:right}
@@ -210,6 +211,7 @@ async function pgFld() {
     F.loaded = key;
     if (F.t === "crew") { F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; if (F.d.cur) fFill(F.d.cur); }
     if (F.t === "order" || F.t === "rfq") F.items = [{ name: "", spec: "", qty: "" }];
+    F.ref = null;
   }
   ({ crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs, att: fAtt, photo: fPhoto, ilbo: fIlbo, ct: fCt })[F.t]();
 }
@@ -257,9 +259,17 @@ function fOrd() { const od = F.t === "order", pc = (F.d && F.d.pcats) || [];
   <button class="btn line" onclick="fKeep();F.items.push({name:'',spec:'',qty:''});fOrdKeep()">＋ 품목 줄</button>
   <label>${od ? "필요한 날" : "견적 받을 날"}</label><input type="date" id="on"><label>메모</label><input id="om" placeholder="${od ? "하차 위치, 연락할 사람 등" : "현장 조건, 참고할 것"}">
   <label>사진 <span class="muted" style="font-weight:400">(도면·물량표 — 있으면)</span></label><input type="file" id="of" accept="image/*">
-  <button class="btn gold" onclick="fSend()">${od ? "발주 요청 올리기" : "견적 요청 올리기"}</button></div>${fMine()}`;
+  <button class="btn gold" onclick="fSend()">${od ? "발주 요청 올리기" : "견적 요청 올리기"}</button></div>${fPast()}${fMine()}`;
   fBind(false); }
-function fOrdKeep() { const v = { c: $("#oc").value, v: $("#ov").value, n: $("#on").value, m: $("#om").value }; fOrd(); $("#oc").value = v.c; $("#ov").value = v.v; $("#on").value = v.n; $("#om").value = v.m; }
+// 2026-12-26 지난 발주 다시 쓰기 — 이 현장에서 올렸던 발주·견적의 분류·업체·품목을 그대로 가져온다(수량·필요한 날은 다시 확인)
+function fPast() { const L = ((F.d && F.d.sord) || []).filter((r) => r.kind === F.t && r.items.length).slice(0, 8); if (!L.length) return "";
+  return `<div class="card"><b>지난 ${F.t === "order" ? "발주" : "견적 요청"} 다시 쓰기</b><div class="muted" style="margin:6px 0">자주 시키는 것은 지난 것을 가져와 수량과 날짜만 고치세요.</div>${L.map((r) => `<div class="item"><div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.cat)}${r.vendor ? " · " + esc(r.vendor) : ""}</div><div class="muted">${esc(r.items.map((x) => [x.name, x.spec, x.qty].filter(Boolean).join(" ")).join(", "))}</div></div><div class="a"><button class="x" style="color:#1B2A4A" onclick="fPastUse('${r.id}')">다시 쓰기</button></div></div>`).join("")}</div>`; }
+function fPastUse(id) { const r = ((F.d && F.d.sord) || []).find((x) => x.id === id); if (!r) return; const n = $("#on").value, m = $("#om").value, f0 = $("#of").files[0];
+  F.items = r.items.map((x) => ({ name: x.name || "", spec: x.spec || "", qty: x.qty || "" })); fOrd();
+  const oc = $("#oc"); oc.value = r.cat; if (oc.value !== r.cat) oc.value = r.cat ? "기타" : ""; $("#ov").value = r.vendor || ""; $("#on").value = n; $("#om").value = m; fFileBack("#of", f0);
+  scrollTo(0, 0); toast("지난 것을 가져왔습니다 — 수량과 날짜를 확인하세요", 3200); }
+const fFileBack = (sel, f) => { if (!f) return; try { const dt = new DataTransfer(); dt.items.add(f); $(sel).files = dt.files; } catch (e) {} }; // 화면을 다시 그려도 고른 사진은 남긴다
+function fOrdKeep() { const v = { c: $("#oc").value, v: $("#ov").value, n: $("#on").value, m: $("#om").value, f: $("#of").files[0] }; fOrd(); $("#oc").value = v.c; $("#ov").value = v.v; $("#on").value = v.n; $("#om").value = v.m; fFileBack("#of", v.f); }
 function fYard() { const s = fSite(), L = (F.d && F.d.yard) || [];
   $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">현장에서 남아 자재마당에 올린 자재입니다. 쓸 것이 있으면 내 현장을 고르고 '가져가기'를 누르세요. 사기 전에 먼저 여기를 보세요.</div></div>
   <div class="card"><b>자재마당 ${L.length}건</b>${L.length ? L.map((r) => { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {} return `<div class="item"><div class="t"><div><b>${esc(d.item || "")}</b> ${esc(d.qty || "")}</div><div class="muted">${esc(r.site)} · ${esc(r.date.slice(5))} · ${esc(r.name || "")}${r.memo ? " · " + esc(r.memo) : ""}</div></div><div class="a">${s && s.no !== r.site_no ? `<button class="x" style="color:#1B2A4A" onclick="fTake('${r.id}','${esc(d.qty || "")}')">가져가기</button>` : ""}</div></div>`; }).join("") : '<div class="muted" style="margin-top:6px">지금은 없습니다</div>'}</div>`;
@@ -293,7 +303,7 @@ function fCrew() {
   fBind(true);
 }
 function fRecv() {
-  $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">현장에 들어온 자재를 받았으면 적어 주세요. 거래명세표에 사인하는 것과 같습니다.</div>
+  $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">현장에 들어온 자재를 받았으면 적어 주세요. 거래명세표에 사인하는 것과 같습니다.</div>${fOpenOrd()}
   <label>거래처</label><input id="rv" placeholder="예: SY철강"><label>들어온 것</label><input id="ri" placeholder="예: 각파이프 50×50"><label>수량</label><input id="rq" placeholder="예: 120본, 3파레트">
   <label>상태</label><div class="kind" id="rs">${["맞음", "부족", "다름·불량"].map((x, i) => `<button class="${i ? "" : "on"}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${x}</button>`).join("")}</div>
   <label>메모 <span class="muted" style="font-weight:400">(부족·불량이면 무엇이 얼마나)</span></label><input id="rm">
@@ -301,6 +311,14 @@ function fRecv() {
   <button class="btn gold" onclick="fSend()">입고 확인 저장</button></div>${fMine()}`;
   fBind(false);
 }
+// 2026-12-26 발주한 것에서 고르기 — 이 현장 발주 가운데 아직 다 안 들어온 것. 고르면 거래처·품목·수량이 채워지고 사무실 정산앱의 '발주 대비 입고'로 이어진다
+const fGot = (r, i) => r.got[i] || r.got[-1] || "", fGotAll = (r) => r.items.every((x, i) => fGot(r, i) === "맞음");
+function fOpenOrd() { const L = ((F.d && F.d.sord) || []).filter((r) => r.kind === "order" && r.st !== "반려" && r.items.length && !fGotAll(r)).slice(0, 6); if (!L.length) return "";
+  const on = (r, i) => (F.ref && F.ref.id === r.id && F.ref.i === i ? " on" : "");
+  return `<label>발주한 것에서 고르기 <span class="muted" style="font-weight:400">(누르면 아래가 채워집니다)</span></label>${L.map((r) => `<div class="pick"><div class="muted">${esc(r.date.slice(5))} ${esc(r.cat)}${r.vendor ? " · " + esc(r.vendor) : ""}</div>${r.items.length > 1 ? `<button class="chip${on(r, -1)}" data-k="${r.id}|-1" onclick="fPick('${r.id}',-1)">전부</button>` : ""}${r.items.map((x, i) => { const g = fGot(r, i); return `<button class="chip${g === "맞음" ? " done" : ""}${on(r, i)}" data-k="${r.id}|${i}" onclick="fPick('${r.id}',${i})">${g === "맞음" ? "✓ " : g ? "△ " : ""}${esc([x.name, x.spec, x.qty].filter(Boolean).join(" "))}</button>`; }).join("")}</div>`).join("")}`; }
+function fPick(id, i) { const r = ((F.d && F.d.sord) || []).find((x) => x.id === id); if (!r) return; const same = F.ref && F.ref.id === id && F.ref.i === i;
+  F.ref = same ? null : { id, i }; document.querySelectorAll(".pick .chip").forEach((c) => c.classList.toggle("on", !same && c.dataset.k === id + "|" + i)); if (same) { $("#rv").value = $("#ri").value = $("#rq").value = ""; return; } const it = i < 0 ? null : r.items[i];
+  $("#rv").value = r.vendor || ""; $("#ri").value = (it ? [it.name, it.spec].filter(Boolean).join(" ") : r.items.map((x) => x.name).join(", ")).slice(0, 80); $("#rq").value = it ? it.qty || "" : r.items.length + "품목 전부"; }
 function fLeft() {
   $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">남은 자재는 버리지 말고 자재마당에 올려 주세요. 다른 현장에서 보고 가져갑니다. 가져간 만큼 원가가 그 현장으로 옮겨집니다.</div>
   <label>남은 자재</label><input id="li" placeholder="예: 석고보드 9.5T"><label>수량</label><input id="lq" placeholder="예: 40장">
@@ -402,11 +420,11 @@ async function fSend() {
   if (F.t === "crew") { fKeep(); data = { direct: Object.entries(F.direct).map(([name, g]) => ({ name, g })), sub: F.sub.filter((x) => x.vendor && +x.n), equip: F.equip.filter((x) => x.name && +x.n), nowork: F.nowork }; }
   else if (F.t === "order" || F.t === "rfq") { fKeep(); data = { cat: $("#oc").value, vendor: $("#ov").value, items: F.items.filter((x) => x.name), need: $("#on").value }; memo = $("#om").value; file = $("#of").files[0]; if (!data.cat) return toast("품목 분류를 골라 주세요"); }
   else if (F.t === "ilbo") { const w = F.d && F.d.wx; data = { wx: on("iw"), temp: $("#it").value.trim(), rain: $("#ir").value.trim(), wsrc: w ? `기상청 ${w.src} ${w.obs}` : "", work: $("#iwk").value, next: $("#inx").value, note: $("#int").value, mgr: $("#ig").value.trim() }; if (!data.work.trim()) return toast("오늘 한 작업을 적어 주세요"); localStorage.setItem("js_mgr_" + s.no, data.mgr); }
-  else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs") }; memo = $("#rm").value; file = $("#rf").files[0]; }
+  else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs"), ref: F.ref ? F.ref.id : "", ri: F.ref ? F.ref.i : null }; memo = $("#rm").value; file = $("#rf").files[0]; }
   else { const to = on("lt"), o = $("#lto").selectedOptions[0]; const ts = S.sites.find((x) => x.no === $("#lto").value); data = { item: $("#li").value, qty: $("#lq").value, amt: $("#la").value, to, toNo: ts ? ts.no : "", toSite: ts ? ts.name : "" }; memo = $("#lm").value; file = $("#lf").files[0]; if (ts && ts.no === s.no) return toast("같은 현장으로는 보낼 수 없습니다"); }
   fd.append("type", F.t); fd.append("date", $("#fdate").value); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify(data)); fd.append("memo", memo);
   if (file) { try { fd.append("file", await shrink(file)); } catch (e) { fd.append("file", file); } }
-  try { const r = await api("field", { method: "POST", body: fd }); toast("저장했습니다 — " + r.line, 3200); F.loaded = ""; pgFld(); } catch (e) { toast(e.message, 3600); }
+  try { const r = await api("field", { method: "POST", body: fd }); toast("저장했습니다 — " + r.line, 3200); F.ref = null; F.loaded = ""; pgFld(); } catch (e) { toast(e.message, 3600); }
 }
 function go(t) { S.tab = t; render(); scrollTo(0, 0); }
 // 2026-12-09 럭셔리 모션: 화면이 바뀔 때 카드가 차례로 떠오름 · 금액 0→값

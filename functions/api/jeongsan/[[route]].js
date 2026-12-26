@@ -482,6 +482,15 @@ export async function onRequest(ctx) {
       const mine = await db.prepare("SELECT id,kind,date,site,site_no,rq,rqs,rqnote,memo,file_key,created,name,no FROM recs WHERE kind IN ('crew','recv','left','order','rfq','take','att','ilbo') AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 160").bind(ago(30), me.no, full ? 1 : 0).all();
       const out = {};
       const typ = String(q.get("t") || ""), here = sn && ["att", "ilbo"].includes(typ) ? (await sitesWithLoc(db)).list.find((s) => s.no === sn) : null, hasLoc = !!here && typeof here.lat === "number" && typeof here.lng === "number";
+      if (sn && ["order", "rfq", "recv"].includes(typ)) { // 2026-12-26 이 현장의 지난 발주·견적(다시 쓰기) + 발주마다 들어온 품목(입고 확인에서 고르기)
+        const so = (await db.prepare("SELECT id,kind,date,rq,rqs,name FROM recs WHERE kind IN ('order','rfq') AND deleted=0 AND site_no=? AND date>=? ORDER BY date DESC, created DESC LIMIT 60").bind(sn, ago(90)).all()).results, got = {};
+        if (typ === "recv") for (const r of (await db.prepare("SELECT rq FROM recs WHERE kind='recv' AND deleted=0 AND site_no=? AND date>=? AND rq LIKE '%\"ref\":%' ORDER BY created").bind(sn, ago(120)).all()).results) {
+          let d; try { d = JSON.parse(r.rq || "{}"); } catch (e) { continue; }
+          if (!d.ref) continue; const k = Number.isInteger(d.ri) && d.ri >= 0 ? d.ri : -1; // 나중에 적은 상태가 앞선 것을 덮는다. -1(전부)은 품목별 표시를 지우고 새로 시작
+          if (k < 0) got[d.ref] = { [-1]: d.state || "맞음" }; else (got[d.ref] || (got[d.ref] = {}))[k] = d.state || "맞음";
+        }
+        out.sord = so.map((r) => { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {} return { id: r.id, kind: r.kind, date: r.date, st: r.rqs || "대기", name: r.name, cat: d.cat || "", vendor: d.vendor || "", items: Array.isArray(d.items) ? d.items : [], got: got[r.id] || {} }; });
+      }
       if (typ === "photo") out.photos = (await db.prepare("SELECT id,date,site,site_no,rq,name,no,created FROM recs WHERE kind='photo' AND deleted=0 AND date>=? AND (no=? OR ?=1) ORDER BY date DESC, created DESC LIMIT 60").bind(ago(14), me.no, full ? 1 : 0).all()).results;
       if (typ === "ilbo" && sn) { // 그날 내가 쓴 일보(고쳐 쓰기) + 그날 적힌 입고·사진 건수 + 오늘이면 기상청 날씨
         const il = await db.prepare("SELECT rq FROM recs WHERE kind='ilbo' AND deleted=0 AND site_no=? AND date=? AND no=? ORDER BY created DESC LIMIT 1").bind(sn, day, me.no).first();
@@ -548,6 +557,9 @@ export async function onRequest(ctx) {
       } else if (type === "recv") {
         const item = txt(d.item, 80); if (!item) return ERR("무엇이 들어왔는지 적어 주세요");
         rq = { vendor: txt(d.vendor, 40), item, qty: txt(d.qty, 30), state: ["맞음", "부족", "다름·불량"].includes(d.state) ? d.state : "맞음" };
+        const ref = txt(d.ref, 40); // 2026-12-26 발주한 것에서 고른 입고 — 같은 현장의 발주일 때만 잇는다(ri: 품목 차례, -1은 전부)
+        if (ref) { const o = await db.prepare("SELECT rq FROM recs WHERE id=? AND kind='order' AND deleted=0 AND site_no=?").bind(ref, siteNo).first();
+          if (o) { let od = {}; try { od = JSON.parse(o.rq || "{}"); } catch (e) {} const n = (od.items || []).length, ri = Number(d.ri); rq.ref = ref; rq.ri = Number.isInteger(ri) && ri >= 0 && ri < n ? ri : -1; } }
         line = `${rq.vendor} ${item} ${rq.qty} (${rq.state})`;
       } else if (type === "order" || type === "rfq") { // 발주 요청·견적 요청 — 품목별(견적의뢰 폴더 분류)
         const items = [];
