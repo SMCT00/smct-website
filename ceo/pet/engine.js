@@ -214,6 +214,15 @@ function personality(p,t){
  return (Object.hasOwn(roles,p.persona)?roles[p.persona]:'대장 AI가 주인 말의 분위기를 보고 매번 하나를 골라. '+Object.values(roles).join(' '))+
  ' 어려도 스승이나 부모님 역할은 유지하고 꼬마 선생님처럼 말투만 나이에 맞춰. 주인이 진지하거나 힘들면 장난을 멈춰. '
 }
+// 키우는 대로 생기는 별명: 같이 많이 한 일에서 좋은 뜻의 별명만 생긴다. 안 한 일로 생기는 별명은 없다.
+// 오늘 적는 일(밥, 공놀이 …)을 여덟 갈래로 모은다.
+const GROUP=Object.assign(Object.create(null),{feed:'eat',snack:'eat',ball:'play',tickle:'play',trick:'play',walk:'walk',wash:'clean',clean:'clean',pet:'pet',talk:'talk',learn:'learn',game:'game'})
+// 갈래마다 별명과, 별 하나가 되는 횟수(그 네 배면 별 둘, 열두 배면 별 셋).
+const NICK={eat:['먹보',12],play:['장난꾸러기',10],walk:['산책 대장',6],clean:['깔끔이',8],pet:['애교쟁이',30],talk:['수다쟁이',40],learn:['척척박사',6],game:['게임 대장',8]}
+// 얻은 별명을 많이 한 차례로. 하나도 없으면 빈 목록이다.
+function nicks(tally){
+ return Object.entries(NICK).map(([key,[name,base]])=>{const v=Number(tally?.[key]),n=Number.isFinite(v)?Math.max(0,Math.floor(v)):0,r=n/base;return {key,name,n,r,star:r>=12?3:r>=4?2:r>=1?1:0}}).filter(x=>x.star).sort((a,b)=>b.r-a.r)
+}
 function want(p,t){
  const q=tick(p,t)
  if(q.rest)return {key:'pet',say:habits[p.species]+' 병원에서 푹 쉬고 있어. 금방 나아서 갈게!'}
@@ -243,9 +252,9 @@ const MUST=Object.freeze([
 ])
 const SECRET=/비밀번호|패스워드|password|카드\s*번호|계좌|통장\s*번호|주민\s*번호|\d{6}\s*-\s*\d{7}|(?:\d[\s-]?){10,}/i
 function buildPrompt(p,memories,chats,text,t){
- const q=tick(p,t)
- return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
- 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),
+ const q=tick(p,t),nick=nicks(p.tally)[0]?.name
+ return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 별명이 있으면 그 별명다운 모습을 가끔만 살짝 내비쳐. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
+ 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),...(nick?{별명:nick}:{}),
  상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
  배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
@@ -261,7 +270,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply}
+const api={season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

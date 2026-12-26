@@ -21,7 +21,27 @@ export function today(x,t){
  }
  return x.log[k]
 }
-export function mark(x,t,what,n=1){const d=today(x,t);d[what]=(d[what]||0)+n;return d}
+// 오늘 한 일을 하나 적는다. 지금 키우는 동물에게도 '같이 한 일'로 쌓여서 별명이 된다(x.tally[동물]).
+// 하루에 한 가지 일은 이만큼까지만 쌓인다. 연달아 누르기만 해서는 별이 늘지 않고, 여러 날 꾸준히 해야 는다.
+const CAP=what=>what==='talk'?40:20
+export function mark(x,t,what,n=1){
+ const d=today(x,t),was=d[what]||0;d[what]=was+n
+ const g=E.GROUP[what],p=x.pet
+ if(g&&p?.id&&!p.passed){
+  x.tally??={}
+  const m=x.tally[p.id],add=Math.max(0,Math.min(n,CAP(what)-was))
+  if(m){if(add)m[g]=(m[g]||0)+add}
+  else{
+   // 처음 셀 때: 혼자 크는 집은 남아 있는 날마다의 기록(태어난 날부터, 방금 것 포함)을 한 번 옮겨 적는다.
+   // 여럿이 사는 집은 누구와 한 일인지 알 수 없어 지금부터 센다.
+   const born=dayKey(p.bornAt,tzOf(x)),seed={}
+   if((x.family||[]).length){if(add)seed[g]=add}
+   else for(const [k,day] of Object.entries(x.log))if(k>=born)for(const [w,c] of Object.entries(day)){const to=E.GROUP[w];if(to&&typeof c==='number')seed[to]=(seed[to]||0)+Math.min(c,CAP(w))}
+   x.tally[p.id]=seed
+  }
+ }
+ return d
+}
 // 첫날 세 걸음(밥 → 말 걸기 → 게임)
 export function did(x,t,what){
  const f=x.first

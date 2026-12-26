@@ -250,7 +250,10 @@ function home(q){
  $('#scene').classList.toggle('dim',q.sleeping||E.night(t,q.tz));scenery(q,t)
  $('#speech').textContent=speakLine(q);tell($('#speech').textContent)
  $('#identity strong').textContent=q.name
- $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(q.rest?' · 병원에서 쉬는 중':'')
+ // 키우는 대로 생긴 별명이 있으면 나이 옆에 적는다.
+ const nick=E.nicks(lists.tally?.[q.id])[0]?.name
+ $('#identity span').textContent=Math.floor(E.ageOf(q,t))+'살 · 태어난 지 '+Math.floor((t-q.bornAt)/E.D)+'일'+(nick?' · '+nick:'')+(q.rest?' · 병원에서 쉬는 중':'')
+ $('#peekGo').hidden=!globalThis.Peek
  $('#daily').hidden=q.farewellAt==null
  $('#daily').textContent=E.farewellDay(q,t)+'일째 · '+E.farewellLine(q,records('memory'),t)
  // 함께 논 날(하루 빠져도 줄지 않는다)과 지난 7일
@@ -339,6 +342,8 @@ function animate(act){
  if(act&&act!=='none')n.style.animation=act+' .8s ease-in-out'
 }
 $('#touch').onclick=()=>run(()=>care('pet'))
+// 들여다보기: 멀리서 → 가까이 → 얼굴 → 마음속(별명, 같이 한 일, 자라는 길)
+$('#peekGo').onclick=()=>run(()=>{if(session)endDialogue();globalThis.Peek?.open(P,{tally:lists.tally?.[P.id],days:lists.days?.n||0,back:$('#peekGo')})})
 
 
 function learned(){
@@ -1119,7 +1124,8 @@ function mime(text){
  return long
 }
 function tell(text){
- if(text===told)return
+ // 들여다보는 동안에는 그 화면의 말풍선에만 입을 맞춘다. 집 화면의 말은 닫은 뒤에 한다.
+ if(text===told||globalThis.Peek?.isOpen)return
  told=text;mime(text)
 }
 function natural(){
