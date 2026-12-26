@@ -8,6 +8,7 @@
 //   (Rev02 선택) KAKAO_REST_KEY : 카카오 지도 키 — 있으면 주소를 번지 단위로 정확히 찾음(없으면 시·군·구 대략)
 // 원칙: 직원은 자기 기록만, 전권(대표·이민준부장·박다람부장·임지수과장)은 전체. 손익·접대비 숫자는 여기 없다.
 
+import { REQ_DDL, CT_DDL } from "../contract/[[route]].js"; // 2026-12-26 현장앱 「계약서」 — 요청은 계약서 전용 표에 두고 사무실 PC가 1분마다 가져간다(전화번호가 드롭박스로 내려가지 않게)
 const enc = new TextEncoder();
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const ERR = (m, s = 400) => J({ ok: false, err: m }, s);
@@ -24,6 +25,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS recs_ym ON recs(ym, no)`,
   `CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, day TEXT, who TEXT, act TEXT, detail TEXT)`,
   `CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)`,
+  CT_DDL, REQ_DDL,
 ];
 // Rev02: 위치(주소·GPS)로 현장 자동 정리용 칸 — 이미 있는 DB에도 덧붙인다
 const ADD_COLS = ["lat REAL", "lng REAL", "addr TEXT", "store TEXT", "auto TEXT", "km REAL", "how TEXT", "phone TEXT", "rq TEXT", "rqs TEXT", "rqnote TEXT"]; // 2026-12-09 지품 요청(kind=req): phone 받는 곳 전화, rq 요청 내용 JSON(when 환급/지급, what), rqs 상태(대기/승인/반려/지품기입), rqnote 과장님 메모 // Rev03: km(배정 거리), how(auto=자동배정 / pick=직접 / unsorted=미분류 / ceo=대표영업비 / fix=나중에 고침)
@@ -432,6 +434,37 @@ export async function onRequest(ctx) {
     }
 
     // ───── 2026-12-25 현장 입력: 오늘 투입(crew)·입고 확인(recv)·남은 자재(left) — 돈 기록이 아님(amount 0). PC 정산앱이 동기화로 받아 감
+    // 2026-12-26 계약서 — 일용 근로계약서·작업팀 약정서. 현장 직원은 이름·하는 일·상태만 본다(일당·전화번호·서명은 사무실 정산앱에만)
+    if (r0 === "ct" && m === "GET") {
+      const sn = String(new URL(req.url).searchParams.get("site_no") || "").slice(0, 8); if (!sn) return J({ ok: true, list: [] });
+      const rq = await db.prepare("SELECT id,kind,who,data,status,note,created FROM ct_req WHERE site_no=? AND (status='wait' OR (status='fail' AND created_ms>?)) ORDER BY created_ms DESC LIMIT 40").bind(sn, Date.now() - 7 * 86400e3).all();
+      const cs = await db.prepare("SELECT id,body,status,created FROM contracts WHERE json_extract(body,'$.no')=? ORDER BY created_ms DESC LIMIT 80").bind(sn).all();
+      const list = [];
+      for (const r of rq.results) { let d = {}; try { d = JSON.parse(r.data || "{}"); } catch (e) {} list.push({ id: r.id, kind: r.kind, name: d.name || "", job: d.job || "", team: d.team || "", st: r.status, note: r.status === "fail" ? r.note || "" : "", who: String(r.who || "").replace(/^\d+\s*/, ""), created: r.created }); }
+      for (const c of cs.results) { let o = {}; try { o = JSON.parse(c.body); } catch (e) {} list.push({ id: c.id, kind: o.kind === "team" ? "team" : "day", name: o.name || "", job: o.job || "", team: o.team || "", st: c.status, note: "", who: o.req || "", created: c.created }); }
+      return J({ ok: true, list });
+    }
+    if (r0 === "ct" && m === "POST") {
+      const b = await req.json(), t = (v, n) => String(v == null ? "" : v).replace(/[\r\n\t<>]+/g, " ").trim().slice(0, n), num = (v) => { const s = String(v == null ? "" : v).replace(/[,\s원]/g, ""), q = /^(\d+(?:\.\d+)?)만$/.exec(s); return q ? Math.round(q[1] * 10000) : Math.round(Number(s.replace(/[^\d]/g, ""))) || 0; }; // "18만"도 받는다
+      const kind = b.kind === "team" ? "team" : "day", name = t(b.name, 20).replace(/\s+/g, ""), phone = String(b.phone || "").replace(/\D/g, ""), sn = t(b.site_no, 8), site = t(b.site, 80), job = t(b.job, 40);
+      if (!sn || !site) return ERR("현장을 골라 주세요");
+      if (!/^[가-힣A-Za-z]{2,20}$/.test(name)) return ERR(kind === "team" ? "팀장 이름을 적어 주세요" : "이름을 적어 주세요");
+      if (!/^01\d{8,9}$/.test(phone)) return ERR("휴대폰 번호를 확인해 주세요 (010으로 시작)");
+      if (!job) return ERR(kind === "team" ? "맡은 일을 적어 주세요" : "하는 일을 적어 주세요");
+      const from = t(b.from, 10), to = t(b.to, 10), DT = /^\d{4}-\d{2}-\d{2}$/;
+      if (!DT.test(from) || (to && (!DT.test(to) || to < from))) return ERR("기간을 확인해 주세요");
+      const wage = num(b.wage), [lo, hi] = kind === "team" ? [100000, 2e10] : [10000, 2000000];
+      if (wage && !(wage >= lo && wage <= hi)) return ERR(kind === "team" ? "약정 금액을 확인해 주세요" : "일당을 확인해 주세요 (1만 원에서 200만 원)");
+      const members = kind === "team" ? (Array.isArray(b.members) ? b.members : []).slice(0, 40).map((x) => ({ name: t(x && x.name, 20).replace(/\s+/g, ""), phone: String((x && x.phone) || "").replace(/\D/g, ""), wage: num(x && x.wage) })).filter((x) => /^[가-힣A-Za-z]{2,20}$/.test(x.name)) : [];
+      for (const x of members) { if (x.phone && !/^01\d{8,9}$/.test(x.phone)) return ERR(`${x.name}: 휴대폰 번호를 확인해 주세요`); if (x.wage && !(x.wage >= 10000 && x.wage <= 2000000)) return ERR(`${x.name}: 일당을 확인해 주세요`); }
+      if ((await db.prepare("SELECT COUNT(*) n FROM ct_req WHERE no=? AND created_ms>?").bind(me.no, Date.now() - 86400e3).first()).n >= 40) return ERR("하루에 보낼 수 있는 계약서 요청 수를 넘었습니다. 사무실에 알려 주세요", 429);
+      if (await db.prepare("SELECT id FROM ct_req WHERE site_no=? AND kind=? AND json_extract(data,'$.name')=? AND created_ms>? AND status<>'fail' LIMIT 1").bind(sn, kind, name, Date.now() - 600e3).first()) return ERR("방금 같은 사람에게 요청했습니다. 아래 목록에서 상태를 확인해 주세요");
+      const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+      await db.prepare("INSERT INTO ct_req(id,no,who,site,site_no,kind,data,status,created,created_ms) VALUES(?,?,?,?,?,?,?,'wait',?,?)")
+        .bind(id, me.no, who, site, sn, kind, JSON.stringify({ name, phone, job, from, to, wage, team: t(b.team, 20), unit: kind === "team" ? t(b.unit, 120) : "", members }), nowStr(), Date.now()).run();
+      await log(db, who, "계약서요청", `${site} · ${kind === "team" ? "작업팀 약정서" : "근로계약서"} · ${name}${members.length ? " 외 팀원 " + members.length + "명" : ""}`);
+      return J({ ok: true, id });
+    }
     if (r0 === "field" && m === "GET") {
       const q = new URL(req.url).searchParams, sn = String(q.get("site_no") || "").slice(0, 8), day = String(q.get("date") || today()).slice(0, 10);
       const ago = (n) => new Date(kst().getTime() - n * 86400e3).toISOString().slice(0, 10);
