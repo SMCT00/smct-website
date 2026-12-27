@@ -76,3 +76,104 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+/* SMCT 홈페이지 — 포트폴리오 메뉴 빛내기. 2026-12-27 대표님 "가장 많이 유입되게 하고 싶은 폴더가 포트폴리오 … 빛이 나게" → 윗메뉴 '포트폴리오', 휴대폰 메뉴의 '포트폴리오' 줄, 휴대폰 첫 화면의 첫 단추에 금빛이 지나가게 한다. 모든 페이지 공용. 끄려면 이 블록만 지운다. */
+(function(){
+  if(window.__pfLoaded)return; window.__pfLoaded=true;
+
+  function shineMenu(){
+    var menu=document.getElementById('mobileMenu');
+    if(!menu || menu.querySelector('button.pf-m'))return;
+    var buttons=menu.querySelectorAll('button');
+    for(var i=0;i<buttons.length;i++){
+      var button=buttons[i];
+      if(button.textContent.trim()!=='포트폴리오')continue;
+      button.classList.add('pf-m');
+      button.innerHTML='<span class="pf-m-t">포트폴리오</span><span class="pf-m-s">✦</span><span class="pf-m-go">시공 갤러리 ›</span>';
+      break;
+    }
+  }
+
+  function init(){
+    var style=document.createElement('style');
+    style.id='pfShineCss';
+    style.textContent=`
+.nav-links a#nav-portfolio .pf-n,.pf-m-t{
+  background:linear-gradient(105deg,#CDA94A 0%,#CDA94A 42%,#FFF7D6 50%,#CDA94A 58%,#CDA94A 100%);
+  background-size:260% 100%;background-repeat:no-repeat;background-position:92% 0;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#D4AF55;
+  animation:pfSweep 4s linear infinite;
+}
+@keyframes pfSweep{0%{background-position:92% 0}40%{background-position:8% 0}100%{background-position:8% 0}}
+.nav-links a#nav-portfolio .pf-n{
+  display:inline-block;position:relative;font-weight:500;
+  animation:pfSweep 4s linear infinite,pfGlow 4s ease-in-out infinite;
+}
+.nav-links a#nav-portfolio::after{display:none}
+@keyframes pfGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(233,207,122,.22))}50%{filter:drop-shadow(0 0 6px rgba(233,207,122,.7))}}
+.nav-links a#nav-portfolio .pf-n::after{
+  content:'';position:absolute;left:-8px;right:-8px;top:-7px;bottom:-7px;
+  border:1px solid rgba(212,175,85,.5);border-radius:2px;
+  background:radial-gradient(120% 140% at 50% 50%,rgba(212,175,85,.15),rgba(212,175,85,0) 70%);
+  box-shadow:0 0 10px rgba(212,175,85,.22),inset 0 0 8px rgba(212,175,85,.1);
+  pointer-events:none;transition:none;animation:pfPlate 4s ease-in-out infinite;
+}
+@keyframes pfPlate{0%,100%{opacity:.55}50%{opacity:1}}
+.nav-links a#nav-portfolio:hover .pf-n::after{animation:none;opacity:1}
+.nav-links a#nav-portfolio .pf-n::before{
+  content:'✦';position:absolute;top:-13px;right:-13px;font-size:10px;line-height:1;pointer-events:none;
+}
+.nav-links a#nav-portfolio .pf-n::before,.pf-m-s,.pf-hero-s{
+  -webkit-text-fill-color:#FFE9A8;color:#FFE9A8;text-shadow:0 0 6px rgba(255,233,168,.9);
+  animation:pfTwinkle 2s ease-in-out infinite;
+}
+@keyframes pfTwinkle{0%,100%{opacity:.25;transform:scale(.6) rotate(0deg)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+#mobileMenu button.pf-m{position:relative}
+.pf-m-t{display:inline-block;font-weight:600}
+.pf-m-s{display:inline-block;margin-left:6px;font-size:11px;vertical-align:top}
+.pf-m-go{
+  position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:11px;letter-spacing:1px;
+  color:rgba(212,175,85,.8);-webkit-text-fill-color:rgba(212,175,85,.8);
+}
+.hero-btns .pf-hero{display:none}
+@media(max-width:900px){
+  .hero-btns .pf-hero{
+    display:inline-block;position:relative;overflow:hidden;padding-left:22px;padding-right:22px; /* 옛 단추(사업분야 보기)와 같은 폭 — 넓으면 오른쪽 숫자(SINCE)와 겹친다 */
+    box-shadow:0 0 0 1px rgba(255,240,190,.4),0 0 16px rgba(212,175,85,.45);animation:pfRing 4s ease-in-out infinite;
+  }
+  .hero-btns .pf-hero::after{
+    content:'';position:absolute;top:0;bottom:0;left:0;width:36%;pointer-events:none;
+    background:linear-gradient(105deg,rgba(255,255,255,0),rgba(255,255,255,.5),rgba(255,255,255,0));
+    transform:translateX(-160%) skewX(-18deg);animation:pfBand 4s linear infinite;
+  }
+  .hero-btns .pf-hero-s{position:absolute;top:5px;right:7px;font-size:10px;line-height:1;-webkit-text-fill-color:#3a2c06;color:#3a2c06;text-shadow:0 0 5px rgba(255,255,255,.9)}
+  .hero-btns .pf-swap{display:none}
+}
+@keyframes pfRing{0%,100%{box-shadow:0 0 0 1px rgba(255,240,190,.3),0 0 8px rgba(212,175,85,.25)}50%{box-shadow:0 0 0 1px rgba(255,240,190,.6),0 0 22px rgba(212,175,85,.7)}}
+@keyframes pfBand{0%{transform:translateX(-160%) skewX(-18deg)}40%{transform:translateX(320%) skewX(-18deg)}100%{transform:translateX(320%) skewX(-18deg)}}
+@media (prefers-reduced-motion: reduce){
+  .nav-links a#nav-portfolio .pf-n,.pf-m-t{animation:none;background-position:50% 0}
+  .nav-links a#nav-portfolio .pf-n::before,.nav-links a#nav-portfolio .pf-n::after,.pf-m-s,.hero-btns .pf-hero,.pf-hero-s{animation:none}
+  .hero-btns .pf-hero::after{display:none}
+}
+`;
+    document.head.appendChild(style);
+    /* 윗메뉴 글자를 한 겹 감싼다 — 메뉴 항목 상자는 누르기 쉽게 44px로 키워져 있어, 금테는 글자 크기에 맞춰야 한다 */
+    var nav=document.getElementById('nav-portfolio');
+    if(nav && !nav.querySelector('.pf-n')){var sp=document.createElement('span');sp.className='pf-n';sp.textContent=nav.textContent;nav.textContent='';nav.appendChild(sp);}
+    shineMenu();
+    new MutationObserver(shineMenu).observe(document.body,{childList:true});
+
+    if((location.pathname.split('/').pop()||'index.html').replace('.html','')==='index'){
+      /* 휴대폰(900px 이하)에서는 윗메뉴가 숨으므로 첫 화면의 첫 단추를 포트폴리오로 바꿔 보인다. PC는 그대로(사업분야 보기) */
+      var btns=document.querySelector('.hero-btns');
+      if(btns && !btns.querySelector('.pf-hero')){
+        var old=btns.querySelector('a[href="services.html"]'), b=document.createElement('a');
+        b.href='portfolio.html'; b.className='btn-primary pf-hero';
+        b.innerHTML='포트폴리오 보기<span class="pf-hero-s">✦</span>';
+        btns.insertBefore(b,btns.firstChild);
+        if(old)old.classList.add('pf-swap');
+      }
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
