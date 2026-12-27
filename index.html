@@ -462,7 +462,7 @@ if('serviceWorker' in navigator){
     <div class="vpop-stage" id="promoStage">
       <video id="promoVid" playsinline webkit-playsinline preload="none" controlslist="nodownload noplaybackrate" disablepictureinpicture oncontextmenu="return false" aria-label="홍보 영상 — 시대를 고쳐 짓다"></video>
       <div class="vpop-load" id="promoLoad">영상을 불러오는 중입니다</div>
-      <button class="vpop-sound" id="promoSound" type="button" onclick="promoSoundOn()" hidden><span class="vpop-pill"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 7v4h3l4 3.5v-11L5.5 7z"/><path d="M12.5 6.5a3.5 3.5 0 0 1 0 5M14.3 4.5a6.4 6.4 0 0 1 0 9"/></svg>소리 켜기</span></button>
+      <button class="vpop-sound" id="promoSound" type="button" onclick="promoSoundOn()" hidden><span class="vpop-pill"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 7v4h3l4 3.5v-11L5.5 7z"/><path d="M12.5 6.5a3.5 3.5 0 0 1 0 5M14.3 4.5a6.4 6.4 0 0 1 0 9"/></svg>누르면 소리가 나옵니다</span></button>
       <button class="vpop-play" id="promoPlay" type="button" onclick="promoPlayNow()" hidden><i><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 5l15 9-15 9z"/></svg></i><span id="promoPlayTxt">영상 보기</span></button>
     </div>
     <div class="aipop-body">
@@ -1036,6 +1036,7 @@ function toggleMenu(){
 var FIRST_POP = true, PROMO_VIDEO = true, OLD_POPUPS = false;
 var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_VOL = .6;
 var promoNotice = null, promoOpen = false, promoHid = false, promoWas = false, promoHeard = false;
+var promoWant = false;   // 소리는 처음부터 켜는 것이 기본(12-28 대표님). 브라우저가 막아 아직 소리가 못 난 동안 true — 화면을 처음 누르는 순간 소리를 켠다
 function promoEl(id){ return document.getElementById(id); }
 function afterPromoPop(ms){ if(OLD_POPUPS) setTimeout(showPopup, ms); }   // 예전 알림창을 다시 켰을 때만 이어서 뜬다
 function showFirstPop(){
@@ -1076,7 +1077,9 @@ function showPromoPop(){
   if(!useVideo) return;
   v.addEventListener('playing', function(){ promoEl('promoLoad').hidden = true; promoEl('promoPlay').hidden = true; v.controls = true; });
   v.addEventListener('volumechange', function(){ if(!v.muted) promoEl('promoSound').hidden = true; });
-  v.addEventListener('timeupdate', function(){ if(!v.muted && !v.paused && v.volume > 0) promoHeard = true; });   // 소리가 실제로 난 적이 있는지
+  v.addEventListener('timeupdate', function(){ if(!v.muted && !v.paused && v.volume > 0){ promoHeard = true; promoWant = false; } });   // 소리가 실제로 난 적이 있는지
+  v.addEventListener('pause', function(){ if(promoOpen && !v.ended && !v.error) promoWant = false; });   // 방문자가 직접 멈췄으면 소리를 켜지 않는다
+  ['mousedown', 'touchend', 'keydown', 'click'].forEach(function(t){ window.addEventListener(t, promoGesture, true); });
   v.addEventListener('ended', function(){ promoIdle('다시 보기'); });
   v.addEventListener('error', function(){ if(promoOpen && v.getAttribute('src')) promoIdle('영상 보기'); });
   v.src = PROMO_SRC;
@@ -1121,7 +1124,7 @@ function promoFit(){
 // 소리와 함께 틀어 보고, 브라우저가 막으면 소리 없이 튼다(영상을 누르면 소리). 그것도 막히면 대표 그림과 재생 단추를 보인다.
 function promoAuto(){
   var v = promoEl('promoVid'); if(!v || !promoOpen) return;
-  promoVol(v); v.muted = false;
+  promoVol(v); v.muted = false; promoWant = true;
   promoTry(v, function(){ promoEl('promoSound').hidden = true; }, function(){
     if(!promoOpen) return;
     v.muted = true;
@@ -1139,6 +1142,13 @@ function promoIdle(txt){   // 재생하고 있지 않을 때: 대표 그림 + �
   b.style.backgroundImage = 'linear-gradient(rgba(10,10,9,.34),rgba(10,10,9,.34)),url(' + PROMO_POSTER + ')';
   promoEl('promoLoad').hidden = true; promoEl('promoSound').hidden = true;
   promoEl('promoPlayTxt').textContent = txt; b.hidden = false;
+}
+function promoGesture(e){   // 화면 어디든 처음 누르면 소리를 켠다. 창 안의 단추·링크와 창 바깥(닫기)은 저마다 하는 일이 있어 거기에 맡긴다(닫으면 closePromoPop 이 음악을 튼다)
+  var v = promoEl('promoVid'), pop = promoEl('promoPop'), g = e.target;
+  if(!promoOpen || !promoWant || !v || v.error || e.key === 'Escape') return;
+  if(g === pop || g === v || (g && g.closest && g.closest('#promoPop button, #promoPop a'))) return;
+  if(!promoEl('promoPlay').hidden) promoPlayNow();
+  else if(v.muted) promoSoundOn();
 }
 function promoSoundOn(){   // 소리 없이 재생되던 영상에 소리를 켠다. 앞머리를 보던 중이면 음악 처음부터 다시 튼다
   var v = promoEl('promoVid'); if(!v) return;
@@ -1163,6 +1173,8 @@ function closePromoPop(keep){   // keep === false(24시간 숨기기)이면 음�
     had = !!v.getAttribute('src'); t = v.currentTime || 0;
     sounding = had && promoHeard && !v.paused && !v.ended && !v.muted && v.volume > 0 && !(v.duration && t > v.duration - 2);   // 소리가 실제로 나던 중일 때만(끝나기 직전이면 잇지 않는다)
   }catch(e){} }
+  if(!sounding && promoWant && keep !== false){ sounding = true; if(t < 20) t = 0; }   // 브라우저가 막아 소리가 못 났던 창을 닫으면, 그 누름으로 음악을 튼다
+  promoWant = false;
   pop.classList.remove('on');
   window.removeEventListener('resize', promoFit);
   document.removeEventListener('keydown', promoKey);
