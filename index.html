@@ -987,7 +987,7 @@ function toggleMenu(){
 //   예전 알림창 셋(포스터 → AI 인테리어 안내 → 외벽 색상 안내)은 지우지 않고 꺼 두었다. 다시 켜려면 OLD_POPUPS 를 true 로(첫 화면 창을 닫으면 예전 순서대로 이어 뜬다).
 //   영상을 빼고 공지만 띄우려면 PROMO_VIDEO 를 false 로, 첫 화면 창을 아예 끄려면 FIRST_POP 을 false 로.
 var FIRST_POP = true, PROMO_VIDEO = true, OLD_POPUPS = false;
-var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_MUSIC = 'images/promo/smct-eras-music.m4a?v=20261227', PROMO_VOL = .6;
+var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_MUSIC = 'images/promo/smct-eras-music.mp4?v=20261227', PROMO_VOL = .6;
 var promoNotice = null, promoBgm = null, promoOpen = false, promoHid = false, promoWas = false, promoHeard = false;
 function promoEl(id){ return document.getElementById(id); }
 function afterPromoPop(ms){ if(OLD_POPUPS) setTimeout(showPopup, ms); }   // 예전 알림창을 다시 켰을 때만 이어서 뜬다
