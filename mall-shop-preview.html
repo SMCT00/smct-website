@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>(주)DMI 건축자재쇼핑몰 — 판매 쇼핑몰 시안 Rev14</title><meta name="robots" content="noindex,nofollow">
+<title>(주)DMI 건축자재쇼핑몰 — 판매 쇼핑몰 시안 Rev15</title><meta name="robots" content="noindex,nofollow">
 <style>
 :root{--navy:#0B1F3A;--navy2:#132d52;--gold:#C9A227;--gold2:#e4c35a;--red:#e0262b;--line:#e3e7ee;--bg:#f3f5f8;--text:#111827;--sub:#4b5563;--green:#0a7f55}
 *{box-sizing:border-box}
@@ -20,8 +20,8 @@ header.top{background:#fff;position:sticky;top:0;z-index:50;box-shadow:0 1px 0 v
 header.top.shadow{box-shadow:0 6px 18px rgba(11,31,58,.10)}
 .hd{display:flex;align-items:center;gap:22px;padding:16px 0}
 .logo{display:flex;align-items:center;gap:10px;flex:none}
-.logo .em{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,var(--navy),#1d3d6b);display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--gold)}
-.logo .em b{color:var(--gold2);font-size:15px;letter-spacing:-.5px}
+.logo .em{width:54px;height:54px;border-radius:12px;background:linear-gradient(145deg,var(--navy),#1d3d6b);display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--gold)}
+.logo .em svg{width:44px;height:44px;display:block;fill:none;stroke:var(--gold2);stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
 .logo .nm{line-height:1.15}
 .logo .nm b{display:block;font-size:21px;color:var(--navy);letter-spacing:-1px}
 .logo .nm small{font-size:11.5px;color:var(--gold);font-weight:700;letter-spacing:.5px}
@@ -256,7 +256,7 @@ footer .gold{color:var(--gold2)}
 @media(max-width:700px){
  .util,.catbtn,.icons a.hide-m,.gnb a.hide-m{display:none}
  .hd{flex-wrap:wrap;gap:10px;padding:10px 0}
- .logo .em{width:36px;height:36px}.logo .nm b{font-size:18px}
+ .logo .em{width:46px;height:46px;margin:-5px 0}.logo .em svg{width:37px;height:37px}.logo .nm b{font-size:18px}
  .search{order:3;flex-basis:100%}.search select{display:none}.search input{padding:11px 12px}
  .icons{display:none}body{overflow-x:hidden}
  .hero{height:230px;border-radius:14px;margin-top:10px}
@@ -1073,10 +1073,10 @@ a:focus-visible,button:focus-visible{outline:2px solid #C9A227;outline-offset:2p
 .go5:disabled{opacity:.55;cursor:default}
 .s-how ol{grid-template-columns:repeat(3,1fr)}@media(max-width:760px){.s-how ol{grid-template-columns:1fr}.mnav.s-mn{grid-template-columns:repeat(3,1fr)!important}}
 </style></head><body>
-<div class="s-guide"><div class="wrap"><b>판매 쇼핑몰 시안 Rev14</b><nav id="guide"><a href="#/s" data-g="s">① 상품 목록</a><a href="#/p/0" data-g="p">② 상품 상세</a><a href="#/cart" data-g="cart">③ 장바구니</a><a href="#/confirm" data-g="confirm">④ 주문 확인</a></nav><span>가격은 모두 가상 값 · 실제 주문과 결제 없음</span></div></div>
+<div class="s-guide"><div class="wrap"><b>판매 쇼핑몰 시안 Rev15</b><nav id="guide"><a href="#/s" data-g="s">① 상품 목록</a><a href="#/p/0" data-g="p">② 상품 상세</a><a href="#/cart" data-g="cart">③ 장바구니</a><a href="#/confirm" data-g="confirm">④ 주문 확인</a></nav><span>가격은 모두 가상 값 · 실제 주문과 결제 없음</span></div></div>
 <header class="top" id="hdr">
  <div class="wrap hd">
-  <a class="logo" href="#/"><span class="em"><b>DMI</b></span><span class="nm"><b>(주)DMI 건축자재쇼핑몰</b><small>BUILDING MATERIALS MALL</small></span></a>
+  <a class="logo" href="#/"><span class="em"><svg viewBox="-142 -142 284 284" role="img" aria-label="DMI 로고"><path d="M-112.5 117V0A112.5 112.5 0 0 1 68 -89.62M-90 117V0A90 90 0 0 1 68 -58.96M-68 117V-58.96M-112.5 74.62A135 135 0 0 1 68 -116.62M-112.5 -74.62V-117H-68M-112.5 117H-68M-57.78 -69H57.78M112.5 -117V0A112.5 112.5 0 0 1 -68 89.62M90 -117V0A90 90 0 0 1 -68 58.96M68 -117V58.96M112.5 -74.62A135 135 0 0 1 -68 116.62M112.5 74.62V117H68M112.5 -117H68M57.78 69H-57.78"/></svg></span><span class="nm"><b>(주)DMI 건축자재쇼핑몰</b><small>BUILDING MATERIALS MALL</small></span></a>
   <form class="search" id="sform"><input id="sq" type="search" placeholder="자재 이름이나 규격 (예: 석고보드 9.5T)" aria-label="검색어"><button>검색</button></form>
   <div class="icons">
    <a href="#/cart"><svg viewBox="0 0 24 24"><path d="M3 4h2.5l2.3 11h10.4L20.5 8H7"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>장바구니<span class="badge" id="cartn">0</span></a>
