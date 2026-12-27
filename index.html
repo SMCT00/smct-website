@@ -204,11 +204,8 @@
     .float-btn { width: 50px !important; height: 50px !important; }
     .floating-contact { right: 16px !important; bottom: 16px !important; }
 
-    /* 모바일 슬라이드 도트 */
-    .slide-dot { width: 24px !important; height: 24px !important; background: rgba(255,255,255,.25) !important; border-radius: 50% !important; }
-    .slide-dot.active { background: var(--gold) !important; width: 24px !important; }
+    /* 모바일 슬라이드 표시: 모양·자리는 이 style 맨 아래 「첫 화면(히어로) 자리 정리」에서 정한다 */
     .slide-arrows { display: none !important; }
-    .slide-dots { bottom: 20px !important; }
 
     /* 모바일 섹션 패딩 */
     section { padding: 60px 16px !important; }
@@ -380,6 +377,65 @@
   .float-ai:hover{border-color:#E8CC7A;color:#E8CC7A}
   .float-ai .fa-s{display:none}
   @media(max-width:600px){.btn-ai-hero{display:none}.float-ai .fa-l{display:none}.float-ai .fa-s{display:inline}.float-ai{height:50px;padding:0 12px 0 6px;font-size:12px}.float-ai b{width:36px;height:36px}}
+
+  /* ── 첫 화면(히어로) 자리 정리 (2026-12-27) ──
+     실적 숫자(SINCE·200+·75억+)·단추·슬라이드 표시가 서로 겹치거나, 오른쪽 아래에 떠 있는 상담·견적·전화·메일 단추에 가려지지 않게 한다.
+     떠 있는 단추 묶음의 폭: 600px 이하 109px, 그 위 159px(오른쪽 여백 16~26px).
+     이 폭이 바뀌면 아래 값(93·113·137 / 145·165·189 / 200)도 같이 바꾼다. 시험: Rev51 _만든도구\hero_layout.js */
+  .eb-br{display:none}
+  @media(min-width:901px){
+    .hero-stats,.slide-dots{right:200px}
+  }
+  @media(min-width:901px) and (max-width:1240px){
+    .hero-stats{gap:22px}
+    .hero-stats .stat-num{font-size:30px}
+  }
+  /* 좁고 낮은 PC 창: 셋째 단추(AI 인테리어 3D 견적)가 숫자와 겹친다. 같은 곳으로 가는 떠 있는 단추가 있으므로 이 크기에서는 감춘다(휴대폰과 같은 방식) */
+  @media(min-width:901px) and (max-width:1140px) and (max-height:700px){.btn-ai-hero{display:none}}
+  @media(max-width:900px){
+    /* 내용이 길면 히어로가 늘어난다(전에는 80vh 고정이라 윗글이 메뉴 밑으로 들어갔다).
+       svh = 주소 줄이 보일 때의 화면 높이. 떠 있는 단추는 보이는 화면 아래에 붙으므로 높이는 svh로 맞춘다(모르는 브라우저는 바로 앞의 vh 값을 쓴다) */
+    .hero{height:auto !important;min-height:80vh;min-height:80svh;padding-top:96px !important}
+    .hero-content{align-self:stretch;max-width:none}
+    .hero-eyebrow{word-break:keep-all}
+    /* 단추·숫자·슬라이드 표시는 떠 있는 단추 왼쪽 칸 안에만 */
+    .hero-btns{max-width:calc(100% - 145px);gap:10px 12px}
+    .hero-stats{position:relative;z-index:2;right:auto;bottom:auto;align-self:stretch;flex-wrap:wrap;margin-top:18px;padding:0 165px 0 20px;animation:fadeUp 1.4s ease both}
+    .hero-stats .stat-label{text-align:left}
+    .slide-counter{display:none}
+    .slide-dots{left:44px;right:189px;bottom:9px !important;gap:4px !important;justify-content:flex-start}
+    .slide-dot{flex:0 1 16px;min-width:0;width:auto !important;height:22px !important;padding:10px 0;box-sizing:border-box;background:rgba(255,255,255,.28);background-clip:content-box;border-radius:0}
+    .slide-dot.active{flex-basis:26px;background:var(--gold);background-clip:content-box}
+  }
+  @media(max-width:600px){
+    .hero-btns{max-width:calc(100% - 93px)}
+    .hero-stats{padding-right:113px;margin-top:clamp(12px,5vh - 24px,18px);margin-top:clamp(12px,7.5svh - 33.75px,18px)}
+    .slide-dots{right:137px}
+    /* 「음악 끄기」 단추(오른쪽 위 84~112px)가 머리말 글과 겹치지 않게: 머리말을 "EST. 2022 —"에서 끊어 첫 줄 옆에 단추가 오게 하고(둘째 줄은 117px부터), 단추는 얇게(누르는 자리는 44px) */
+    .hero{padding-top:98px !important}
+    .eb-br{display:inline}
+    .vpop-bgm{height:28px;min-height:0 !important;padding:0 12px 0 9px;gap:6px;font-size:12px}
+    .vpop-bgm::after{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
+    .vpop-bgm svg{width:16px;height:16px}
+    /* 키 작은 화면에서는 글 사이 간격과 설명 글자를 줄여, 설명 글이 떠 있는 단추 밑으로 들어가지 않고 단추·숫자가 첫 화면에 들어오게 한다.
+       보이는 높이 610px 이하에서 가장 좁고 690px부터는 원래 값(앞의 vh 값은 svh를 모르는 브라우저용: 720~840px) */
+    .hero-eyebrow{margin-bottom:clamp(10px,11.67vh - 74px,24px);margin-bottom:clamp(10px,17.5svh - 96.75px,24px)}
+    .hero-content h1{margin-bottom:clamp(10px,5vh - 26px,16px) !important;margin-bottom:clamp(10px,7.5svh - 35.75px,16px) !important}
+    .hero-en{margin-bottom:clamp(12px,16.67vh - 108px,32px);margin-bottom:clamp(12px,25svh - 140.5px,32px)}
+    .hero .hero-desc{font-size:clamp(13px,1.833vh - .2px,15.2px) !important;font-size:clamp(13px,2.75svh - 3.775px,15.2px) !important;margin-bottom:clamp(14px,8.33vh - 46px,24px) !important;margin-bottom:clamp(14px,12.5svh - 62.25px,24px) !important;
+      /* 보이는 높이가 596px도 안 되는 작은 휴대폰: 설명 글도 떠 있는 단추 왼쪽 칸 안에서 줄을 바꾼다 */
+      max-width:calc(100% - clamp(0px,(596px - 100svh)*100,88px))}
+  }
+  @media(max-width:480px){.hero-en{letter-spacing:3px}}
+  @media(max-width:300px){.hero-eyebrow::before{display:none}}
+  @media(max-width:350px){
+    .hero .hero-btns a{padding-left:16px;padding-right:16px}
+    .hero-eyebrow{gap:10px}
+    .hero-eyebrow::before{width:16px}
+    .hero-stats{gap:10px !important}
+    .hero-stats .stat-num{font-size:14px !important}
+    .hero-stats .stat-label{font-size:7px !important;letter-spacing:.5px}
+  }
 </style>
 <script>
 if('serviceWorker' in navigator){
@@ -508,13 +564,6 @@ if('serviceWorker' in navigator){
     <div style="display:flex;align-items:center;gap:24px;margin-left:12px"><button id="homeLoginBtn" onclick="homeLogin()" title="관리자 로그인" style="background:rgba(184,149,42,.08);border:1px solid rgba(184,149,42,.25);color:#B8952A;width:34px;height:34px;border-radius:8px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .3s" onmouseover="this.style.background='rgba(184,149,42,.2)'" onmouseout="this.style.background='rgba(184,149,42,.08)'">🔐</button></div>
     </nav>
 
-    <button onclick="installPWA()" style="background:#B8952A;color:#0a0a0a;border:none;
-      padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;
-      font-family:'Noto Sans KR',sans-serif;white-space:nowrap">설치</button>
-    <button onclick="closePWABanner()" style="background:transparent;border:none;
-      color:rgba(240,236,228,.4);font-size:20px;cursor:pointer;padding:0;line-height:1">×</button>
-  </div>
-
   <!-- iOS 설치 안내 배너 -->
   <div id="ios-banner" style="display:none;position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
     z-index:200;background:#1a1a1a;border:1px solid rgba(184,149,42,.4);
@@ -567,7 +616,7 @@ if('serviceWorker' in navigator){
     <button class="slide-arr" onclick="nextSlide()">↓</button>
   </div>
   <div class="hero-content">
-    <div class="hero-eyebrow">Est. 2022 — 광주·전남 대표 건설기업</div>
+    <div class="hero-eyebrow"><span>Est. 2022 — <br class="eb-br">광주·전남 대표 건설기업</span></div>
     <h1 class="hero-title">미래를 짓는<strong>건설의 새로운 기준</strong></h1>
     <span class="hero-en">Building Tomorrow, Today</span>
     <p class="hero-desc">금속창호·조립식건축·실내인테리어·도장방수공사부터<br>스마트팜, 신재생에너지까지 — 혁신 공법과 기술력으로<br>지속가능한 미래 공간을 설계합니다.</p>
