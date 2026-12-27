@@ -261,6 +261,69 @@
 .aipop-note{margin:0 0 16px;padding:10px 12px;border-left:2px solid #D9B768;background:rgba(217,183,104,.08);font-size:13px;line-height:1.6;color:rgba(242,238,230,.75);word-break:keep-all}
 @media(max-width:480px){.aipop-body{padding:20px}.aipop h3{font-size:22px}.aipop-dim b{font-size:24px}}
 @media(min-width:481px) and (max-height:1000px){.aipop{padding:16px}.aipop-img{aspect-ratio:2.3/1}.aipop-lead{margin-bottom:16px}.aipop-steps{margin-bottom:16px}.aipop-steps li{padding:8px 0}.aipop-time{margin-bottom:16px}}
+/* ── 첫 화면 창: 공지 + 홍보 영상 (2026-12-27) — aipop 틀을 그대로 쓰고 영상 자리만 넓혔다. 창 크기는 promoFit()이 화면 높이에 맞춘다 ── */
+.vpop{cursor:auto}
+.vpop .aipop-x{top:8px;right:8px;width:44px;height:44px}
+.vpop .aipop-card{max-width:min(960px,max(360px,calc((100vh - 300px)*1.7778)))}
+.vpop-notice{padding:14px 60px 2px 24px;border-bottom:1px solid rgba(245,241,232,.1);background:rgba(217,183,104,.07)}
+.vpop-notice-h{margin:0 0 4px}
+.vpop-notice-k{display:block;margin:0 0 4px;font-size:13px;line-height:1.5;color:#D9B768}
+.vpop-notice-t{display:block;font-size:16px;font-weight:500;line-height:1.5;color:#F2EEE6;word-break:keep-all;overflow-wrap:anywhere}
+.vpop-notice-c{margin:0;font-size:14px;line-height:1.7;color:rgba(242,238,230,.75);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.vpop-notice-more{display:inline-flex;align-items:center;font-size:13px;color:#D9B768;text-decoration:none;white-space:nowrap}
+.vpop-notice-more:hover{text-decoration:underline}
+.vpop-stage{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+.vpop-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;outline:0}
+.vpop-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:rgba(242,238,230,.42);pointer-events:none}
+.vpop-sound{position:absolute;inset:0 0 56px 0;z-index:1;margin:0;padding:0;border:0;background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vpop-pill{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:rgba(22,21,20,.84);border:1px solid #D9B768;color:#F2EEE6;font-size:14px;font-weight:500;transition:background-color .15s}
+.vpop-sound:hover .vpop-pill{background:#161514}
+.vpop-pill svg,.vpop-bgm svg{width:18px;height:18px;flex:none;fill:none;stroke:#D9B768;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.vpop-play{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;background:rgba(10,10,9,.34) center/cover no-repeat;font:inherit;font-size:14px;color:#F2EEE6;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.vpop-play i{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;background:#D9B768;transition:background-color .15s}
+.vpop-play:hover i{background:#E4C67E}
+.vpop-play svg{width:28px;height:28px;margin-left:5px;fill:#161514}
+.vpop-sound:focus-visible .vpop-pill,.vpop-play:focus-visible i,.vpop-bgm:focus-visible{outline:2px solid #D9B768;outline-offset:2px}
+.vpop .aipop-body{padding:20px 24px}
+.vpop h3{margin-bottom:8px}
+.vpop .aipop-lead{margin-bottom:16px}
+.vpop-ai{display:block;margin-top:2px;font-size:13px;color:rgba(242,238,230,.5)}
+.vpop-has-notice .vpop-desc{display:none}
+.vpop-has-notice .vpop-ai{margin-top:0}
+/* 카드가 넓을 때(480px 이상 — promoFit이 vpop-wide를 붙인다): 공지는 제목 한 줄 + 내용 두 줄, 아래 글은 왼쪽·단추는 오른쪽 */
+.vpop-wide .vpop-notice{display:flex;align-items:center;gap:24px;padding:12px 60px 12px 24px}
+.vpop-wide .vpop-notice-main{flex:1;min-width:0}
+.vpop-wide .vpop-notice-k{display:inline;margin:0 12px 0 0}
+.vpop-wide .vpop-notice-t{display:inline}
+.vpop-wide .vpop-notice-c{-webkit-line-clamp:2}
+.vpop-wide .aipop-body{display:grid;grid-template-columns:1fr auto;column-gap:24px;align-items:center}
+.vpop-wide .aipop-lead{margin-bottom:0}
+.vpop-wide .aipop-go{padding:0 28px;white-space:nowrap}
+.vpop-wide .aipop-foot{grid-column:1/-1}
+/* 화면이 모자랄 때 줄이는 순서: 빠듯하면(vpop-tight) 공지 두 줄·윗글 숨김, 아주 낮으면(vpop-short, 가로로 든 휴대폰) 영상과 아랫줄만 */
+.vpop-tight .vpop-notice-c{-webkit-line-clamp:2}
+.vpop-tight .aipop-kick,.vpop-tight .vpop-desc{display:none}
+.vpop-tight .vpop-ai{margin-top:0}
+.vpop-short .vpop-txt,.vpop-short .aipop-go,.vpop-short .vpop-notice-c{display:none}
+.vpop-short .aipop-body{padding-top:4px;padding-bottom:4px}
+.vpop-short .aipop-foot{margin-top:0}
+.vpop-short .vpop-notice{display:flex;align-items:center;gap:16px;padding:0 56px 0 20px}
+.vpop-short .vpop-notice-main{flex:1;min-width:0}
+.vpop-short .vpop-notice-h{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vpop-short .vpop-notice-k{display:inline;margin:0 12px 0 0}
+.vpop-short .vpop-notice-t{display:inline}
+/* 영상 없이 공지만 띄울 때(PROMO_VIDEO=false) */
+.vpop-no-video .aipop-card{max-width:432px}
+.vpop-no-video .vpop-stage,.vpop-no-video .vpop-txt,.vpop-no-video .aipop-go{display:none}
+.vpop-no-video .vpop-notice-c{-webkit-line-clamp:10}
+.vpop-no-video .aipop-foot{margin-top:0}
+@media(max-width:480px){.vpop .aipop-body{padding:16px 20px 20px}.vpop-notice{padding:14px 56px 2px 20px}}
+.vpop [hidden],.vpop-bgm[hidden]{display:none !important}
+/* 창을 닫은 뒤에도 음악이 이어질 때 남는 작은 단추 (윗메뉴 바로 아래 오른쪽) */
+.vpop-bgm{position:fixed;right:16px;top:84px;z-index:90;display:flex;align-items:center;gap:8px;height:40px;margin:0;padding:0 16px 0 12px;border-radius:20px;background:rgba(22,21,20,.92);border:1px solid rgba(217,183,104,.7);color:#F2EEE6;font:500 13px 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.35);transition:background-color .15s}
+.vpop-bgm:hover{background:#161514}
+.vpop-bgm.off{border-color:rgba(245,241,232,.24);color:rgba(242,238,230,.75)}
+.vpop-bgm.off svg{stroke:rgba(242,238,230,.6)}
 .popup-overlay{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);justify-content:center;align-items:flex-start;padding:30px 16px;overflow-y:auto}
 .popup-overlay.on{display:flex !important;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center}
 .popup-card{position:relative;max-width:380px;width:100%;cursor:pointer;transition:transform .3s}
@@ -332,11 +395,40 @@ if('serviceWorker' in navigator){
 </head>
 <body>
 
-<!-- 팝업 포스터 -->
+<!-- 첫 화면 창: 공지 + 홍보 영상 (2026-12-27) — 켜고 끄기는 아래 스크립트의 FIRST_POP · PROMO_VIDEO · OLD_POPUPS -->
+<div class="aipop vpop" id="promoPop" onclick="if(event.target===this)closePromoPop()">
+  <div class="aipop-card" role="dialog" aria-label="SMCT건설 공지와 홍보 영상">
+    <button class="aipop-x" onclick="closePromoPop()" aria-label="닫기"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    <div class="vpop-notice" id="promoNotice" hidden>
+      <div class="vpop-notice-main">
+        <p class="vpop-notice-h"><span class="vpop-notice-k" id="promoNoticeK">공지</span><span class="vpop-notice-t" id="promoNoticeT"></span></p>
+        <p class="vpop-notice-c" id="promoNoticeC"></p>
+      </div>
+      <a class="vpop-notice-more" id="promoNoticeMore" href="notice.html">공지 전체 보기 ›</a>
+    </div>
+    <div class="vpop-stage" id="promoStage">
+      <video id="promoVid" playsinline webkit-playsinline preload="none" controlslist="nodownload noplaybackrate" disablepictureinpicture oncontextmenu="return false" aria-label="홍보 영상 — 시대를 고쳐 짓다"></video>
+      <div class="vpop-load" id="promoLoad">영상을 불러오는 중입니다</div>
+      <button class="vpop-sound" id="promoSound" type="button" onclick="promoSoundOn()" hidden><span class="vpop-pill"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 7v4h3l4 3.5v-11L5.5 7z"/><path d="M12.5 6.5a3.5 3.5 0 0 1 0 5M14.3 4.5a6.4 6.4 0 0 1 0 9"/></svg>소리 켜기</span></button>
+      <button class="vpop-play" id="promoPlay" type="button" onclick="promoPlayNow()" hidden><i><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 5l15 9-15 9z"/></svg></i><span id="promoPlayTxt">영상 보기</span></button>
+    </div>
+    <div class="aipop-body">
+      <div class="vpop-txt">
+        <p class="aipop-kick">SMCT건설 홍보 영상 · 3분 41초</p>
+        <h3>시대를 고쳐 짓다</h3>
+        <p class="aipop-lead"><span class="vpop-desc">조선의 기와집에서 오늘의 빌딩까지, 시대마다 다른 집을 고쳐 짓는 이야기입니다.</span><span class="vpop-ai">AI로 만든 연출 영상입니다.</span></p>
+      </div>
+      <a class="aipop-go" href="portfolio.html">실제 시공 사례 보기</a>
+      <div class="aipop-foot"><button class="aipop-24" onclick="closePromoPop24h()">24시간 동안 보지 않기</button><a href="tel:062-522-1212">문의 062-522-1212</a></div>
+    </div>
+  </div>
+</div>
+<button class="vpop-bgm off" id="promoBgm" type="button" onclick="promoBgmToggle()" aria-pressed="false" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13.5V4l7.5-1.5V12"/><circle cx="5" cy="13.5" r="2"/><circle cx="12.5" cy="12" r="2"/></svg><span id="promoBgmTxt">음악 켜기</span></button>
+<!-- 팝업 포스터 (예전 알림창 — 꺼 둠. 그림은 켰을 때만 읽는다) -->
 <div class="popup-overlay" id="popupOverlay">
   <button class="popup-close" id="popupClose" onclick="closePopup()">×</button>
-  <div class="popup-card" onclick="viewPoster('poster1.jpg')"><img src="poster1.jpg" alt="SMCT 포스터 1"></div>
-  <div class="popup-card" onclick="viewPoster('poster2.jpg')"><img src="poster2.jpg" alt="SMCT 포스터 2"></div>
+  <div class="popup-card" onclick="viewPoster('poster1.jpg')"><img data-src="poster1.jpg" alt="SMCT 포스터 1"></div>
+  <div class="popup-card" onclick="viewPoster('poster2.jpg')"><img data-src="poster2.jpg" alt="SMCT 포스터 2"></div>
   <button class="popup-24h" onclick="closePopup24h()">✕ 24시간 동안 다시 열람하지 않습니다.</button>
 </div>
 <!-- 외벽 색상 시뮬레이터 안내 창 (AI 인테리어 안내 다음 차례) -->
@@ -890,8 +982,182 @@ function toggleMenu(){
 }
 
 
-// ── 팝업 포스터 ──
+// ── 첫 화면 창 ──
+// 2026-12-27 대표님 지시: 들어오면 창 하나만 먼저 띄운다 — 공지(공지사항 글쓰기에서 '첫 화면 창에 띄우기'로 표시한 글) + 홍보 영상(저절로 재생).
+//   예전 알림창 셋(포스터 → AI 인테리어 안내 → 외벽 색상 안내)은 지우지 않고 꺼 두었다. 다시 켜려면 OLD_POPUPS 를 true 로(첫 화면 창을 닫으면 예전 순서대로 이어 뜬다).
+//   영상을 빼고 공지만 띄우려면 PROMO_VIDEO 를 false 로, 첫 화면 창을 아예 끄려면 FIRST_POP 을 false 로.
+var FIRST_POP = true, PROMO_VIDEO = true, OLD_POPUPS = false;
+var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_MUSIC = 'images/promo/smct-eras-music.m4a?v=20261227', PROMO_VOL = .6;
+var promoNotice = null, promoBgm = null, promoOpen = false, promoHid = false, promoWas = false, promoHeard = false;
+function promoEl(id){ return document.getElementById(id); }
+function afterPromoPop(ms){ if(OLD_POPUPS) setTimeout(showPopup, ms); }   // 예전 알림창을 다시 켰을 때만 이어서 뜬다
+function showFirstPop(){
+  if(!FIRST_POP){ afterPromoPop(0); return; }
+  var first = true, timer = 0;
+  var go = function(list){
+    var n = promoPick(list);
+    if(first){ first = false; clearTimeout(timer); promoNotice = n; showPromoPop(); return; }
+    if(!n || promoNotice) return;   // 아래는 공지 파일이 늦게 왔을 때
+    promoNotice = n;
+    if(promoOpen){ promoNoticeShow(); promoFit(); }   // 떠 있는 창에 끼워 넣는다
+    else if(!promoWas && !OLD_POPUPS) showPromoPop();   // 24시간 숨김이라 안 띄웠는데 새 공지였을 때(이미 닫은 창은 다시 열지 않는다)
+  };
+  timer = setTimeout(function(){ go(null); }, 2500);   // 공지 파일이 늦으면 먼저 공지 없이 띄운다
+  try{ fetch('data/popup.json?t=' + Date.now()).then(function(r){ return r.ok ? r.json() : null; }).then(go, function(){ go(null); }); }catch(e){ go(null); }
+}
+// 띄울 공지 고르기: 첫 화면 창으로 표시한 글 가운데 마지막 날이 지나지 않은 가장 새 글
+function promoPick(list){
+  if(!list || !list.length) return null;
+  var d = new Date(), today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  for(var i = 0; i < list.length; i++){ var n = list[i]; if(n && n.id && n.title && (!n.until || n.until >= today)) return n; }
+  return null;
+}
+function showPromoPop(){
+  var pop = promoEl('promoPop'), v = promoEl('promoVid'), seen = '';
+  try{ var last = localStorage.getItem('smct_promo_closed'); promoHid = !!(last && Date.now() - parseInt(last) < 24*60*60*1000); seen = localStorage.getItem('smct_promo_seen') || ''; }catch(e){}
+  var fresh = !!(promoNotice && String(promoNotice.id) !== seen);   // 24시간 숨긴 뒤라도 새 공지가 올라오면 다시 보여 준다(그때 영상은 저절로 틀지 않는다)
+  if(!pop || (promoHid && !fresh) || (!PROMO_VIDEO && !promoNotice)){ afterPromoPop(0); return; }
+  promoNoticeShow();
+  var useVideo = !!(PROMO_VIDEO && v && v.play);
+  if(!useVideo) pop.classList.add('vpop-no-video');
+  pop.classList.add('on'); promoOpen = true; promoWas = true;
+  promoFit(); window.addEventListener('resize', promoFit);
+  document.addEventListener('keydown', promoKey);
+  if(!useVideo) return;
+  v.addEventListener('playing', function(){ promoEl('promoLoad').hidden = true; promoEl('promoPlay').hidden = true; v.controls = true; });
+  v.addEventListener('volumechange', function(){ if(!v.muted) promoEl('promoSound').hidden = true; });
+  v.addEventListener('timeupdate', function(){ if(!v.muted && !v.paused && v.volume > 0) promoHeard = true; });   // 소리가 실제로 난 적이 있는지
+  v.addEventListener('ended', function(){ promoIdle('다시 보기'); });
+  v.addEventListener('error', function(){ if(promoOpen && v.getAttribute('src')) promoIdle('영상 보기'); });
+  v.src = PROMO_SRC;
+  if(promoHid){ promoIdle('영상 보기'); return; }
+  if(document.hidden){ var w = function(){ if(!document.hidden){ document.removeEventListener('visibilitychange', w); promoAuto(); } }; document.addEventListener('visibilitychange', w); }   // 뒤에 열린 탭에서는 보일 때 시작
+  else promoAuto();
+}
+function promoNoticeShow(){   // 공지 칸 채우기(글자로만 넣는다)
+  var pop = promoEl('promoPop'); if(!pop || !promoNotice) return;
+  promoEl('promoNoticeK').textContent = (promoNotice.cat || '공지') + (promoNotice.date ? ' · ' + promoNotice.date : '');
+  promoEl('promoNoticeT').textContent = promoNotice.title;
+  promoEl('promoNoticeC').textContent = promoNotice.content || '';
+  promoEl('promoNoticeMore').href = 'notice.html?id=' + encodeURIComponent(promoNotice.id);
+  promoEl('promoNotice').hidden = false; pop.classList.add('vpop-has-notice');
+}
+// 창 크기 맞추기: 영상(16:9)을 뺀 나머지 높이를 재서, 창 전체가 화면 높이 안에 들어오도록 폭을 정한다.
+//   넓은 틀 → 넓은 틀(글 줄임) → 좁은 틀 → 좁은 틀(글 줄임) → 영상과 아랫줄만(가로로 든 휴대폰 같은 낮은 화면) 순서로
+//   들어오는 첫 번째를 쓰고, 끝내 안 들어오면 창 안에서 스크롤된다.
+function promoFit(){
+  var pop = promoEl('promoPop'), st = promoEl('promoStage');
+  if(!pop || !st || !promoOpen) return;
+  var card = pop.querySelector('.aipop-card'), cs = getComputedStyle(pop), cl = pop.classList;
+  var room = window.innerHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  cl.remove('vpop-wide', 'vpop-tight', 'vpop-short'); card.style.maxWidth = '';
+  if(cl.contains('vpop-no-video')) return;
+  var modes = [[1, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 0], [1, 0, 1], [0, 0, 1]];   // [넓은 틀, 글 줄임, 영상과 아랫줄만]
+  for(var i = 0; i < modes.length; i++){
+    var wide = modes[i][0], last = i === modes.length - 1, lo = wide ? 480 : 360, hi = wide ? 960 : 479;
+    cl.toggle('vpop-wide', !!wide); cl.toggle('vpop-tight', !!modes[i][1]); cl.toggle('vpop-short', !!modes[i][2]);
+    card.style.maxWidth = hi + 'px';
+    var nat = card.offsetWidth;   // 화면 폭이 허락하는 창 폭
+    if(wide && nat < lo) continue;   // 화면 폭이 모자라 넓은 틀을 못 쓴다
+    lo = Math.min(lo, nat);
+    var w = Math.min(hi, Math.floor((room - (card.offsetHeight - st.offsetHeight)) * 16 / 9));
+    if(w < lo && !last) continue;
+    card.style.maxWidth = Math.max(last ? 240 : lo, w) + 'px';   // 마지막 틀은 더 좁혀서라도 아랫줄까지 보이게 한다
+    if(card.offsetHeight <= room || last) break;
+    w = card.offsetWidth - Math.ceil((card.offsetHeight - room) * 16 / 9);   // 폭이 줄며 글이 더 접힌 만큼 한 번 더 줄여 본다
+    if(w >= lo){ card.style.maxWidth = w + 'px'; if(card.offsetHeight <= room) break; }
+  }
+}
+// 소리와 함께 틀어 보고, 브라우저가 막으면 소리 없이 튼다(영상을 누르면 소리). 그것도 막히면 대표 그림과 재생 단추를 보인다.
+function promoAuto(){
+  var v = promoEl('promoVid'); if(!v || !promoOpen) return;
+  promoVol(v); v.muted = false;
+  promoTry(v, function(){ promoEl('promoSound').hidden = true; }, function(){
+    if(!promoOpen) return;
+    v.muted = true;
+    promoTry(v, function(){ if(promoOpen && v.muted) promoEl('promoSound').hidden = false; }, function(){ if(promoOpen) promoIdle('영상 보기'); });
+  });
+}
+function promoTry(m, ok, no){
+  var p; try{ p = m.play(); }catch(e){ no(); return; }
+  if(p && p.then) p.then(ok, no); else ok();
+}
+function promoVol(m){ try{ m.volume = PROMO_VOL; }catch(e){} }
+function promoIdle(txt){   // 재생하고 있지 않을 때: 대표 그림 + 재생 단추(영상이 어떤 상태든 대표 그림이 보이도록 단추 바탕에 깐다)
+  var v = promoEl('promoVid'), b = promoEl('promoPlay'); if(!v || !b) return;
+  v.controls = false; if(!v.getAttribute('poster')) v.poster = PROMO_POSTER;
+  b.style.backgroundImage = 'linear-gradient(rgba(10,10,9,.34),rgba(10,10,9,.34)),url(' + PROMO_POSTER + ')';
+  promoEl('promoLoad').hidden = true; promoEl('promoSound').hidden = true;
+  promoEl('promoPlayTxt').textContent = txt; b.hidden = false;
+}
+function promoSoundOn(){   // 소리 없이 재생되던 영상에 소리를 켠다. 앞머리를 보던 중이면 음악 처음부터 다시 튼다
+  var v = promoEl('promoVid'); if(!v) return;
+  promoEl('promoSound').hidden = true;
+  promoVol(v); v.muted = false;
+  try{ if(v.currentTime < 20) v.currentTime = 0; }catch(e){}
+  promoTry(v, function(){}, function(){ if(promoOpen) promoIdle('영상 보기'); });
+}
+function promoPlayNow(){
+  var v = promoEl('promoVid'); if(!v) return;
+  promoEl('promoPlay').hidden = true; promoEl('promoLoad').hidden = false;
+  if(v.error){ try{ v.load(); }catch(e){} }
+  promoVol(v); v.muted = false;
+  promoTry(v, function(){ promoEl('promoSound').hidden = true; }, function(){ if(promoOpen) promoIdle('영상 보기'); });
+}
+function closePromoPop(keep){   // keep === false(24시간 숨기기)이면 음악도 멈춘다
+  var pop = promoEl('promoPop'), v = promoEl('promoVid');
+  if(!pop || !promoOpen) return;
+  promoOpen = false;
+  var t = 0, sounding = false, had = false;
+  if(v){ try{
+    had = !!v.getAttribute('src'); t = v.currentTime || 0;
+    sounding = had && promoHeard && !v.paused && !v.ended && !v.muted && v.volume > 0 && !(v.duration && t > v.duration - 2);   // 소리가 실제로 나던 중일 때만(끝나기 직전이면 잇지 않는다)
+  }catch(e){} }
+  pop.classList.remove('on');
+  window.removeEventListener('resize', promoFit);
+  document.removeEventListener('keydown', promoKey);
+  if(v && had){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} }   // 닫으면 영상 내려받기도 멈춘다
+  if(keep !== false && had && (sounding || !promoHid)) promoBgmStart(sounding, t);   // 소리가 나던 중이면 음악은 이어서, 아니면 켜는 단추만 남긴다(24시간 숨긴 방문자에게는 단추도 남기지 않는다)
+  afterPromoPop(350);
+}
+function closePromoPop24h(){
+  try{ localStorage.setItem('smct_promo_closed', Date.now().toString()); localStorage.setItem('smct_promo_seen', promoNotice ? String(promoNotice.id) : ''); }catch(e){}
+  closePromoPop(false);
+}
+function promoKey(e){ if(e.key === 'Escape' || e.keyCode === 27) closePromoPop(); }
+// ── 창을 닫은 뒤의 음악 ── 소리가 나던 중에 닫으면 음악만 이어서 들려준다(영상이 빠진 작은 음악 파일). 작은 단추로 끄고 켠다.
+function promoBgmStart(play, t){
+  var b = promoEl('promoBgm'); if(!b || !window.Audio) return;
+  if(!promoBgm){
+    promoBgm = new Audio(); promoBgm.preload = 'none'; promoBgm.src = PROMO_MUSIC;
+    promoBgm.addEventListener('playing', function(){ promoBgmUi(true); });
+    promoBgm.addEventListener('pause', function(){ promoBgmUi(false); });
+    promoBgm.addEventListener('ended', function(){ promoBgmUi(false); });
+    promoBgm.addEventListener('error', function(){ promoBgmUi(false); });
+  }
+  try{ var nav = document.querySelector('nav'); if(nav) b.style.top = Math.round(Math.max(0, nav.getBoundingClientRect().bottom) + 12) + 'px'; }catch(e){}
+  b.hidden = false; promoBgmUi(false);
+  if(!play) return;
+  promoVol(promoBgm);
+  var seek = function(){ try{ if(t > 0 && t < (promoBgm.duration || 1e9) - 1) promoBgm.currentTime = t; }catch(e){} };
+  if(promoBgm.readyState >= 1) seek(); else promoBgm.addEventListener('loadedmetadata', seek, { once: true });
+  promoTry(promoBgm, function(){}, function(){ promoBgmUi(false); });
+}
+function promoBgmToggle(){
+  if(!promoBgm) return;
+  if(!promoBgm.paused){ promoBgm.pause(); return; }
+  if(promoBgm.error){ try{ promoBgm.load(); }catch(e){} }
+  promoVol(promoBgm);
+  promoTry(promoBgm, function(){}, function(){ promoBgmUi(false); });
+}
+function promoBgmUi(on){
+  var b = promoEl('promoBgm'); if(!b) return;
+  b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  promoEl('promoBgmTxt').textContent = on ? '음악 끄기' : '음악 켜기';
+}
+// ── 팝업 포스터 (예전 알림창) ──
 function showPopup(){
+  var im = document.querySelectorAll('#popupOverlay img[data-src]'); for(var i = 0; i < im.length; i++){ im[i].src = im[i].getAttribute('data-src'); im[i].removeAttribute('data-src'); }
   var last = localStorage.getItem('smct_popup_closed');
   if(last && Date.now() - parseInt(last) < 24*60*60*1000){ showAiPop(); return; } // 포스터를 24시간 숨긴 경우엔 안내 창만
   document.getElementById('popupOverlay').classList.add('on');
@@ -931,7 +1197,7 @@ function viewPoster(src){
 function closeViewer(){
   document.getElementById('popupViewer').classList.remove('on');
 }
-setTimeout(showPopup, 1000);
+setTimeout(showFirstPop, 1000);
 
 </script>
 <script src="/chat.js" defer></script>
