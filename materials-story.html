@@ -257,6 +257,7 @@
   @media(min-width:1101px) and (max-width:1440px){.nav-links{gap:14px !important}.nav-links a{letter-spacing:1px !important}} /* 메뉴 '외벽 색상' 추가로 한 줄 유지 */
 @media(min-width:901px) and (max-width:1500px){.nav-links{gap:22px}}
 </style>
+<script src="/bgm.js?v=20261227b"></script>
 </head>
 <body>
 <div class="cursor" id="cursor"></div><div class="cursor-ring" id="cursorRing"></div>
@@ -1038,7 +1039,7 @@ function toggleMenu(){
   var menu=document.createElement('div'); menu.id='mobileMenu';
   menu.style.cssText='position:fixed;top:0;right:0;width:65%;height:100%;background:#0A0A0A;z-index:10000;padding:80px 24px 30px;border-left:1px solid rgba(184,149,42,.3);box-shadow:-5px 0 25px rgba(0,0,0,.5);overflow-y:auto;display:flex;flex-direction:column;';
   var items=[['index.html','홈'],['about.html','회사소개'],['services.html','사업분야'],['records.html','시공실적'],['portfolio.html','포트폴리오'],['materials-story.html','취급품목·신자재'],['certifications.html','면허·특허'],['notice.html','공지사항'],['contact.html','문의'],['interior.html','✦ AI 3D 견적',1],['color.html','✦ 외벽 색상',1]];
-  items.forEach(function(item){ var btn=document.createElement('button'); btn.type='button'; btn.textContent=item[1]; btn.style.cssText='display:block;width:100%;padding:16px 0;color:#E5E5E5;font-size:16px;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;cursor:pointer;letter-spacing:2px;font-family:inherit;'; if(item[2]){btn.style.color='#D4AF55';} btn.onclick=function(){location.href=item[0];}; menu.appendChild(btn); });
+  items.forEach(function(item){ var btn=document.createElement('button'); btn.type='button'; btn.textContent=item[1]; btn.style.cssText='display:block;width:100%;padding:16px 0;color:#E5E5E5;font-size:16px;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;cursor:pointer;letter-spacing:2px;font-family:inherit;'; if(item[2]){btn.style.color='#D4AF55';} btn.onclick = function(){ if(window.SMCT_BGM && SMCT_BGM.go) SMCT_BGM.go(item[0]); else location.href = item[0]; }; menu.appendChild(btn); });
   var closeBtn=document.createElement('button'); closeBtn.type='button'; closeBtn.textContent='✕ 닫기'; closeBtn.style.cssText='display:block;width:100%;padding:18px 0;color:#B8952A;font-size:13px;background:none;border:none;text-align:center;cursor:pointer;margin-top:20px;letter-spacing:2px;font-family:inherit;'; closeBtn.onclick=function(){menu.remove();}; menu.appendChild(closeBtn);
   document.body.appendChild(menu);
 }

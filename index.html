@@ -275,12 +275,12 @@
 .vpop-sound{position:absolute;inset:0 0 56px 0;z-index:1;margin:0;padding:0;border:0;background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vpop-pill{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 12px;border-radius:20px;background:rgba(22,21,20,.84);border:1px solid #D9B768;color:#F2EEE6;font-size:14px;font-weight:500;transition:background-color .15s}
 .vpop-sound:hover .vpop-pill{background:#161514}
-.vpop-pill svg,.vpop-bgm svg{width:18px;height:18px;flex:none;fill:none;stroke:#D9B768;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.vpop-pill svg{width:18px;height:18px;flex:none;fill:none;stroke:#D9B768;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .vpop-play{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;background:rgba(10,10,9,.34) center/cover no-repeat;font:inherit;font-size:14px;color:#F2EEE6;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .vpop-play i{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;background:#D9B768;transition:background-color .15s}
 .vpop-play:hover i{background:#E4C67E}
 .vpop-play svg{width:28px;height:28px;margin-left:5px;fill:#161514}
-.vpop-sound:focus-visible .vpop-pill,.vpop-play:focus-visible i,.vpop-bgm:focus-visible{outline:2px solid #D9B768;outline-offset:2px}
+.vpop-sound:focus-visible .vpop-pill,.vpop-play:focus-visible i{outline:2px solid #D9B768;outline-offset:2px}
 .vpop .aipop-body{padding:20px 24px}
 .vpop h3{margin-bottom:8px}
 .vpop .aipop-lead{margin-bottom:16px}
@@ -315,12 +315,8 @@
 .vpop-no-video .vpop-notice-c{-webkit-line-clamp:10}
 .vpop-no-video .aipop-foot{margin-top:0}
 @media(max-width:480px){.vpop .aipop-body{padding:16px 20px 20px}.vpop-notice{padding:14px 56px 2px 20px}}
-.vpop [hidden],.vpop-bgm[hidden]{display:none !important}
-/* 창을 닫은 뒤에도 음악이 이어질 때 남는 작은 단추 (윗메뉴 바로 아래 오른쪽) */
-.vpop-bgm{position:fixed;right:16px;top:84px;z-index:90;display:flex;align-items:center;gap:8px;height:40px;margin:0;padding:0 16px 0 12px;border-radius:20px;background:rgba(22,21,20,.92);border:1px solid rgba(217,183,104,.7);color:#F2EEE6;font:500 13px 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.35);transition:background-color .15s}
-.vpop-bgm:hover{background:#161514}
-.vpop-bgm.off{border-color:rgba(245,241,232,.24);color:rgba(242,238,230,.75)}
-.vpop-bgm.off svg{stroke:rgba(242,238,230,.6)}
+.vpop [hidden]{display:none !important}
+/* 창을 닫은 뒤에도 이어지는 음악과 「음악 끄기/켜기」 단추는 bgm.js 가 맡는다(모든 쪽 공용 — 단추 모양도 거기에 있다) */
 .popup-overlay{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);justify-content:center;align-items:flex-start;padding:30px 16px;overflow-y:auto}
 .popup-overlay.on{display:flex !important;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center}
 .popup-card{position:relative;max-width:380px;width:100%;cursor:pointer;transition:transform .3s}
@@ -416,9 +412,7 @@
     /* 「음악 끄기」 단추(오른쪽 위 84~112px)가 머리말 글과 겹치지 않게: 머리말을 "EST. 2022 —"에서 끊어 첫 줄 옆에 단추가 오게 하고(둘째 줄은 117px부터), 단추는 얇게(누르는 자리는 44px) */
     .hero{padding-top:98px !important}
     .eb-br{display:inline}
-    .vpop-bgm{height:28px;min-height:0 !important;padding:0 12px 0 9px;gap:6px;font-size:12px}
-    .vpop-bgm::after{content:"";position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
-    .vpop-bgm svg{width:16px;height:16px}
+    /* 휴대폰의 얇은 「음악 켜기/끄기」 단추(28px) 모양은 bgm.js 에 있다 */
     /* 키 작은 화면에서는 글 사이 간격과 설명 글자를 줄여, 설명 글이 떠 있는 단추 밑으로 들어가지 않고 단추·숫자가 첫 화면에 들어오게 한다.
        보이는 높이 610px 이하에서 가장 좁고 690px부터는 원래 값(앞의 vh 값은 svh를 모르는 브라우저용: 720~840px) */
     .hero-eyebrow{margin-bottom:clamp(10px,11.67vh - 74px,24px);margin-bottom:clamp(10px,17.5svh - 96.75px,24px)}
@@ -450,6 +444,7 @@ if('serviceWorker' in navigator){
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="pragma" content="no-cache">
 <meta http-equiv="expires" content="0">
+<script src="/bgm.js?v=20261227b"></script>
 </head>
 <body>
 
@@ -462,7 +457,7 @@ if('serviceWorker' in navigator){
         <p class="vpop-notice-h"><span class="vpop-notice-k" id="promoNoticeK">공지</span><span class="vpop-notice-t" id="promoNoticeT"></span></p>
         <p class="vpop-notice-c" id="promoNoticeC"></p>
       </div>
-      <a class="vpop-notice-more" id="promoNoticeMore" href="notice.html">공지 전체 보기 ›</a>
+      <a class="vpop-notice-more" id="promoNoticeMore" href="notice.html" onclick="return promoGo(this)">공지 전체 보기 ›</a>
     </div>
     <div class="vpop-stage" id="promoStage">
       <video id="promoVid" playsinline webkit-playsinline preload="none" controlslist="nodownload noplaybackrate" disablepictureinpicture oncontextmenu="return false" aria-label="홍보 영상 — 시대를 고쳐 짓다"></video>
@@ -476,12 +471,12 @@ if('serviceWorker' in navigator){
         <h3>시대를 고쳐 짓다</h3>
         <p class="aipop-lead"><span class="vpop-desc">조선의 기와집에서 오늘의 빌딩까지, 시대마다 다른 집을 고쳐 짓는 이야기입니다.</span><span class="vpop-ai">AI로 만든 연출 영상입니다.</span></p>
       </div>
-      <a class="aipop-go" href="portfolio.html">실제 시공 사례 보기</a>
+      <a class="aipop-go" href="portfolio.html" onclick="return promoGo(this)">실제 시공 사례 보기</a>
       <div class="aipop-foot"><button class="aipop-24" onclick="closePromoPop24h()">24시간 동안 보지 않기</button><a href="tel:062-522-1212">문의 062-522-1212</a></div>
     </div>
   </div>
 </div>
-<button class="vpop-bgm off" id="promoBgm" type="button" onclick="promoBgmToggle()" aria-pressed="false" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13.5V4l7.5-1.5V12"/><circle cx="5" cy="13.5" r="2"/><circle cx="12.5" cy="12" r="2"/></svg><span id="promoBgmTxt">음악 켜기</span></button>
+<!-- 「음악 끄기/켜기」 단추(#promoBgm)는 bgm.js 가 만든다 -->
 <!-- 팝업 포스터 (예전 알림창 — 꺼 둠. 그림은 켰을 때만 읽는다) -->
 <div class="popup-overlay" id="popupOverlay">
   <button class="popup-close" id="popupClose" onclick="closePopup()">×</button>
@@ -1020,7 +1015,7 @@ function toggleMenu(){
     btn.textContent = item[1];
     btn.style.cssText = 'display:block;width:100%;padding:16px 0;color:#E5E5E5;font-size:16px;background:none;border:none;border-bottom:1px solid rgba(255,255,255,.06);text-align:left;cursor:pointer;letter-spacing:2px;font-family:inherit;touch-action:manipulation;';
     if(item[2]){ btn.style.color = '#D4AF55'; }
-    btn.onclick = function(){ location.href = item[0]; };
+    btn.onclick = function(){ if(window.SMCT_BGM && SMCT_BGM.go) SMCT_BGM.go(item[0]); else location.href = item[0]; };
     menu.appendChild(btn);
   });
   var closeBtn = document.createElement('button');
@@ -1037,9 +1032,10 @@ function toggleMenu(){
 // 2026-12-27 대표님 지시: 들어오면 창 하나만 먼저 띄운다 — 공지(공지사항 글쓰기에서 '첫 화면 창에 띄우기'로 표시한 글) + 홍보 영상(저절로 재생).
 //   예전 알림창 셋(포스터 → AI 인테리어 안내 → 외벽 색상 안내)은 지우지 않고 꺼 두었다. 다시 켜려면 OLD_POPUPS 를 true 로(첫 화면 창을 닫으면 예전 순서대로 이어 뜬다).
 //   영상을 빼고 공지만 띄우려면 PROMO_VIDEO 를 false 로, 첫 화면 창을 아예 끄려면 FIRST_POP 을 false 로.
+//   창을 닫은 뒤의 음악(다른 메뉴로 넘어가도 이어 듣기)은 bgm.js 의 SMCT_BGM 이 맡는다. 음악 파일 주소도 거기에 있다.
 var FIRST_POP = true, PROMO_VIDEO = true, OLD_POPUPS = false;
-var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_MUSIC = 'images/promo/smct-eras-music.mp4?v=20261227', PROMO_VOL = .6;
-var promoNotice = null, promoBgm = null, promoOpen = false, promoHid = false, promoWas = false, promoHeard = false;
+var PROMO_SRC = 'images/promo/smct-eras-221s.mp4?v=20261227', PROMO_POSTER = 'images/promo/smct-eras-poster.jpg?v=20261227', PROMO_VOL = .6;
+var promoNotice = null, promoOpen = false, promoHid = false, promoWas = false, promoHeard = false;
 function promoEl(id){ return document.getElementById(id); }
 function afterPromoPop(ms){ if(OLD_POPUPS) setTimeout(showPopup, ms); }   // 예전 알림창을 다시 켰을 때만 이어서 뜬다
 function showFirstPop(){
@@ -1067,11 +1063,14 @@ function showPromoPop(){
   var pop = promoEl('promoPop'), v = promoEl('promoVid'), seen = '';
   try{ var last = localStorage.getItem('smct_promo_closed'); promoHid = !!(last && Date.now() - parseInt(last) < 24*60*60*1000); seen = localStorage.getItem('smct_promo_seen') || ''; }catch(e){}
   var fresh = !!(promoNotice && String(promoNotice.id) !== seen);   // 24시간 숨긴 뒤라도 새 공지가 올라오면 다시 보여 준다(그때 영상은 저절로 틀지 않는다)
-  if(!pop || (promoHid && !fresh) || (!PROMO_VIDEO && !promoNotice)){ afterPromoPop(0); return; }
+  var bgmOn = !!(window.SMCT_BGM && SMCT_BGM.isOn()), tabSeen = false;   // 다른 메뉴를 돌다가 음악이 켜진 채 홈으로 돌아온 경우
+  try{ tabSeen = sessionStorage.getItem('smct_promo_tab') === '1'; }catch(e){}
+  if(!pop || (promoHid && !fresh) || (!PROMO_VIDEO && !promoNotice) || (bgmOn && tabSeen)){ afterPromoPop(0); return; }   // 음악이 나는 중이고 이 탭에서 창을 이미 봤으면 다시 띄우지 않는다
   promoNoticeShow();
   var useVideo = !!(PROMO_VIDEO && v && v.play);
   if(!useVideo) pop.classList.add('vpop-no-video');
   pop.classList.add('on'); promoOpen = true; promoWas = true;
+  try{ sessionStorage.setItem('smct_promo_tab', '1'); }catch(e){}
   promoFit(); window.addEventListener('resize', promoFit);
   document.addEventListener('keydown', promoKey);
   if(!useVideo) return;
@@ -1081,7 +1080,7 @@ function showPromoPop(){
   v.addEventListener('ended', function(){ promoIdle('다시 보기'); });
   v.addEventListener('error', function(){ if(promoOpen && v.getAttribute('src')) promoIdle('영상 보기'); });
   v.src = PROMO_SRC;
-  if(promoHid){ promoIdle('영상 보기'); return; }
+  if(promoHid || bgmOn){ promoIdle('영상 보기'); return; }   // 음악이 나는 중이면 영상은 저절로 틀지 않는다(소리가 겹치지 않게)
   if(document.hidden){ var w = function(){ if(!document.hidden){ document.removeEventListener('visibilitychange', w); promoAuto(); } }; document.addEventListener('visibilitychange', w); }   // 뒤에 열린 탭에서는 보일 때 시작
   else promoAuto();
 }
@@ -1168,7 +1167,10 @@ function closePromoPop(keep){   // keep === false(24시간 숨기기)이면 음�
   window.removeEventListener('resize', promoFit);
   document.removeEventListener('keydown', promoKey);
   if(v && had){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} }   // 닫으면 영상 내려받기도 멈춘다
-  if(keep !== false && had && (sounding || !promoHid)) promoBgmStart(sounding, t);   // 소리가 나던 중이면 음악은 이어서, 아니면 켜는 단추만 남긴다(24시간 숨긴 방문자에게는 단추도 남기지 않는다)
+  if(window.SMCT_BGM){   // 음악은 bgm.js 가 맡는다
+    if(keep === false) SMCT_BGM.stop();
+    else if(had && (sounding || !promoHid)) SMCT_BGM.start(sounding, t);   // 소리가 나던 중이면 음악은 이어서, 아니면 켜는 단추만 남긴다(24시간 숨긴 방문자에게는 단추도 남기지 않는다)
+  }
   afterPromoPop(350);
 }
 function closePromoPop24h(){
@@ -1176,35 +1178,11 @@ function closePromoPop24h(){
   closePromoPop(false);
 }
 function promoKey(e){ if(e.key === 'Escape' || e.keyCode === 27) closePromoPop(); }
-// ── 창을 닫은 뒤의 음악 ── 소리가 나던 중에 닫으면 음악만 이어서 들려준다(영상이 빠진 작은 음악 파일). 작은 단추로 끄고 켠다.
-function promoBgmStart(play, t){
-  var b = promoEl('promoBgm'); if(!b || !window.Audio) return;
-  if(!promoBgm){
-    promoBgm = new Audio(); promoBgm.preload = 'none'; promoBgm.src = PROMO_MUSIC;
-    promoBgm.addEventListener('playing', function(){ promoBgmUi(true); });
-    promoBgm.addEventListener('pause', function(){ promoBgmUi(false); });
-    promoBgm.addEventListener('ended', function(){ promoBgmUi(false); });
-    promoBgm.addEventListener('error', function(){ promoBgmUi(false); });
-  }
-  try{ var nav = document.querySelector('nav'); if(nav) b.style.top = Math.round(Math.max(0, nav.getBoundingClientRect().bottom) + 12) + 'px'; }catch(e){}
-  b.hidden = false; promoBgmUi(false);
-  if(!play) return;
-  promoVol(promoBgm);
-  var seek = function(){ try{ if(t > 0 && t < (promoBgm.duration || 1e9) - 1) promoBgm.currentTime = t; }catch(e){} };
-  if(promoBgm.readyState >= 1) seek(); else promoBgm.addEventListener('loadedmetadata', seek, { once: true });
-  promoTry(promoBgm, function(){}, function(){ promoBgmUi(false); });
-}
-function promoBgmToggle(){
-  if(!promoBgm) return;
-  if(!promoBgm.paused){ promoBgm.pause(); return; }
-  if(promoBgm.error){ try{ promoBgm.load(); }catch(e){} }
-  promoVol(promoBgm);
-  promoTry(promoBgm, function(){}, function(){ promoBgmUi(false); });
-}
-function promoBgmUi(on){
-  var b = promoEl('promoBgm'); if(!b) return;
-  b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  promoEl('promoBgmTxt').textContent = on ? '음악 끄기' : '음악 켜기';
+// ── 창을 닫은 뒤의 음악 ── bgm.js(SMCT_BGM)가 맡는다: 소리가 나던 중에 닫으면 음악만 이어서 들려주고, 다른 메뉴로 넘어가도 이어진다. 작은 단추로 끄고 켠다.
+function promoGo(a){   // 창 안의 링크(시공 사례 · 공지 전체 보기)로 넘어갈 때: 영상 소리를 음악으로 넘겨준 뒤 간다
+  closePromoPop();
+  if(window.SMCT_BGM && SMCT_BGM.go){ SMCT_BGM.go(a.href); return false; }
+  return true;
 }
 // ── 팝업 포스터 (예전 알림창) ──
 function showPopup(){
