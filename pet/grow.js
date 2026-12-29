@@ -8,7 +8,9 @@ const rnd=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 const drift=(t,step,seed)=>{const i=Math.floor(t/step),f=sm(((t/step)-i-.55)/.45);return (rnd(i+seed)*2-1)*(1-f)+(rnd(i+1+seed)*2-1)*f}
 const low={turtle:.6,snake:.62,whale:.8,chameleon:.75,lizard:.8}
 // 동작마다 걸리는 시간과, 몸 밖으로 더 필요한 자리(위, 옆). 키가 1이다.
-const room={idle:[0,.06,.08],talk:[0,.07,.08],love:[4000,.2,.14],eat:[5200,.42,.14],ball:[5400,.5,.45],wash:[5000,.24,.26],sulk:[8000,.08,.1],show1:[4000,.42,.24],show2:[4000,.24,.3],show3:[4400,.6,.5],doze:[4600,.08,.12],sleep:[0,.1,.06]}
+const room={idle:[0,.06,.08],talk:[0,.07,.08],love:[4000,.2,.14],eat:[5200,.42,.14],ball:[5400,.5,.45],wash:[5000,.24,.26],sulk:[8000,.08,.1],show1:[4000,.42,.24],show2:[4000,.24,.3],show3:[4400,.6,.5],doze:[4600,.08,.12],sleep:[0,.1,.06],ride:[0,.24,.2]}
+// 자는 그림의 이름: 노년은 old, 환상의 동물은 myth, 나머지는 grown
+const nap=look=>{const [k,s]=look.split('_');return k+'_'+(s==='old'||s==='myth'?s:'grown')+'_sleep'}
 let list={}
 const kindOf=k=>k.split('_')[0]
 const ready=typeof fetch==='undefined'||typeof document==='undefined'?Promise.resolve():fetch('img/grow/list.json'+tag).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{list=j||{}})
@@ -36,6 +38,8 @@ function pose(act,t,kind,seed,weights){
  if(act==='sleep'){s.breath=2.2*sin(t,4.2);s.sy=1+.018*sin(t,4.2);return s}
  alive(s,t,seed,['idle','talk'].includes(act)?1:.25)
  if(kind==='whale')s.hop+=.022*sin(t,4.1)+.022
+ // 환상의 동물은 구름을 타고 다닌다.
+ if(act==='ride'){s.hop+=.12+.02*sin(t,2.6);s.rot+=.022*sin(t,3.4);s.tail+=.12*sin(t,1.7);s.fin+=.16*sin(t,1.5)}
  if(kind==='snake')s.hr+=.05*sin(t,4.4)
  if(act==='talk'){
   if(weights){s.wide=Math.min(1,weights[1]*1.2);s.open=Math.min(1,weights[4]+weights[2]*.5);s.round=Math.min(1,weights[3]*1.15)*Math.max(0,1-s.open*1.5)}
@@ -149,12 +153,12 @@ function bind(p,unit){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,two&&!unit?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
  }else gl.bindTexture(gl.TEXTURE_2D,p.tex)
 }
-const need=(look,act)=>{const m=list[look],[k,s]=look.split('_'),l=[];if(act!=='sleep'){l.push(pic(look));if(m.face)l.push(pic(look+'_face'))}
- if(act==='sleep'||act==='doze')l.push(pic(k+'_'+(s==='old'?'old':'grown')+'_sleep'));if(act==='eat')l.push(pic('prop_'+k));if(act==='ball')l.push(pic('prop_ball'));return l}
+const need=(look,act)=>{const m=list[look],k=kindOf(look),l=[];if(act!=='sleep'){l.push(pic(look));if(m.face)l.push(pic(look+'_face'))}
+ if(act==='sleep'||act==='doze')l.push(pic(nap(look)));if(act==='eat')l.push(pic('prop_'+k));if(act==='ball')l.push(pic('prop_ball'));return l}
 // 몸 한 번 그리기. 빠른 순간은 여러 번 겹쳐 잔상을 만든다.
 function body(look,g,s,alpha,add,sleep){
- const m=list[look],[k,st]=look.split('_'),c=sleep?.5:mid(m),asp=sleep?m.sleep[0]:m.asp,f=(x,y)=>[(x-c)*asp,1-y],scale=sleep&&g.act==='doze'?m.sleep[1]/m.k:1
- bind(sleep?pic(k+'_'+(st==='old'?'old':'grown')+'_sleep'):pic(look),0)
+ const m=list[look],k=kindOf(look),c=sleep?.5:mid(m),asp=sleep?m.sleep[0]:m.asp,f=(x,y)=>[(x-c)*asp,1-y],scale=sleep&&g.act==='doze'?m.sleep[1]/m.k:1
+ bind(sleep?pic(nap(look)):pic(look),0)
  gl.blendFunc(gl.ONE,add?gl.ONE:gl.ONE_MINUS_SRC_ALPHA)
  const cs=Math.cos(2*Math.PI*s.turn),h=m.head
  gl.uniform2f(at.C,c,asp);gl.uniform4f(at.H,...(sleep?[0,9]:f(h[0],h[1])),h[2]*m.asp,h[3]);gl.uniform1f(at.soft,k==='snake'?2.6:1.1)
@@ -168,7 +172,7 @@ function body(look,g,s,alpha,add,sleep){
   mode=1;bind(pic(look+'_face'),1);const F=m.face,b=m.box,j=globalThis.Face.lipOf(look),o=Math.min(1,s.open)
   gl.uniform4f(at.X,b[0],b[1],b[2]-b[0],b[3]-b[1]);gl.uniform2f(at.Z,F.w,F.h);F.at.forEach((p,i)=>gl.uniform2f(at['A'+i],...p));gl.uniform3f(at.J,.86+.14*o,.1+.9*o,Math.min(1,o/.12));gl.uniform2f(at.lip,j[0]*1080,j[1]*1440)
  }else if(!sleep){mode=2;gl.uniform4f(at.E,...m.eye);gl.uniform2f(at.ER,...m.eyer);gl.uniform4f(at.N,...m.mouth)}
- const gape={parrot:1.1,whale:.42,lizard:.42,chameleon:.42,snake:.6}[k]||1
+ const gape={parrot:1.1,whale:.42,lizard:.42,chameleon:.42,snake:.6}[k]||.7
  gl.uniform1f(at.mode,mode);gl.uniform3f(at.M,mode===2?Math.min(1,s.open+s.wide*.2+s.round*.4)*gape:s.open,s.wide,s.round)
  gl.drawElements(gl.TRIANGLES,NX*NY*6,gl.UNSIGNED_SHORT,0)
 }
@@ -177,7 +181,12 @@ function where(s,m,x,y,head=true){
  if(head){const a=(m.head[0]-mid(m))*m.asp,v=1-m.head[1]-m.head[3]*.88,c=Math.cos(-s.hr),n=Math.sin(-s.hr);let u=x+s.yaw*m.head[2]*m.asp*.14-a,w=y+s.pitch*m.head[3]*.11-v;x=a+u*c-w*n+s.hx;y=v+u*n+w*c+s.hy}
  x+=s.lean*Math.max(0,y)**1.5;return [x*s.sx+s.x,y*s.sy+s.hop]
 }
-let puff
+let puff,mist
+// 발밑 구름의 한 뭉치: 가장자리가 스르르 옅어진다.
+function mistBall(){
+ if(mist)return mist
+ mist=document.createElement('canvas');mist.width=mist.height=128;const c=mist.getContext('2d'),g=c.createRadialGradient(64,56,6,64,64,63);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#fffffff0');g.addColorStop(.78,'#eef2fb9c');g.addColorStop(1,'#dfe6f600');c.fillStyle=g;c.fillRect(0,0,128,128);return mist
+}
 function foamBall(){
  if(puff)return puff
  puff=document.createElement('canvas');puff.width=puff.height=96;const c=puff.getContext('2d'),g=c.createRadialGradient(38,32,4,48,48,46);g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#f7f9fd');g.addColorStop(.86,'#d9e0ee');g.addColorStop(1,'#c3cde0');c.fillStyle=g;c.beginPath();c.arc(48,48,46,0,7);c.fill();return puff
@@ -185,6 +194,10 @@ function foamBall(){
 function extras(b,s,t,W,H,g){
  const m=list[b.look],k=kindOf(b.look),c=b.ctx,X=x=>(x+g.half)/(2*g.half)*W,Y=y=>(g.tall-y)/(g.tall+g.base)*H,U=W/(2*g.half),cx=(m.head[0]-mid(m))*m.asp,cy=1-m.head[1]
  const put=(im,x,y,w,a=0,al=1)=>{const h=w*im.height/im.width;c.save();c.globalAlpha=al;c.translate(X(x),Y(y));c.rotate(a);c.drawImage(im,-w*U/2,-h*U/2,w*U,h*U);c.restore()}
+ if(b.act==='ride'){
+  const im=mistBall(),w=Math.max(.32,m.asp*.47)
+  for(let i=0;i<26;i++){const back=i<11,q=back?i/10*2-1:(i-11)/14*2-1,r=(back?.12:.1)*(1-.45*q*q)*(.85+.4*rnd(i+5));put(im,q*w*(back?.86:1)+.008*sin(t,3.1,rnd(i)),s.hop-(back?.02:.06)+.018*(1-q*q)*sin(t,2.3,rnd(i+9)),2*r,0,.92)}
+ }
  if(b.act==='ball'){const p=ballAt(t,m);put(pic('prop_ball').img,p.x,p.y,p.r*2,p.a*.35)}
  if(b.act==='eat'){
   const im=pic('prop_'+k).img,mouth=m.mouth?[(m.mouth[0]-mid(m))*m.asp,1-m.mouth[1]]:(()=>{const l=globalThis.Face.lipOf(b.look),q=m.box;return [((l[0]*1080-q[0])/(q[2]-q[0])-mid(m))*m.asp,1-(l[1]*1440-q[1])/(q[3]-q[1])]})()
@@ -265,7 +278,7 @@ function canvas(look,act,at){
 globalThis.Grow={ready,canvas,
  // 밥·공·자는 그림을 미리 받아 두면 누르자마자 움직인다.
  warm(look){if(list[look])for(const n of Object.keys(room))need(look,n)},
- size,pose,ballAt,acts:Object.keys(room),get looks(){return Object.keys(list)},meta:k=>list[k],get ok(){return !dead},use(j){list=j},
+ size,pose,ballAt,acts:Object.keys(room).filter(n=>n!=='ride'),get looks(){return Object.keys(list)},meta:k=>list[k],get ok(){return !dead},use(j){list=j},
  // 나이에 맞는 모습 이름: 아기는 dog, 자라면 dog_teen처럼 부른다.
- look:(species,stage)=>stage&&stage!=='baby'&&list[species+'_'+stage]?species+'_'+stage:species}
+ look:(species,stage)=>stage&&stage!=='baby'&&list[species+'_'+stage]?species+'_'+stage:stage==='myth'&&list[species+'_adult']?species+'_adult':species}
 })()

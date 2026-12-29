@@ -11,8 +11,43 @@ function ageOf(p,t){
 function farewellDay(p,t){
  return p.farewellAt==null?0:Math.min(10,1+Math.floor(Math.max(0,t-p.farewellAt)/D))
 }
+// 환상의 동물: 어른(18살)이 되면 가끔 꿈꾸고, 스무 살부터 원할 때 변한다. 이름과 기억은 그대로다.
+const MYTH={
+ dog:{name:'불개',say:'와, 나도 불개가 돼서 해님이랑 달리고 싶다!',tale:'해를 쫓아 달린다는 우리나라 이야기 속 개예요.'},
+ cat:{name:'백호',say:'나도 백호가 돼서 눈밭을 멋지게 걷고 싶다.',tale:'서쪽을 지킨다는 이야기 속 흰 호랑이예요.'},
+ rabbit:{name:'옥토끼',say:'나도 옥토끼가 돼서 달에서 떡방아 찧고 싶다!',tale:'달에서 방아를 찧는다는 이야기 속 토끼예요.'},
+ parrot:{name:'불사조',say:'나도 불사조가 돼서 노을보다 예쁘게 날고 싶다!',tale:'빛 속에서 다시 태어난다는 이야기 속 새예요.'},
+ whale:{name:'하늘고래',say:'나도 하늘고래가 돼서 구름 바다를 헤엄치고 싶다.',tale:'아주 옛날 책에 나오는 커다란 물고기 곤을 닮은, 하늘을 헤엄치는 고래예요.'},
+ turtle:{name:'현무',say:'나도 현무가 돼서 우리 집을 든든하게 지키고 싶다.',tale:'북쪽을 지킨다는 이야기 속 거북이예요. 작은 뱀 친구와 늘 같이 다녀요.'},
+ lizard:{name:'용',say:'와, 나도 용이 돼서 구름 사이를 날고 싶다!',tale:'구름과 비를 부른다는 이야기 속 동물이에요.'},
+ chameleon:{name:'기린',say:'나도 기린이 돼서 오색 빛깔로 반짝이고 싶다.',tale:'목이 긴 기린이 아니라, 좋은 일이 생길 때 나타난다는 이야기 속 오색 동물이에요.'},
+ snake:{name:'깃털뱀',say:'나도 깃털이 생겨서 바람을 타고 싶다.',tale:'먼 나라 옛이야기에 나오는, 깃털이 달린 뱀이에요.'},
+ monkey:{name:'원숭이 임금',say:'나도 구름을 타고 훌쩍 날아 보고 싶다!',tale:'구름을 타고 다닌다는 옛이야기 속 원숭이예요.'}}
+const WONDER=['요즘 자꾸 이런 꿈을 꿔. 저 그림자는 누굴까?','나는 더 크면 어떤 모습이 될까?']
+// 지금 어디쯤인가. young 아직 어림, dream 꿈꾸는 중(k: 구름이 또렷한 만큼 0~1), ready 이제 고를 수 있음, on 변한 모습, keep 지금 모습 그대로
+function myth(p,t){
+ const a=ageOf(p,t),k=Math.min(1,Math.max(0,(a-18)/2)),left=Math.max(0,Math.ceil((p.bornAt+(p.youth||0)+105*D-t)/D))
+ const state=a<18?'young':a<20?'dream':p.myth==='on'?'on':p.farewellAt!=null||p.passed?'off':p.myth==='keep'?'keep':'ready'
+ return {state,k,left,name:MYTH[p.species].name}
+}
+// 상상 구름에 담을 것. 자거나 쉬거나 투정 부릴 때, 이별을 준비할 때는 꿈 이야기를 하지 않는다. i는 말을 고르는 번호다.
+function dream(p,t,i=0){
+ const q=tick(p,t),m=myth(q,t)
+ if(q.passed||q.farewellAt!=null||q.rest||q.sitting||q.sleeping||q.myth||mood(q)||!['dream','ready'].includes(m.state))return null
+ return {k:m.k,say:m.k<.4&&i%2?WONDER[(i>>1)%2]:MYTH[p.species].say}
+}
+// 변하기(on)와 지금 모습 그대로(keep). 기한도 불이익도 없고 언제든 다시 바꾼다.
+function evolve(p,t,to){
+ const q=tick(p,t),reject=reason=>({pet:q,reason})
+ if(ageOf(q,t)<20)return reject('스무 살이 되면 고를 수 있어요.')
+ if(q.passed||q.farewellAt!=null)return reject('이별을 준비하는 동안에는 바꿀 수 없어요.')
+ if(to==='on'&&q.rest)return reject('병원에서 하루 푹 쉬고 나서 해요.')
+ if(to==='on'&&q.sleeping)return reject('지금은 자고 있어요. 일어나면 같이 해요.')
+ return {pet:{...q,myth:to},reason:''}
+}
 function stageOf(p,t){
  const a=ageOf(p,t)
+ if(p.myth==='on'&&a>=20)return 'myth'
  return farewellDay(p,t)?'old':a<5?'baby':a<18?'teen':'adult'
 }
 function level(p,t){
@@ -252,9 +287,9 @@ const MUST=Object.freeze([
 ])
 const SECRET=/비밀번호|패스워드|password|카드\s*번호|계좌|통장\s*번호|주민\s*번호|\d{6}\s*-\s*\d{7}|(?:\d[\s-]?){10,}/i
 function buildPrompt(p,memories,chats,text,t){
- const q=tick(p,t),nick=nicks(p.tally)[0]?.name
+ const q=tick(p,t),nick=nicks(p.tally)[0]?.name,way=myth(q,t)
  return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 별명이 있으면 그 별명다운 모습을 가끔만 살짝 내비쳐. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
- 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),...(nick?{별명:nick}:{}),
+ 종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),...(nick?{별명:nick}:{}),...(way.state==='on'?{모습:'환상의 동물 '+way.name+'(으)로 변한 모습. 이름과 기억은 그대로'}:way.state==='dream'?{꿈:'스무 살이 되면 '+way.name+' 모습이 되고 싶어 함. 묻지 않으면 먼저 꺼내지 말고 조르지 않기'}:{}),
  상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
  배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
@@ -270,7 +305,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks}
+const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

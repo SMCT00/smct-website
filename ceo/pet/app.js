@@ -273,6 +273,10 @@ function home(q){
  const first=nudge?.kind==='first'?nudge.step:''
  $('#guideBox').hidden=!first
  if(first)$('#guideBox').replaceChildren(el('b','처음 만난 날이에요. 차례대로 해 봐요'),...[['feed','밥 주기'],['talk','말 걸기'],['game','게임 한 판']].map(([k,label],i)=>el('span',(lists.first?.[k]?'✓ ':(i+1)+' ')+label,k===first?'now':lists.first?.[k]?'done':'')),button('안내 그만 보기',()=>save('first',{skip:true})))
+ // 스무 살이 되면 환상의 동물로 변할지 고를 수 있다. 고르기 전까지 조용히 놓아둔다.
+ const way=E.myth(q,t),ready=!!globalThis.Myth&&way.state==='ready'&&!q.sleeping&&!q.rest
+ $('#evolve').hidden=!ready
+ if(ready)$('#evolve').replaceChildren(el('b',q.name+'의 꿈'),el('span','이제 '+Myth.iga(way.name)+' 될 수 있어요.'),button('보러 가기',()=>evolve()))
  $('#words').classList.toggle('hint',first==='talk');$('nav a[href="#games"]').classList.toggle('hint',first==='game')
  // 한 걸음을 마치면 방금 한 말을 잠깐 보여 준 뒤 다음 걸음을 말해 준다.
  if(first!==firstShown){firstShown=first;if(first&&speech)setTimeout(()=>{if(lists.nudge?.step===first&&page==='home'&&!session&&!busy){speech='';route()}},4500)}
@@ -296,6 +300,11 @@ function home(q){
   const b=button('',()=>care('clean'))
   b.setAttribute('aria-label','똥 치우기');b.append(icon('poop'));$('#mess').append(b)
  }
+}
+// 환상의 동물 고르기. look이면 저장하지 않고 변하는 장면만 본다.
+function evolve(look){
+ const pet={species:P.species,name:P.name}
+ silence();Myth.open(pet,{look,choose:to=>save('evolve',{to}),done:()=>{if($('#sound').checked)globalThis.Games?.ding()}})
 }
 function choose(k){
  const options={feed:['밥','간식'],play:['개인기','공놀이','간지럼','산책','게임']}[k]
@@ -326,11 +335,20 @@ async function walk(place){
  setTimeout(()=>{if(P?.id===pet.id&&page==='home'&&!session&&!$('dialog[open]')){World.open(pet.species,place,pet.name);hearts()}},10600)
 }
 if(globalThis.World)World.onwalk=place=>{location.hash='home';run(()=>walk(place))}
+// 어른이 되면 가끔 상상 구름이 떠오른다. 처음은 화면을 연 지 1분쯤 뒤, 그다음은 3~5분에 한 번.
+let dreamAt=Date.now()+50000,dreams=Math.floor(Math.random()*4)
+function dreaming(){
+ const d=globalThis.Myth&&Date.now()>=dreamAt&&E.dream(P,now(),dreams)
+ if(!d)return false
+ dreamAt=Date.now()+180000+Math.random()*120000;dreams++
+ Myth.cloud($('#scene'),P.species,d.k);$('#speech').textContent=d.say;tell(d.say);return true
+}
 // 가만히 두어도 가끔 개인기를 부리거나 계절 이야기를 꺼낸다.
 let idleAt=Date.now()+20000
 setInterval(()=>{
  if(document.hidden||page!=='home'||!P||session||P.sleeping||P.rest||Date.now()<idleAt||$('dialog[open]'))return
  idleAt=Date.now()+25000+Math.random()*25000
+ if(dreaming())return
  if(!globalThis.Film?.show(lookOf(P))||!globalThis.World||E.tick(P,now()).sulking||Math.random()<.5)return
  $('#speech').textContent=World.line(now(),{...P,...World.here()})
 },3000)
@@ -380,7 +398,7 @@ function preview(){
  const age=Number($('#age').value),t=now()
  const days=age<=10?age*3:age<=20?30+(age-10)*7.5:age<=30?105+(age-20)*73:835-3650*Math.log((40-age)/10)
  const q=E.create(P.species,P.name,P.owner,t-Math.ceil(days*E.D))
- q.persona=P.persona; q.lastAt=t
+ q.persona=P.persona; q.myth=P.myth; q.lastAt=t
  const pic=el('div',null,'preview')
  pic.append(art(q.species,E.stageOf(q,t)))
  $('#example').replaceChildren(el('h3',age+'살 · '+E.voiceOf(q,t)),el('p',E.want(q,t).say),pic)
@@ -391,12 +409,12 @@ function memorial(){
  box.replaceChildren(el('h1','AI 추모관'),el('p','함께한 날들을 이곳에 고이 간직해요.'))
  if(q.passed&&!all.some(m=>m.id===q.id)){
   if(!lists.memory||!lists.memorial){box.append(el('p','추억을 모으고 있어요.'));return}
-  all.unshift({id:q.id,name:q.name,species:q.species,at:q.lastAt,bornAt:q.bornAt,moments:records('memory').filter(m=>m.kind==='moment').map(m=>m.text)})
+  all.unshift({id:q.id,name:q.name,species:q.species,myth:q.myth==='on',at:q.lastAt,bornAt:q.bornAt,moments:records('memory').filter(m=>m.kind==='moment').map(m=>m.text)})
  }
  if(!all.length)box.append(el('p','아직 떠난 친구가 없어요.'))
  for(const m of all){
   const a=el('article'),pic=el('div',null,'portrait')
-  pic.append(art(m.species,'old'))
+  pic.append(art(m.species,m.myth?'myth':'old'))
   a.append(pic,el('h2',m.name),el('p','함께한 '+Math.floor((m.at-m.bornAt)/E.D)+'일'))
   for(const line of m.moments)a.append(el('p',line))
   a.append(el('h3','마지막 편지'),m.letter?el('blockquote',m.letter):opening.has(m.id)?el('p','편지를 펼치고 있어요…'):button('편지 열기',()=>openLetter(m)))
@@ -765,6 +783,13 @@ function setup(q){
  $('#young').disabled=E.ageOf(q,now())<20||q.farewellAt!=null||locked('young')&&waits('young')
  $('#young').textContent=locked('young')?begging('young'):'회춘약 먹이기'
  click('#young',locked('young')?beg('young'):()=>ask('회춘약을 먹일까요?','다섯 살 젊어져요. 한 달에 한 번 쓸 수 있어요.','먹이기',()=>save('young')))
+ // 환상의 동물: 스무 살부터 언제든 바꾼다. 변하는 장면 미리 보기는 어른에게만 보인다.
+ const way=E.myth(q,now()),dreamt=way.name
+ $('#mythBox').hidden=!globalThis.Myth||way.state==='off'
+ if(globalThis.Myth){
+  $('#mythBox p').textContent={young:'어른이 되면 가끔 꿈을 꾸고, 스무 살이 되면 환상의 동물로 변할 수 있어요. '+way.left+'일쯤 남았어요.',dream:'요즘 꿈을 꾸고 있어요. 스무 살이 되면 '+Myth.iga(dreamt)+' 될 수 있어요. '+way.left+'일쯤 남았어요.',ready:'이제 '+Myth.iga(dreamt)+' 될 수 있어요.',keep:'지금 모습 그대로 지내고 있어요.',on:'지금은 '+dreamt+' 모습이에요.'}[way.state]||''
+  $('#mythBox .row').replaceChildren(...[['ready','keep'].includes(way.state)&&button(Myth.ro(dreamt)+' 변하기',()=>evolve(),'primary'),way.state==='on'&&button('어른 모습으로 돌아가기',()=>save('evolve',{to:'keep'})),!young()&&button('변하는 장면 미리 보기',()=>evolve(true))].filter(Boolean))
+ }
  const cancel=q.farewellAt!=null,shut=!cancel&&locked('fare')
  $('#fare').textContent=cancel?'이별 취소하기':shut?begging('fare'):'이별 준비하기'
  $('#fare').disabled=shut&&waits('fare');$('#fare').classList.toggle('danger',!cancel&&!shut)

@@ -7,18 +7,20 @@ const boxes=new Set()
 const load=f=>fetch('img/'+f+'/list.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
 const ready=Promise.all([load('film'),load('pose'),globalThis.Grow?.ready]).then(([a,b])=>{list=a||{};poses=b||{};grown()})
 // 자란 모습은 'dog_teen' 같은 이름으로 같은 표에 넣는다. 걷기만 옆모습 영상이고 나머지는 사진 한 장을 그 자리에서 움직인다.
+const rides=s=>s.endsWith('_myth')
 function grown(){
  for(const look of globalThis.Grow?.looks||[]){
   const m=Grow.meta(look),base=list[look.split('_')[0]];if(!base)continue
   const f=list[look]={};for(const n of Grow.acts){const g=Grow.size(look,n);f[n]=[g.ratio,g.time]}
+  if(rides(look)){f.roam=[Grow.size(look,'ride').ratio,2000,.45];continue}
   if(base.roam)f.roam=[base.roam[0]*m.g*m.high,base.roam[1],base.roam[2]]
  }
 }
-const live=(s,name)=>name!=='roam'&&globalThis.Grow?.ok&&!!Grow.meta(s)
+const live=(s,name)=>(name!=='roam'||rides(s))&&globalThis.Grow?.ok&&!!Grow.meta(s)
 // 동작 하나를 보여 줄 그림을 만든다: 자란 모습은 그 자리에서 그리고, 아기와 걷는 모습은 영상이다.
-const source=(s,name)=>{const m=globalThis.Grow?.meta(s),k=s.split('_')[0];return m?name==='roam'?(m.roam?'img/grow/'+k+'_'+m.roam+'_roam.webp':'img/film/'+k+'_roam.webp'):'img/grow/'+s+'.webp':'img/film/'+s+'_'+name+'.webp'}
+const source=(s,name)=>{const m=globalThis.Grow?.meta(s),k=s.split('_')[0];return m?name==='roam'&&!rides(s)?(m.roam?'img/grow/'+k+'_'+m.roam+'_roam.webp':'img/film/'+k+'_roam.webp'):'img/grow/'+s+'.webp':'img/film/'+s+'_'+name+'.webp'}
 function shot(s,name,again){
- if(live(s,name))return Grow.canvas(s,name)
+ if(live(s,name))return Grow.canvas(s,name==='roam'?'ride':name)
  const img=document.createElement('img');img.alt='';img.draggable=false;setTimeout(()=>{img.src=source(s,name)+(again||tag)});return img
 }
 const still=s=>!list[s]?.idle&&!!poses[s]

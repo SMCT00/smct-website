@@ -5,16 +5,16 @@ const E=globalThis.Engine
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 // 사진마다 얼굴이 있는 자리(가로, 세로)와 얼굴 너비. 사진의 너비와 높이를 1로 본 값이고, 사진을 보고 잰 것이다.
 const FACE={
- dog:{baby:[.50,.53,.28],teen:[.49,.43,.26],adult:[.49,.42,.27],old:[.49,.42,.27]},
- cat:{baby:[.50,.52,.26],teen:[.50,.44,.22],adult:[.50,.49,.22],old:[.50,.49,.22]},
- rabbit:{baby:[.50,.61,.30],teen:[.51,.57,.28],adult:[.51,.56,.28],old:[.51,.52,.36]},
- parrot:{baby:[.49,.56,.22],teen:[.49,.47,.18],adult:[.49,.49,.17],old:[.48,.50,.17]},
- whale:{baby:[.43,.56,.33],teen:[.41,.56,.33],adult:[.41,.51,.40],old:[.41,.57,.33]},
- turtle:{baby:[.59,.68,.14],teen:[.57,.68,.14],adult:[.58,.67,.15],old:[.62,.57,.20]},
- lizard:{baby:[.49,.59,.17],teen:[.49,.56,.18],adult:[.49,.57,.20],old:[.49,.58,.19]},
- chameleon:{baby:[.35,.55,.20],teen:[.30,.53,.22],adult:[.29,.51,.24],old:[.29,.54,.24]},
- snake:{baby:[.49,.58,.14],teen:[.49,.56,.14],adult:[.49,.47,.15],old:[.49,.58,.15]},
- monkey:{baby:[.48,.56,.26],teen:[.48,.42,.20],adult:[.48,.48,.20],old:[.49,.47,.21]}}
+ dog:{baby:[.50,.53,.28],teen:[.49,.43,.26],adult:[.49,.42,.27],old:[.49,.42,.27],myth:[0.39,0.37,0.16]},
+ cat:{baby:[.50,.52,.26],teen:[.50,.44,.22],adult:[.50,.49,.22],old:[.50,.49,.22],myth:[0.45,0.40,0.18]},
+ rabbit:{baby:[.50,.61,.30],teen:[.51,.57,.28],adult:[.51,.56,.28],old:[.51,.52,.36],myth:[0.50,0.43,0.34]},
+ parrot:{baby:[.49,.56,.22],teen:[.49,.47,.18],adult:[.49,.49,.17],old:[.48,.50,.17],myth:[0.37,0.49,0.18]},
+ whale:{baby:[.43,.56,.33],teen:[.41,.56,.33],adult:[.41,.51,.40],old:[.41,.57,.33],myth:[0.42,0.61,0.40]},
+ turtle:{baby:[.59,.68,.14],teen:[.57,.68,.14],adult:[.58,.67,.15],old:[.62,.57,.20],myth:[0.63,0.63,0.22]},
+ lizard:{baby:[.49,.59,.17],teen:[.49,.56,.18],adult:[.49,.57,.20],old:[.49,.58,.19],myth:[0.47,0.47,0.30]},
+ chameleon:{baby:[.35,.55,.20],teen:[.30,.53,.22],adult:[.29,.51,.24],old:[.29,.54,.24],myth:[0.30,0.62,0.30]},
+ snake:{baby:[.49,.58,.14],teen:[.49,.56,.14],adult:[.49,.47,.15],old:[.49,.58,.15],myth:[0.47,0.49,0.20]},
+ monkey:{baby:[.48,.56,.26],teen:[.48,.42,.20],adult:[.48,.48,.20],old:[.49,.47,.21],myth:[0.39,0.39,0.13]}}
 const face=(species,stage)=>FACE[species]?.[stage]||FACE[species]?.baby||[.5,.5,.26]
 // 얼굴을 가까이서 볼 때 들려주는 이야기. 사실만 적는다.
 const FACT={
@@ -28,7 +28,7 @@ const FACT={
  chameleon:'카멜레온은 두 눈을 따로따로 움직일 수 있어.',
  snake:'뱀은 눈꺼풀이 없어서 눈을 뜬 채로 자.',
  monkey:'원숭이도 사람처럼 손가락에 지문이 있어.'}
-const STEP=['멀리서','가까이','얼굴','마음속'],STAGE={baby:'아기',teen:'청소년',adult:'어른',old:'노년'}
+const STEP=['멀리서','가까이','얼굴','마음속'],STAGE={baby:'아기',teen:'청소년',adult:'어른',old:'노년',myth:'환상의 동물'}
 // 같이 한 일의 이름과, 그 일로 별명이 생겼을 때 하는 말
 const KIND={
  eat:['밥·간식','맛있는 걸 많이 먹었더니 먹보가 됐어!'],
@@ -53,9 +53,12 @@ function camera(v,[fx,fy,fw],asleep){
 }
 // 자라는 길: 지금 모습과, 다음 모습까지 남은 날. 이별을 준비할 때(노년)는 남은 날을 세지 않는다.
 function path(p,t){
- const now=E.stageOf(p,t),list=['baby','teen','adult']
+ const now=E.stageOf(p,t),list=['baby','teen','adult'],way=E.myth(p,t)
+ if(now!=='old'&&p.myth!=='keep')list.push('myth')
  let left=null,next=null
  if(now!=='old'&&now!=='adult')for(let d=1;d<=400;d++){const s=E.stageOf(p,t+d*E.D);if(s!==now){left=d;next=s;break}}
+ // 어른 다음은 스무 살에 고르는 환상의 동물이다. 저절로 변하지 않는다.
+ if(now==='adult'&&['dream','ready'].includes(way.state)){next='myth';left=way.left}
  return {now,list:now==='old'?[...list,'old']:list,next,left}
 }
 // 지금 기분 한 줄
@@ -181,7 +184,7 @@ function heartRoom(q,data,t){
   if(i>at){img.src='img/grow/'+q.species+'_'+s+'.webp'}else{img.src='img/'+q.species+'_'+s+'.webp';const [x,y]=face(q.species,s);img.style.transformOrigin=(x*100)+'% '+Math.min(100,y*100+9)+'%';img.style.transform='scale(1.9)'}
   const pic=el('div',null,'wayPic');pic.append(img);f.append(pic,el('figcaption',STAGE[s]+(i===at?' · 지금':'')));row.append(f)
  })
- out.push(row,el('p',way.now==='old'?'함께한 날들을 돌아보는 중이에요.':way.next?'지금은 '+STAGE[way.now]+'예요. '+STAGE[way.next]+' 모습까지 '+way.left+'일쯤 남았어요.':'다 자란 어른이에요.','peekNote'))
+ out.push(row,el('p',way.now==='old'?'함께한 날들을 돌아보는 중이에요.':way.now==='myth'?'꿈꾸던 '+E.MYTH[q.species].name+' 모습이에요.':way.next==='myth'?(way.left?'지금은 어른이에요. 스무 살까지 '+way.left+'일쯤 남았어요.':'이제 꿈꾸던 모습으로 변할 수 있어요.'):way.next?'지금은 '+STAGE[way.now]+'예요. '+STAGE[way.next]+' 모습까지 '+way.left+'일쯤 남았어요.':'다 자란 어른이에요.','peekNote'))
  ui.heart.replaceChildren(...out);ui.heart.scrollTop=0
 }
 // 연다. pet은 지금 키우는 동물, data는 {tally: 같이 한 일, days: 함께 논 날, back: 닫으면 돌아갈 단추}

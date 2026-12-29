@@ -181,10 +181,10 @@ async function route(r,env){
    let kidsNew=0
    for(const k of await children())if(k.owner){const h=await store.get('owner/'+k.owner)||{chat:[]};kidsNew+=fresh(h)+(h.asks?.length||0)}
    const p=E.tick(s.pet,t),last=s.chat.findLast(c=>c.role==='assistant')
-   return send({species:p.species,name:p.name,age:Math.floor(E.ageOf(p,t)),stage:E.stageOf(p,t),
+   return send({species:p.species,name:p.name,age:Math.floor(E.ageOf(p,t)),stage:plain(E.stageOf(p,t)),myth:E.stageOf(p,t)==='myth'||undefined,
     // 약속한 잘 시간이면 앱을 열지 않아도 바탕화면 아이가 잠들고, 일어날 시각이 지나면 깬다.
     asleep:napOf(s,t)?true:s.pet.napping?!!p.rest:p.sleeping||!!p.rest,poop:p.poop,mood:E.mood(p),want:E.want(p,t),say:last?.text||'',chatId:last?.id||'',
-    persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species,stage:E.stageOf(m.pet,t)})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
+    persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species,stage:plain(E.stageOf(m.pet,t))})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
   if(path==='match')return send(await match(store,update,seat(),null,t,E.species,check))
@@ -647,6 +647,13 @@ async function route(r,env){
     x.pet=result.pet;moment(x,'young','회춘약 먹고 다섯 살 젊어진 날',t)
     break
    }
+   case 'evolve':{
+    check(['on','keep'].includes(b.to))
+    const result=E.evolve(p,t,b.to)
+    check(!result.reason,409,result.reason)
+    x.pet=result.pet;if(b.to==='on')moment(x,'myth','환상의 동물 '+E.MYTH[p.species].name+' 모습으로 변한 날',t)
+    break
+   }
    case 'fare':
     check(!q.passed)
     if(young&&!b.cancel)pass(x,'fare')
@@ -701,6 +708,8 @@ async function route(r,env){
  if(asked)tellParents(josa(me.name)+' 허락을 기다려요: '+({fare:'이별 준비',young:'회춘약',link:'사이트 바로가기'})[asked.what],'ask')
  return send({})
 }
+// 바탕화면 프로그램과 갤럭시 앱에는 아직 환상의 동물 그림이 없어서 어른 모습으로 알려 준다.
+const plain=stage=>stage==='myth'?'adult':stage
 function archive(x,q,memory=x.memory){
- x.memorial.unshift({id:q.id,name:q.name,species:q.species,at:q.lastAt,bornAt:q.bornAt,moments:memory.filter(m=>m.kind==='moment').map(m=>m.text)})
+ x.memorial.unshift({id:q.id,name:q.name,species:q.species,at:q.lastAt,bornAt:q.bornAt,...(q.myth==='on'?{myth:true}:{}),moments:memory.filter(m=>m.kind==='moment').map(m=>m.text)})
 }

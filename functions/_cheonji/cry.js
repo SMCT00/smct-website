@@ -1,6 +1,6 @@
 // 동물 울음소리: 말 길이에 맞춰 녹음 조각을 골라 이어 붙인다. 나이와 성별에 따라 높낮이가 달라진다.
-const RATE=24000,near={baby:['baby','teen','adult'],teen:['teen','adult','baby'],adult:['adult','teen','baby'],old:['adult','teen','baby']}
-const height={baby:1.12,teen:1,adult:.9,old:.84}
+const RATE=24000,near={baby:['baby','teen','adult'],teen:['teen','adult','baby'],adult:['adult','teen','baby'],old:['adult','teen','baby'],myth:['adult','teen','baby']}
+const height={baby:1.12,teen:1,adult:.9,old:.84,myth:.88}
 export function cry(load,{species,stage,sex},text){
  let pieces=[],from
  for(from of near[stage]||near.baby){pieces=load(species,from);if(pieces.length)break}

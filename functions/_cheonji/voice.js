@@ -30,7 +30,7 @@ function audio(obj,depth=0){
 export async function voice(env,owner,s,text,change,check){
  const E=globalThis.Engine,t=env.now(),q=E.tick(s.pet,t)
  const voice=q.voice||({cat:'Leda',turtle:'Gacrux',rabbit:'Achernar'})[q.species]||'Puck'
- const style=[{baby:'bouncy',teen:'lively',adult:'steady',old:'unhurried'}[E.stageOf(q,t)],
+ const style=[{baby:'bouncy',teen:'lively',adult:'steady',old:'unhurried',myth:'serene'}[E.stageOf(q,t)],
   {friend:'casual',mentor:'thoughtful',parent:'caring',tease:'playful'}[q.persona]||'friendly',
   q.sleeping||q.energy<20?'sleepy':q.sulking?'pouting':q.fun>75?'excited':'warm'].join(', ')
  const key=JSON.stringify([owner,voice,style,text])
