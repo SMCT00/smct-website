@@ -582,7 +582,10 @@ export async function onRequest(ctx) {
         rq = { item, qty: txt(d.qty, 30), amt: Math.round(num(d.amt, 0, 1e10) || 0), to, toSite: to === "다른 현장" ? txt(d.toSite, 120) : "", toNo: to === "다른 현장" ? txt(d.toNo, 8) : "" };
         line = `${item} ${rq.qty} → ${to}${rq.toSite ? " " + rq.toSite : ""}`;
       }
-      const id = crypto.randomUUID().slice(0, 13).replace(/-/g, "") + Date.now().toString(36).slice(-4), ym = date.slice(0, 7);
+      // 2026-12-29 같은 요청 번호(rid)가 다시 오면 새로 만들지 않는다(두 번 누름·답을 못 받고 다시 보냄)
+      const rid = /^c[a-z0-9]{12,24}$/.test(String(f.get("rid") || "")) ? String(f.get("rid")) : "";
+      if (rid && !reuse && (await db.prepare("SELECT id FROM recs WHERE id=? AND no=?").bind(rid, me.no).first())) return J({ ok: true, id: rid, line, dup: true });
+      const id = rid || crypto.randomUUID().slice(0, 13).replace(/-/g, "") + Date.now().toString(36).slice(-4), ym = date.slice(0, 7);
       let fileKey = null, fileName = null, fileType = null; const file = f.get("file");
       if (!["crew", "att", "ilbo"].includes(type) && file && typeof file === "object" && file.size) {
         if (file.size > 15 * 1024 * 1024) return ERR("파일이 15MB를 넘습니다");
@@ -591,8 +594,8 @@ export async function onRequest(ctx) {
         await env.JSR2.put(fileKey, file.stream(), { httpMetadata: { contentType: fileType } });
       }
       if (reuse) await db.prepare("UPDATE recs SET rq=?, memo=?, created=?, name=?, site=?, synced=0 WHERE id=?").bind(JSON.stringify(rq), txt(f.get("memo"), 300), nowStr(), me.name, site, reuse).run();
-      else await db.prepare("INSERT INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,rq,how,rqs) VALUES(?,?,?,?,?,?,?,?,?,0,'',?,?,?,?,?,?,'pick',?)")
-        .bind(id, me.no, me.name, type, ym, date, site, siteNo, cat, txt(f.get("memo"), 300), fileKey, fileName, fileType, nowStr(), JSON.stringify(rq), ["order", "rfq", "take"].includes(type) ? "대기" : null).run();
+      else { const ins = await db.prepare("INSERT OR IGNORE INTO recs(id,no,name,kind,ym,date,site,site_no,cat,amount,pay,memo,file_key,file_name,file_type,created,rq,how,rqs) VALUES(?,?,?,?,?,?,?,?,?,0,'',?,?,?,?,?,?,'pick',?)")
+        .bind(id, me.no, me.name, type, ym, date, site, siteNo, cat, txt(f.get("memo"), 300), fileKey, fileName, fileType, nowStr(), JSON.stringify(rq), ["order", "rfq", "take"].includes(type) ? "대기" : null).run(); if (!ins.meta.changes) return J({ ok: true, id, line, dup: true }); }
       await log(db, who, { crew: "오늘투입", recv: "입고확인", left: "남은자재", order: "발주요청", rfq: "견적요청", take: "자재마당가져감", att: "출퇴근", photo: "보드판사진", ilbo: "작업일보" }[type], `${date} ${site} — ${line}`.slice(0, 300));
       return J({ ok: true, id: reuse || id, line });
     }

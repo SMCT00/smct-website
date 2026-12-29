@@ -200,7 +200,10 @@ function fMenu() { const b = (k, i, s) => `<button class="ftile" onclick="F.t='$
   <div class="card"><b>현장 · 인원</b><div class="ftiles">${b("att", "⏱️", "시각 · 현장까지 거리")}${b("crew", "👷", "직영 · 도급 · 장비")}${b("photo", "📸", "보드판 넣어 올리기")}${b("ilbo", "📝", "날씨 자동 · 하루 한 장")}${b("ct", "✍️", "일용 · 작업팀 문자 서명")}${b("reqs", "✅", "내 요청 처리 상황")}</div><div class="muted" style="margin-top:10px">여기서 적은 것은 정산앱으로 바로 갑니다. 투입·입고·요청·일보는 그 현장 웍스방에도 올라갑니다.</div></div>`; }
 function fHead() { const s = fSite(); return `<div class="row" style="align-items:center"><button class="btn line" style="margin:0;flex:0 0 auto;width:auto;padding:8px 12px" onclick="F.t='';pgFld()">‹ 메뉴</button><b style="font-size:17px;margin-left:10px">${FT[F.t]}</b></div>
   <label>현장</label>${fSiteSel("fsite", s ? s.no : "")}<label>날짜</label><input type="date" id="fdate" value="${F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}" max="${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}">`; }
-function fBind(reload) { $("#fsite").onchange = () => { localStorage.setItem("js_fsite", $("#fsite").value); F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; F.loaded = ""; pgFld(); }; $("#fdate").onchange = () => { F.date = $("#fdate").value; F.loaded = ""; if (reload) pgFld(); }; }
+// 2026-12-29 전체 점검: 요청 번호(rid) — 같은 내용을 두 번 눌러도 한 번만 저장된다(서버가 번호로 걸러 냄). 내용을 고치면 번호도 새로
+function fRid(k) { F.rids = F.rids || {}; return F.rids[k] || (F.rids[k] = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); }
+function fIlKeep() { if (F.t !== "ilbo" || !$("#iwk")) return; const d = (F.d && F.d.ilbo) || {}, v = { work: $("#iwk").value, next: $("#inx").value, note: $("#int").value }; if (["work", "next", "note"].some((k) => v[k] !== (d[k] || ""))) F.keep = v; }
+function fBind(reload) { $("#fsite").onchange = () => { fIlKeep(); localStorage.setItem("js_fsite", $("#fsite").value); F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; F.loaded = ""; pgFld(); }; $("#fdate").onchange = () => { fIlKeep(); F.date = $("#fdate").value; F.loaded = ""; if (reload) pgFld(); }; }
 async function pgFld() {
   if (!F.t) return fMenu();
   const s = fSite(), day = F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), key = F.t + "|" + (s ? s.no : "") + "|" + day;
@@ -211,7 +214,7 @@ async function pgFld() {
     F.loaded = key;
     if (F.t === "crew") { F.direct = {}; F.sub = []; F.equip = []; F.nowork = false; if (F.d.cur) fFill(F.d.cur); }
     if (F.t === "order" || F.t === "rfq") F.items = [{ name: "", spec: "", qty: "" }];
-    F.ref = null;
+    F.ref = null; F.pic = null; F.pfail = null;
   }
   ({ crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs, att: fAtt, photo: fPhoto, ilbo: fIlbo, ct: fCt })[F.t]();
 }
@@ -264,12 +267,12 @@ function fOrd() { const od = F.t === "order", pc = (F.d && F.d.pcats) || [];
 // 2026-12-26 지난 발주 다시 쓰기 — 이 현장에서 올렸던 발주·견적의 분류·업체·품목을 그대로 가져온다(수량·필요한 날은 다시 확인)
 function fPast() { const L = ((F.d && F.d.sord) || []).filter((r) => r.kind === F.t && r.items.length).slice(0, 8); if (!L.length) return "";
   return `<div class="card"><b>지난 ${F.t === "order" ? "발주" : "견적 요청"} 다시 쓰기</b><div class="muted" style="margin:6px 0">자주 시키는 것은 지난 것을 가져와 수량과 날짜만 고치세요.</div>${L.map((r) => `<div class="item"><div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.cat)}${r.vendor ? " · " + esc(r.vendor) : ""}</div><div class="muted">${esc(r.items.map((x) => [x.name, x.spec, x.qty].filter(Boolean).join(" ")).join(", "))}</div></div><div class="a"><button class="x" style="color:#1B2A4A" onclick="fPastUse('${r.id}')">다시 쓰기</button></div></div>`).join("")}</div>`; }
-function fPastUse(id) { const r = ((F.d && F.d.sord) || []).find((x) => x.id === id); if (!r) return; const n = $("#on").value, m = $("#om").value, f0 = $("#of").files[0];
+function fPastUse(id) { const r = ((F.d && F.d.sord) || []).find((x) => x.id === id); if (!r) return; const n = $("#on").value, m = $("#om").value, f0 = $("#of").files[0] || F.pic;
   F.items = r.items.map((x) => ({ name: x.name || "", spec: x.spec || "", qty: x.qty || "" })); fOrd();
   const oc = $("#oc"); oc.value = r.cat; if (oc.value !== r.cat) oc.value = r.cat ? "기타" : ""; $("#ov").value = r.vendor || ""; $("#on").value = n; $("#om").value = m; fFileBack("#of", f0);
   scrollTo(0, 0); toast("지난 것을 가져왔습니다 — 수량과 날짜를 확인하세요", 3200); }
-const fFileBack = (sel, f) => { if (!f) return; try { const dt = new DataTransfer(); dt.items.add(f); $(sel).files = dt.files; } catch (e) {} }; // 화면을 다시 그려도 고른 사진은 남긴다
-function fOrdKeep() { const v = { c: $("#oc").value, v: $("#ov").value, n: $("#on").value, m: $("#om").value, f: $("#of").files[0] }; fOrd(); $("#oc").value = v.c; $("#ov").value = v.v; $("#on").value = v.n; $("#om").value = v.m; fFileBack("#of", v.f); }
+const fFileBack = (sel, f) => { if (!f) return; try { const dt = new DataTransfer(); dt.items.add(f); $(sel).files = dt.files; } catch (e) {} if (!$(sel).files.length) { F.pic = f; toast("고른 사진 " + f.name + " 은 그대로 올라갑니다"); } }; // 화면을 다시 그려도 고른 사진은 남긴다
+function fOrdKeep() { const v = { c: $("#oc").value, v: $("#ov").value, n: $("#on").value, m: $("#om").value, f: $("#of").files[0] || F.pic }; fOrd(); $("#oc").value = v.c; $("#ov").value = v.v; $("#on").value = v.n; $("#om").value = v.m; fFileBack("#of", v.f); }
 function fYard() { const s = fSite(), L = (F.d && F.d.yard) || [];
   $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">현장에서 남아 자재마당에 올린 자재입니다. 쓸 것이 있으면 내 현장을 고르고 '가져가기'를 누르세요. 사기 전에 먼저 여기를 보세요.</div></div>
   <div class="card"><b>자재마당 ${L.length}건</b>${L.length ? L.map((r) => { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {} return `<div class="item"><div class="t"><div><b>${esc(d.item || "")}</b> ${esc(d.qty || "")}</div><div class="muted">${esc(r.site)} · ${esc(r.date.slice(5))} · ${esc(r.name || "")}${r.memo ? " · " + esc(r.memo) : ""}</div></div><div class="a">${s && s.no !== r.site_no ? `<button class="x" style="color:#1B2A4A" onclick="fTake('${r.id}','${esc(d.qty || "")}')">가져가기</button>` : ""}</div></div>`; }).join("") : '<div class="muted" style="margin-top:6px">지금은 없습니다</div>'}</div>`;
@@ -360,7 +363,7 @@ async function fAttLoc() { const s = fSite(); if (!s || !confirm(`지금 서 있
 function fPhoto() { const L = (F.d && F.d.photos) || [];
   $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">공종·위치·내용을 적고 사진을 고르면, 사진마다 보드판(공사명·공종·위치·내용·날짜)을 넣어 올립니다.</div>
   <label>공종</label><input id="pw" placeholder="예: 판넬 설치" maxlength="40" value="${esc(F.pw || "")}" onchange="fPhotoPrev()"><label>위치</label><input id="pp" placeholder="예: 2층 복도" maxlength="40" value="${esc(F.pp || "")}" onchange="fPhotoPrev()"><label>내용</label><input id="pt" placeholder="예: 벽체 판넬 시공 중" maxlength="80" value="${esc(F.pt || "")}" onchange="fPhotoPrev()">
-  <label>사진 <span class="muted" style="font-weight:400">(여러 장 고를 수 있습니다 · 한 번에 20장까지)</span></label><input type="file" id="pf" accept="image/*" multiple onchange="fPhotoPrev()">
+  <label>사진 <span class="muted" style="font-weight:400">(여러 장 고를 수 있습니다 · 한 번에 20장까지)</span></label><input type="file" id="pf" accept="image/*" multiple onchange="F.pfail=null;$('#pgo').textContent='보드판 넣어 올리기';fPhotoPrev()">
   <div id="pprev" style="margin-top:8px"></div>
   <button class="btn gold" id="pgo" onclick="fPhotoSend()">보드판 넣어 올리기</button></div>
   <div class="card"><b>최근 2주 올린 사진 ${L.length}장</b>${L.length ? L.map((r, i) => { const d = fRq(r); return `<div class="item">${i < 12 ? `<div class="th" data-id="${r.id}"></div>` : ""}<div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.site)}</div><div class="muted">${esc([d.work, d.place, d.text].filter(Boolean).join(" · "))}${r.no !== S.me.no ? " · " + esc(r.name) : ""}</div></div><div class="a">${r.no === S.me.no ? `<button class="x" onclick="fDel('${r.id}')">지우기</button>` : ""}</div></div>`; }).join("") : '<div class="muted" style="margin-top:6px">없습니다</div>'}</div>`;
@@ -369,12 +372,13 @@ function fPhoto() { const L = (F.d && F.d.photos) || [];
 function fPhotoInfo() { const s = fSite(); return { site: s ? s.name : "", work: $("#pw").value.trim(), place: $("#pp").value.trim(), text: $("#pt").value.trim(), date: $("#fdate").value }; }
 async function fPhotoPrev() { const f = $("#pf").files[0], el = $("#pprev"); if (!f) { el.innerHTML = ""; return; }
   try { const u = URL.createObjectURL(await boardImg(f, fPhotoInfo())); el.innerHTML = `<img src="${u}" style="max-width:100%;border-radius:10px;display:block" alt="보드판 미리보기"><div class="muted" style="margin-top:4px">미리보기 — 고른 ${$("#pf").files.length}장 모두 이렇게 들어갑니다</div>`; } catch (e) { el.innerHTML = `<div class="muted">미리보기를 만들지 못했습니다. 올리기는 그대로 됩니다.</div>`; } }
-async function fPhotoSend() { const s = fSite(); if (!s) return toast("현장을 골라 주세요"); const fs = [...$("#pf").files].slice(0, 20), inf = fPhotoInfo();
+async function fPhotoSend() { const s = fSite(); if (!s) return toast("현장을 골라 주세요"); const fs = F.pfail || [...$("#pf").files].slice(0, 20), inf = fPhotoInfo();
   if (!inf.work && !inf.text) return toast("공종이나 내용을 적어 주세요"); if (!fs.length) return toast("사진을 골라 주세요");
-  F.pw = inf.work; F.pp = inf.place; F.pt = inf.text; $("#pgo").disabled = true; let ok = 0, err = "";
+  F.pw = inf.work; F.pp = inf.place; F.pt = inf.text; $("#pgo").disabled = true; let ok = 0, err = ""; const bad = [];
   for (let i = 0; i < fs.length; i++) { toast(`${i + 1}/${fs.length} 올리는 중…`, 90000);
-    try { const b = await boardImg(fs[i], inf), fd = new FormData(); fd.append("type", "photo"); fd.append("date", inf.date); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify({ work: inf.work, place: inf.place, text: inf.text })); fd.append("file", b, `board_${i + 1}.jpg`); await api("field", { method: "POST", body: fd }); ok++; } catch (e) { err = e.message; } }
-  toast(err ? `${ok}장 올림 · ${fs.length - ok}장 실패 (${err})` : `사진 ${ok}장을 올렸습니다`, 4500); F.loaded = ""; pgFld(); }
+    try { const b = await boardImg(fs[i], inf), fd = new FormData(); fd.append("type", "photo"); fd.append("date", inf.date); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify({ work: inf.work, place: inf.place, text: inf.text })); fd.append("file", b, `board_${i + 1}.jpg`); fd.append("rid", fRid(JSON.stringify(["photo", s.no, inf, fs[i].name, fs[i].size, fs[i].lastModified]))); await api("field", { method: "POST", body: fd }); ok++; } catch (e) { err = (e && e.message) || "사진을 열지 못함"; bad.push(fs[i]); } }
+  if (bad.length) { F.pfail = bad; $("#pgo").disabled = false; $("#pgo").textContent = `실패한 ${bad.length}장만 다시 올리기`; return toast(`${ok}장 올림 · ${bad.length}장 실패 (${err})`, 6000); }
+  toast(`사진 ${ok}장을 올렸습니다`, 4500); F.rids = {}; F.loaded = ""; pgFld(); }
 // 사진 왼쪽 아래에 보드판을 그려 넣는다(긴 쪽 1600px로 줄임)
 function wrapTx(x, s, mw, n) { const out = []; let cur = ""; for (const ch of String(s || "")) { if (cur && x.measureText(cur + ch).width > mw) { if (out.length === n - 1) { let t = cur; while (t && x.measureText(t + "…").width > mw) t = t.slice(0, -1); out.push(t + "…"); cur = ""; break; } out.push(cur); cur = ch; } else cur += ch; } if (cur) out.push(cur); return out.length ? out : [""]; }
 async function boardImg(file, inf) { const img = await loadImg(file), W0 = img.width || img.naturalWidth, H0 = img.height || img.naturalHeight, k = Math.min(1, 1600 / Math.max(W0, H0));
@@ -403,7 +407,8 @@ function fIlbo() { const d = (F.d && F.d.ilbo) || {}, w = F.d && F.d.wx, dy = (F
   <label>현장대리인</label><input id="ig" value="${esc(mgr)}" maxlength="20">
   <div class="muted" style="margin:10px 0 0">인원·장비·입고·사진은 다시 적지 않아도 됩니다. 그날 적은 것(${esc(crew)} · 입고 ${dy.recv || 0}건 · 사진 ${dy.photo || 0}장)을 붙여 회사 양식 일보로 만듭니다.</div>
   <button class="btn gold" onclick="fSend()">${F.d && F.d.ilbo ? "작업일보 고쳐 저장" : "작업일보 저장"}</button></div>${fMine()}`;
-  fBind(true); }
+  fBind(true);
+  if (F.keep) { if (!(F.d && F.d.ilbo)) { $("#iwk").value = F.keep.work; $("#inx").value = F.keep.next; $("#int").value = F.keep.note; } else toast("그날 이미 저장한 일보가 있어 그것을 불러왔습니다", 3200); F.keep = null; } }
 function fText(r) { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {}
   if (r.kind === "crew") return d.nowork ? "미투입" : [d.direct && d.direct.length ? "직영 " + d.direct.map((p) => p.name + (p.g !== 1 ? " " + p.g : "")).join(", ") : "", (d.sub || []).map((x) => `도급 ${x.vendor} ${x.n}명`).join(" · "), (d.equip || []).map((x) => `${x.name} ${x.n}대`).join(" · ")].filter(Boolean).join(" / ");
   if (r.kind === "recv") return `${d.vendor || ""} ${d.item || ""} ${d.qty || ""} — ${d.state || ""}`;
@@ -415,16 +420,18 @@ function fText(r) { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) 
 function fMine() { const L = ((F.d && F.d.mine) || []).filter((r) => r.kind === F.t); return `<div class="card"><b>최근 2주 적은 것</b>${L.length ? L.map((r) => `<div class="item"><div class="t"><div><b>${esc(r.date.slice(5))}</b> ${esc(r.site)}</div><div class="muted">${esc(fText(r))}${r.memo ? " · " + esc(r.memo) : ""}${r.no !== S.me.no ? " · " + esc(r.name) : ""}</div></div><div class="a">${r.no === S.me.no && r.kind !== "att" ? `<button class="x" onclick="fDel('${r.id}')">지우기</button>` : ""}</div></div>`).join("") : '<div class="muted" style="margin-top:6px">없습니다</div>'}</div>`; }
 async function fDel(id) { if (!confirm("이 기록을 지울까요?")) return; try { await api("recs/" + id, { method: "DELETE" }); toast("지웠습니다"); F.loaded = ""; pgFld(); } catch (e) { toast(e.message); } }
 async function fSend() {
+  if (F.busy) return;
   const s = fSite(); if (!s) return toast("현장을 골라 주세요");
   const fd = new FormData(), on = (id) => { const b = document.querySelector(`#${id} .on`); return b ? b.textContent : ""; }; let data, file = null, memo = "";
   if (F.t === "crew") { fKeep(); data = { direct: Object.entries(F.direct).map(([name, g]) => ({ name, g })), sub: F.sub.filter((x) => x.vendor && +x.n), equip: F.equip.filter((x) => x.name && +x.n), nowork: F.nowork }; }
-  else if (F.t === "order" || F.t === "rfq") { fKeep(); data = { cat: $("#oc").value, vendor: $("#ov").value, items: F.items.filter((x) => x.name), need: $("#on").value }; memo = $("#om").value; file = $("#of").files[0]; if (!data.cat) return toast("품목 분류를 골라 주세요"); }
+  else if (F.t === "order" || F.t === "rfq") { fKeep(); data = { cat: $("#oc").value, vendor: $("#ov").value, items: F.items.filter((x) => x.name), need: $("#on").value }; memo = $("#om").value; file = $("#of").files[0] || F.pic; if (!data.cat) return toast("품목 분류를 골라 주세요"); }
   else if (F.t === "ilbo") { const w = F.d && F.d.wx; data = { wx: on("iw"), temp: $("#it").value.trim(), rain: $("#ir").value.trim(), wsrc: w ? `기상청 ${w.src} ${w.obs}` : "", work: $("#iwk").value, next: $("#inx").value, note: $("#int").value, mgr: $("#ig").value.trim() }; if (!data.work.trim()) return toast("오늘 한 작업을 적어 주세요"); localStorage.setItem("js_mgr_" + s.no, data.mgr); }
   else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs"), ref: F.ref ? F.ref.id : "", ri: F.ref ? F.ref.i : null }; memo = $("#rm").value; file = $("#rf").files[0]; }
   else { const to = on("lt"), o = $("#lto").selectedOptions[0]; const ts = S.sites.find((x) => x.no === $("#lto").value); data = { item: $("#li").value, qty: $("#lq").value, amt: $("#la").value, to, toNo: ts ? ts.no : "", toSite: ts ? ts.name : "" }; memo = $("#lm").value; file = $("#lf").files[0]; if (ts && ts.no === s.no) return toast("같은 현장으로는 보낼 수 없습니다"); }
   fd.append("type", F.t); fd.append("date", $("#fdate").value); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify(data)); fd.append("memo", memo);
+  fd.append("rid", fRid(JSON.stringify([F.t, $("#fdate").value, s.no, data, memo, file ? [file.name, file.size] : 0]))); F.busy = 1; toast("보내는 중…", 60000);
   if (file) { try { fd.append("file", await shrink(file)); } catch (e) { fd.append("file", file); } }
-  try { const r = await api("field", { method: "POST", body: fd }); toast("저장했습니다 — " + r.line, 3200); F.ref = null; F.loaded = ""; pgFld(); } catch (e) { toast(e.message, 3600); }
+  try { const r = await api("field", { method: "POST", body: fd }); F.busy = 0; F.rids = {}; toast("저장했습니다 — " + r.line, 3200); F.ref = null; F.loaded = ""; pgFld(); } catch (e) { toast((e && e.message) || "보내지 못했습니다. 그대로 두고 다시 눌러 주세요", 4500); } finally { F.busy = 0; }
 }
 function go(t) { S.tab = t; render(); scrollTo(0, 0); }
 // 2026-12-09 럭셔리 모션: 화면이 바뀔 때 카드가 차례로 떠오름 · 금액 0→값
@@ -577,7 +584,7 @@ function pgReq() {
   };
   (async () => {
     try {
-      const ym = todayStr().slice(0, 7), prev = new Date(Date.now() - 32 * 864e5 + 9 * 3600e3).toISOString().slice(0, 7);
+      const ym = todayStr().slice(0, 7), prev = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 2, 1)).toISOString().slice(0, 7); // 지난달(1월 1일에도 12월)
       const a = (await api("recs?ym=" + ym)).list.concat(ym === prev ? [] : (await api("recs?ym=" + prev)).list).filter((r) => r.kind === "req");
       $("#myrq").innerHTML = a.length ? a.map((r) => `<div class="item"><div class="t"><div>${rqTag(r)}<b>${esc(r.store || r.phone || "")}</b> · ${esc(r.site)}</div><div class="muted">${r.date} · ${esc(((JSON.parse(r.rq || "{}")).what) || r.memo || "")}${r.rqnote ? " · 과장님: " + esc(r.rqnote) : ""}</div></div><div class="a">${won(r.amount)}${r.rqs === "대기" ? `<br><button class="x" onclick="del('${r.id}')">취소</button>` : ""}</div></div>`).join("") : "아직 보낸 요청이 없습니다.";
     } catch (e) { $("#myrq").textContent = e.message; }
@@ -631,7 +638,7 @@ function pickSite(n) { const sel = $("#site"); sel.value = n; S.auto = ""; $("#w
 // 사진 줄이기(긴 변 1600px, JPEG 82%) — 데이터 절약. 원본보다 커지면 원본 그대로
 async function loadImg(file) {
   try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) {}
-  return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+  return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("이 사진 형식은 열지 못합니다. 휴대폰에서 캡처한 사진으로 골라 주세요")); i.src = URL.createObjectURL(file); });
 }
 async function shrink(file) {
   try {
