@@ -35,25 +35,25 @@
 .stage.beat .walk .pet {position:absolute;width:0;display:block;pointer-events:none}
 .stage.beat .walk .pet :is(img,canvas) {position:absolute;bottom:0;left:0;transform:translateX(-50%);height:100%;width:auto;max-width:none}
 .stage.beat .target,.stage.beat .print {position:absolute;bottom:18%;border-radius:50%;box-sizing:border-box}
-.stage.beat .target {width:62px;height:62px;border:5px solid #164c58;background:#fffa;box-shadow:0 0 0 4px #fff9}
+.stage.beat .target {width:74px;height:74px;border:5px solid #164c58;background:#fffa;box-shadow:0 0 0 4px #fff9}
 .stage.beat .walk:active .target {background:#fff381}
 .stage.beat .print {
- width:42px;height:42px;transform:translate(-21px,50%);border:3px solid white;background:#087a7a;
- color:white;box-shadow:0 3px 0 #57392340;line-height:36px;text-align:center;z-index:7
+ width:50px;height:50px;transform:translate(-25px,50%);border:3px solid white;background:#087a7a;
+ color:white;box-shadow:0 3px 0 #57392340;line-height:44px;text-align:center;z-index:7
 }
 .stage.beat .print:not(.hold)::after {
- content:"";position:absolute;left:9px;top:16px;width:18px;height:13px;background:white;border-radius:60% 60% 45% 45%;
- box-shadow:-9px -9px 0 -5px white,0 -13px 0 -4px white,9px -9px 0 -5px white;transform:rotate(30deg)
+ content:"";position:absolute;left:11px;top:19px;width:22px;height:16px;background:white;border-radius:60% 60% 45% 45%;
+ box-shadow:-11px -11px 0 -6px white,0 -16px 0 -5px white,11px -11px 0 -6px white;transform:rotate(30deg)
 }
 .stage.beat .pair,.stage.beat .second {background:#7645bb}
-.stage.beat .hold {border-radius:22px;background:linear-gradient(90deg,#ae4328 36px,#ff9351 36px);text-align:left;padding-left:10px}
+.stage.beat .hold {border-radius:26px;background:linear-gradient(90deg,#ae4328 44px,#ff9351 44px);text-align:left;padding-left:10px}
 .stage.beat .choice,.stage.beat .stats,.stage.beat .reply,.stage.beat .hint {
  position:absolute;left:50%;transform:translateX(-50%);z-index:10;white-space:nowrap;text-align:center;
  padding:6px 16px;border-radius:24px;background:#fffdf2;box-shadow:0 4px 0 #2446481c
 }
 .stage.beat .choice {top:23%;padding:20px 12px;font-size:19px}
 .stage.beat .levels {display:flex;gap:6px;justify-content:center;margin-top:14px}
-.stage.beat .levels button {min-height:48px;min-width:78px;padding:8px 11px;background:#16585b;color:white;font-size:16px}
+.stage.beat .levels button {min-height:56px;min-width:86px;padding:8px 11px;background:#16585b;color:white;font-size:16px}
 .stage.beat .levels button:nth-child(2) {background:#ab4427}
 .stage.beat .stats {top:6%;background:#164c58;color:white}
 .stage.beat .reply {top:30%;font-size:clamp(23px,5vw,36px)}

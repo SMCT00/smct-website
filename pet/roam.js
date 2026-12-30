@@ -1,7 +1,6 @@
 // 산책: 같이 노는 아이가 휴대폰·태블릿 화면을 돌아다닌다. 집에서는 잠시 뒤 걸어 나갔다가, 누르거나 말을 걸면 앞으로 온다.
 // 화면을 누르는 데 걸리지 않게 이 그림은 손가락을 받지 않고, 누른 자리만 보고 반응한다.
 ;(()=>{
-const calm=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
 const kind=()=>pet.split('_')[0]
 const wide={dog:1,cat:.95,rabbit:.9,monkey:1,parrot:.95,whale:1.35,turtle:.9,lizard:1,chameleon:.95,snake:1.1}
 const fly=s=>/^(parrot|whale)/.test(s)
@@ -30,7 +29,7 @@ function spot(){
  const w=width(),side=w*.55
  if(page==='home'){
   const r=stage(),air=fly(pet)
-  return [side+Math.random()*Math.max(1,innerWidth-2*side)*(r.width/innerWidth)+r.left*(r.width<innerWidth?1:0),Math.min(innerHeight-8,r.top+r.height*(air?.45+Math.random()*.4:.73+Math.random()*.24))]
+  return [side+Math.random()*Math.max(1,innerWidth-2*side)*(r.width/innerWidth)+r.left*(r.width<innerWidth?1:0),Math.min(innerHeight-8,r.top+r.height*(air?.62+Math.random()*.3:.73+Math.random()*.24))]
  }
  return [side+Math.random()*Math.max(1,innerWidth-2*side),innerHeight-(fly(pet)?30+Math.random()*90:10)]
 }
@@ -53,9 +52,9 @@ function back(){
 function tick(){
  if(!layer||document.hidden)return
  const t=performance.now()
- if(busy||Film.sulky?.()||calm||!Film.picture(pet,'roam')){back();return}
+ if(busy||Film.sulky?.()||!Film.picture(pet,'roam')){back();return}
  if(talking()){last=t;if(page==='home')back();return}
- if(!out){if(t-last>(page==='home'?7000:1200))leave();return}
+ if(!out){if(t-last>(page==='home'?4000:1200))leave();return}
  if(t<until)return
  if(layer.dataset.doing==='walk'){
   if(++turns>=8&&page==='home'){back();return}

@@ -7,7 +7,7 @@ import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} fr
 import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
-import {tend,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
+import {tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
 import {play,wants,wonder} from './play.js'
 import {publicKey,subscription} from './push.js'
 import {toHome} from './notify.js'
@@ -487,6 +487,12 @@ async function route(r,env){
     return send({say,act:'nod'})
    }
   }
+  // 왜 병원에 갔는지, 언제 오는지 물으면 까닭을 말해 준다.
+  const sick=E.sickTalk(s.pet,t,text)
+  if(sick){
+   await change(x=>{x.chat=[...x.chat.slice(-58),{role:'user',text,...(me?{at:t}:{})},{id:uuid(),role:'assistant',text:sick,at:t}]})
+   return send({say:sick,act:'nod'})
+  }
   // 약속한 시간에 잠든 동물은 잠꼬대만 한다. 한 말은 남는다.
   if(s.pet.napping&&s.nap){
    const say=pick(LINES.bedTalk,text+t)
@@ -587,7 +593,8 @@ async function route(r,env){
    case 'care':{
     check(['play','wash','feed','pet','clean','sleep','wake'].includes(b.action))
     check(!b.type||['밥','간식','산책','공놀이','간지럼','개인기'].includes(b.type))
-    // 약속한 시간에 잠든 동물은 그 시각까지 깨우지 않는다.
+    // 약속한 시간에 잠든 동물은 세 번까지 10분씩 깨울 수 있다.
+    if(p.napping&&x.nap&&b.action==='wake'&&rouse(x,t)){x.pet=E.wake(x.pet,t).pet;break}
     check(!(p.napping&&x.nap&&b.action==='wake'),409,x.nap?.why==='limit'?'오늘은 많이 놀아서 '+clock(x.nap?.until||t,p.tz)+'까지 푹 쉴게요.':clock(x.nap?.until||t,p.tz)+'까지 푹 잘게요. 그때 만나요!')
     const result=E[b.action](p,t,b.action==='play'?b.type||'공놀이':b.type)
     check(!result.reason,409,result.reason)

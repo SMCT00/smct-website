@@ -41,7 +41,7 @@ function evolve(p,t,to){
  const q=tick(p,t),reject=reason=>({pet:q,reason})
  if(ageOf(q,t)<20)return reject('스무 살이 되면 고를 수 있어요.')
  if(q.passed||q.farewellAt!=null)return reject('이별을 준비하는 동안에는 바꿀 수 없어요.')
- if(to==='on'&&q.rest)return reject('병원에서 하루 푹 쉬고 나서 해요.')
+ if(to==='on'&&q.rest)return reject('병원에서 푹 쉬고 나서 해요.')
  if(to==='on'&&q.sleeping)return reject('지금은 자고 있어요. 일어나면 같이 해요.')
  return {pet:{...q,myth:to},reason:''}
 }
@@ -93,14 +93,29 @@ function after(a,x,tz){
  }
 }
 const cap=x=>Math.min(100,Math.max(5,x))
-// 굶은 채 사흘이 지나면 죽는 대신 병원에서 하루 쉬고 건강하게 돌아온다.
+// 병원은 세 시간. 밥을 먹여 주거나 쓰다듬거나 씻겨 주면 10분씩 빨리 낫는다.
+const REST=3*H,NURSE=10*60000
+// 재운 동물이 스스로 일어나는 때: 낮잠은 한 시간, 밤에는 아침 7시. 언제든 먼저 깨울 수 있다.
+const wakeAt=p=>{const s=p.sleptAt??p.lastAt;return night(s,p.tz)?nextEdge(s,p.tz):night(s+H,p.tz)?nextEdge(s+H,p.tz):s+H}
+// "낮 3시 10분"
+function clockOf(t,tz=540){const d=new Date(t+tz*60000),h=d.getUTCHours(),m=d.getUTCMinutes();return (h<5?'새벽 ':h<12?'아침 ':h<18?'낮 ':'저녁 ')+(h%12||12)+'시'+(m?' '+m+'분':'')}
+// 왜 병원에 갔는지 물으면 까닭과 돌아올 때를 말해 준다. 주인을 탓하지 않는다. 물은 것이 아니면 빈 글.
+function sickTalk(p,t,text){
+ const q=tick(p,t),s=String(text)
+ if(q.passed||/(^|\s)(나|난|나는|내|내가|나도|우리|엄마|아빠|언니|누나|오빠|형|동생|할머니|할아버지|친구)(\s|가|는|도|이|랑|$)/.test(s))return ''
+ if(q.rest)return /병원|아프|아파|아팠|왜|언제|어디|괜찮|나았/.test(s)?'배가 오래 고파서 힘이 쏙 빠졌어. 그래서 병원에서 쉬고 있어. '+clockOf(q.rest,q.tz)+'에 집에 갈게! 밥을 먹여 주면 더 빨리 나아.':''
+ return q.sickAt&&t-q.sickAt<7*D&&/왜|어쩌다|무슨/.test(s)&&/병원|아프|아파|아팠/.test(s)?'그때 배가 오래 고파서 힘이 쏙 빠졌었어. 병원에서 푹 쉬고 이제 튼튼해! 물어봐 줘서 고마워.':''
+}
+// 굶은 채 사흘이 지나면 죽는 대신 병원에서 세 시간 쉬고 건강하게 돌아온다.
 function tick(p,t){
  for(;;){
   if(p.passed)return {...p}
   if(p.rest){
+   // 하루씩 쉬던 때 들어간 아이도 세 시간이면 나온다.
+   if(p.rest>p.lastAt+REST)p={...p,rest:p.lastAt+REST}
    const now=Math.max(p.lastAt,t)
    if(now<p.rest)return {...p,lastAt:now,sulking:false,sleepy:true}
-   p={...p,lastAt:p.rest,rest:null,low:null,food:80,energy:90,hygiene:100,fun:80,love:80}
+   p={...p,lastAt:p.rest,sickAt:p.sickAt??p.rest,rest:null,low:null,food:80,energy:90,hygiene:100,fun:80,love:80}
    continue
   }
   // 돌봄 맡기기: 맡긴 동안은 돌보미가 챙겨서 배고픔·지저분함이 쌓이지 않는다.
@@ -112,8 +127,18 @@ function tick(p,t){
    continue
   }
   const low=p.food<=5?p.low??p.lastAt:after(p.lastAt,(p.food-5)/10,p.tz),admit=low+3*D
+  if(p.sleeping&&!p.napping){
+   if(p.sleptAt==null)p={...p,sleptAt:p.lastAt}
+   const up=wakeAt(p)
+   if(t>=up&&(p.farewellAt!=null||up<=admit)){
+    const w=step(p,Math.max(up,p.lastAt))
+    if(w.passed)return w
+    p={...w,sleeping:false,sleptAt:null,energy:Math.max(w.energy,90)}
+    continue
+   }
+  }
   if(p.farewellAt==null&&t>=admit&&admit>=p.lastAt){
-   p={...step(p,admit),rest:admit+D,meals:[],poop:0,sleeping:false}
+   p={...step(p,admit),sickAt:admit,rest:admit+REST,sleptAt:null,meals:[],poop:0,sleeping:false}
    continue
   }
   const q=step(p,t)
@@ -162,7 +187,10 @@ const relief=p=>pouts[p.species][4]
 function action(p,t,key,type){
  const q=tick(p,t),reject=reason=>({pet:q,reason})
  if(q.passed)return reject('추모관에서 만나요.')
- if(q.rest&&key!=='pet')return reject('병원에서 하루 푹 쉬는 중이에요. 쓰다듬기로 문병할 수 있어요.')
+ if(q.rest){
+  if(!['feed','pet','wash'].includes(key))return reject('병원에서 쉬는 중이에요. 밥을 먹여 주거나 쓰다듬으면 10분씩 빨리 나아요.')
+  return {pet:tick({...q,rest:q.rest-NURSE,love:cap(q.love+5)},t),reason:''}
+ }
  if(q.sleeping&&!['wake','clean','pet'].includes(key))return reject('지금은 자고 있어요. 먼저 깨워 주세요.')
  switch(key){
  case 'feed':
@@ -185,8 +213,8 @@ function action(p,t,key,type){
   q.hygiene=cap(q.hygiene+20)
   break
  case 'wash':q.hygiene=100;break
- case 'sleep':q.sleeping=true;break
- case 'wake':q.sleeping=false;break
+ case 'sleep':if(!q.sleeping)q.sleptAt=t;q.sleeping=true;break
+ case 'wake':q.sleeping=false;q.sleptAt=null;break
  case 'pet':q.love=cap(q.love+22);q.fun=cap(q.fun+6);break
  }
  return {pet:tick(q,t),reason:''}
@@ -260,7 +288,7 @@ function nicks(tally){
 }
 function want(p,t){
  const q=tick(p,t)
- if(q.rest)return {key:'pet',say:habits[p.species]+' 병원에서 푹 쉬고 있어. 금방 나아서 갈게!'}
+ if(q.rest)return {key:'pet',say:habits[p.species]+' 배가 오래 고파서 힘이 빠졌어. 병원에서 쉬고 '+clockOf(q.rest,q.tz)+'에 갈게!'}
  if(q.sitting)return {key:'pet',say:habits[p.species]+' 돌보미 선생님이랑 잘 지내고 있어. 걱정 마!'}
  const key=q.sleeping?(q.energy>=95&&!night(t,p.tz)?'wake':'rest'):q.poop?'clean':q.food<25?'feed':q.love<30?'pet':q.sleepy?'sleep':
  Object.entries({feed:q.food,play:q.fun,pet:q.love,wash:q.hygiene,sleep:q.energy}).sort((a,b)=>a[1]-b[1])[0][0]
@@ -290,7 +318,7 @@ function buildPrompt(p,memories,chats,text,t){
  const q=tick(p,t),nick=nicks(p.tally)[0]?.name,way=myth(q,t)
  return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 별명이 있으면 그 별명다운 모습을 가끔만 살짝 내비쳐. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
  종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),...(nick?{별명:nick}:{}),...(way.state==='on'?{모습:'환상의 동물 '+way.name+'(으)로 변한 모습. 이름과 기억은 그대로'}:way.state==='dream'?{꿈:'스무 살이 되면 '+way.name+' 모습이 되고 싶어 함. 묻지 않으면 먼저 꺼내지 말고 조르지 않기'}:{}),
- 상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:!!q.rest,이별:farewellDay(p,t)},
+ 상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:q.rest?'배가 오래 고파 기운이 빠져서. '+clockOf(q.rest,q.tz)+'에 집에 온다':false,이별:farewellDay(p,t)},
  배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
 function parseReply(text){
@@ -305,7 +333,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks}
+const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks,sickTalk}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

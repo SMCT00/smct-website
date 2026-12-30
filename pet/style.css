@@ -126,7 +126,8 @@ body.compact{display:grid;place-items:center;min-height:100dvh}
  #panel{gap:7px;padding:9px}
  #care button:last-child{font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 휴대폰 절전이나 움직임 줄이기가 켜져 있어도 아이는 걸어 다닌다. */
+@media(prefers-reduced-motion:reduce){*:not(.rover){animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 body{padding-bottom:30px}footer{position:static;padding-bottom:env(safe-area-inset-bottom);text-align:center;width:100%;font-size:12px;background:var(--paper);z-index:8}
 #notice{bottom:30px}textarea{width:100%;min-height:120px;background:var(--paper);color:inherit;font:inherit;border:1px solid var(--line);border-radius:15px;padding:12px;margin:10px 0}
 #orbit{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:10px;margin:20px auto}

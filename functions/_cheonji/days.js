@@ -53,6 +53,8 @@ export function did(x,t,what){
 export function napOf(x,t){
  const r=x.rules
  if(!r||!x.pet||x.pet.passed)return null
+ // 아이가 깨웠으면 10분 동안은 논다.
+ if(t<x.peep?.until)return null
  const tz=tzOf(x),m=minOf(t,tz),bed=hm(r.bed),wake=hm(r.wake)??420
  const until=()=>{let d=wake-m;if(d<=0)d+=1440;return t-t%60000+d*60000}
  if(bed!=null&&(bed>wake?m>=bed||m<wake:m>=bed&&m<wake))return {why:'bed',until:until()}
@@ -60,6 +62,13 @@ export function napOf(x,t){
  // 쉬기 시작했으면 다음 날 일어나는 시각까지 쉰다.
  if(x.nap?.why==='limit'&&t<x.nap.until)return {why:'limit',until:x.nap.until}
  return (x.log?.[dayKey(t,tz)]?.ms||0)>=r.limit*60000?{why:'limit',until:until()}:null
+}
+// 약속한 잠에서 깨우기: 한 번 자는 동안 세 번까지, 10분씩. 못 깨우면 false.
+export function rouse(x,t){
+ const key=x.nap?.until,n=x.peep?.key===key?x.peep.n:0
+ if(!key||n>=3)return false
+ x.peep={key,n:n+1,until:t+600000};delete x.nap;delete x.pet.napping
+ return true
 }
 // 곧 잘 시간: 잠자리 10분 전, 노는 시간 5분 전.
 export function soonOf(x,t){

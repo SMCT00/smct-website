@@ -125,7 +125,7 @@ Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:
    if(!n.el)n.el=add('print '+n.type,n.type==='hold'?'꾹':'')
    n.el.hidden=false
    n.el.style.left=Math.max(n===held?x:-60,left)+'px'
-   if(n.duration)n.el.style.width=42+Math.max(0,left+step-Math.max(x,left))+'px'
+   if(n.duration)n.el.style.width=50+Math.max(0,left+step-Math.max(x,left))+'px'
   }
   progress.style.transform='scaleX('+Math.min(1,time/64)+')'
   if(mode==='count')message.textContent=Math.ceil(count/beat)

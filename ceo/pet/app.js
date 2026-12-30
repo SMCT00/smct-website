@@ -267,8 +267,8 @@ function home(q){
  }
  // 약속한 시간에 잠든 동물: 언제 일어나는지 알려 준다. 곧 잘 시간이면 미리 알려 준다.
  const nap=napNow(q),nudge=lists.nudge,soon=!nap&&['bedSoon','restSoon'].includes(nudge?.kind)
- $('#napBar').hidden=!nap&&!soon
- $('#napBar').textContent=nap?(nap.why==='limit'?'오늘은 많이 놀아서 쉬고 있어요. ':'약속한 잘 시간이라 자고 있어요. ')+clockAt(nap.until,tz)+'에 일어나요. 쓰다듬거나 말을 남길 수는 있어요.':soon?nudge.kind==='bedSoon'?nudge.min+'분 뒤에 잘 시간이에요.':'오늘 노는 시간이 '+nudge.min+'분 남았어요.':''
+ $('#napBar').hidden=!nap&&!soon&&!q.rest
+ $('#napBar').textContent=q.rest?'오래 배가 고파서 기운이 빠졌어요. '+clockAt(q.rest,tz)+'에 집에 와요. 밥을 주거나 쓰다듬거나 씻겨 주면 10분씩 빨리 나아요.':nap?(nap.why==='limit'?'오늘은 많이 놀아서 쉬고 있어요. ':'약속한 잘 시간이라 자고 있어요. ')+clockAt(nap.until,tz)+'에 일어나요. 깨우면 10분 동안 같이 놀 수 있어요.':soon?nudge.kind==='bedSoon'?nudge.min+'분 뒤에 잘 시간이에요.':'오늘 노는 시간이 '+nudge.min+'분 남았어요.':''
  // 첫날 안내: 밥 주기 → 말 걸기 → 게임 한 판
  const first=nudge?.kind==='first'?nudge.step:''
  $('#guideBox').hidden=!first
@@ -291,8 +291,8 @@ function home(q){
  $('#care').replaceChildren()
  for(const k of ['feed','play','clean','wash',q.sleeping?'wake':'sleep','pet']){
   const b=button(labels[k],()=>choose(k))
-  // 약속한 시간에 잠든 동안에는 쓰다듬기와 치우기만 된다. 첫날에는 다음에 누를 단추가 반짝인다.
-  b.disabled=!!nap&&!['pet','clean'].includes(k);b.classList.toggle('hint',first==='feed'&&k==='feed')
+  // 자는 동안에도 단추는 모두 눌린다(먼저 깨운 뒤 한다). 첫날에는 다음에 누를 단추가 반짝인다.
+  b.classList.toggle('hint',first==='feed'&&k==='feed')
   b.prepend(icon(k));$('#care').append(b)
  }
  $('#mess').replaceChildren()
@@ -307,6 +307,8 @@ function evolve(look){
  silence();Myth.open(pet,{look,choose:to=>save('evolve',{to}),done:()=>{if($('#sound').checked)globalThis.Games?.ding()}})
 }
 function choose(k){
+ // 병원에서는 밥도 간식을 고르지 않고 바로 먹여 준다.
+ if(P.rest)return care(k)
  const options={feed:['밥','간식'],play:['개인기','공놀이','간지럼','산책','게임']}[k]
  if(!options)return care(k)
  const d=$('dialog')
@@ -818,10 +820,18 @@ function hearts(){
 }
 async function care(k,type){
  idleAt=Date.now()+30000
- const pouted=E.tick(P,now()).sulking
- await save('care',{action:k,type})
+ const pouted=E.tick(P,now()).sulking,napped=!!napNow(P),sick=!!P.rest
+ // 자고 있으면 먼저 깨운 뒤 한다.
+ if((P.sleeping||napped)&&!P.rest&&['feed','play','wash'].includes(k))await save('care',{action:'wake'})
+ try{await save('care',{action:k,type})}catch(e){
+  // 화면을 보는 사이에 잠들었으면(화면은 1분쯤 늦게 안다) 깨워서 한 번 더 한다.
+  if(!/먼저 깨워/.test(e.userMessage)){await sync();throw e}
+  await save('care',{action:'wake'});await save('care',{action:k,type})
+ }
  speech={공놀이:'공이다! 잡았다!',간지럼:'헤헤, 거기 좋아! 더 쓰다듬어 줘!',산책:'우와, 밖이다! 같이 걷자!',개인기:'짠! 연습 많이 했어!'}[type]||{feed:'냠냠, 맛있다!',play:'한 번 더 놀자!',clean:'깔끔해졌어!',wash:'보송보송해!',pet:'손이 참 따뜻해.',sleep:'새근새근…',wake:'잘 잤어!'}[k]
- if(k==='pet'&&(P.sleeping||P.rest))speech='음냐… 새근새근…'
+ if(k==='pet'&&P.sleeping)speech='음냐… 새근새근…'
+ if(k==='wake'&&napped)speech='하암, 십 분만 놀고 다시 잘게!'
+ if(sick)speech=P.rest?({feed:'따뜻해. 힘이 나!',pet:'와 줘서 고마워.',wash:'개운하다!'})[k]||speech:'다 나았어! 집에 왔다!'
  // 투정을 부리던 아이: 불만이 풀리면 동물마다 다른 말로 풀리고, 덜 풀렸으면 무엇이 남았는지 귀띔한다.
  if(pouted&&!P.sleeping&&!P.rest){const q=E.tick(P,now());speech=q.sulking?'조금 풀렸어. '+({feed:'밥',play:'놀기',pet:'쓰다듬기',wash:'씻기'})[E.mood(q)]+'까지 하면 다 풀릴걸?':E.relief(q);if(!q.sulking)hearts()}
  told=speech
