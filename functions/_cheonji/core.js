@@ -7,7 +7,7 @@ import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} fr
 import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
-import {tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
+import {dayKey,tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
 import {play,wants,wonder} from './play.js'
 import {publicKey,subscription} from './push.js'
 import {toHome} from './notify.js'
@@ -640,8 +640,9 @@ async function route(r,env){
     break
    // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.
    case 'game':
-    check(['hide','block','beat','charade','match'].includes(b.id)&&(b.score===undefined||Number.isSafeInteger(b.score)&&b.score>=0&&b.score<=1e6))
+    check(Object.hasOwn(PAY,b.id)&&(b.score===undefined||Number.isSafeInteger(b.score)&&b.score>=0&&b.score<=1e6))
     if(b.score!==undefined)x.games={...x.games,[b.id]:Math.max(x.games?.[b.id]||0,b.score)}
+    earn(x,b.id,b.score||0,t)
     if(!q.passed){q.fun=Math.min(100,q.fun+10);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'game','처음 같이 게임한 날',t);mark(x,t,'game');mark(x,t,'g_'+b.id);did(x,t,'game')}
     break
    case 'persona':check(typeof b.persona==='string'&&Object.hasOwn(E.personas,b.persona)&&!(me&&!me.adult&&b.persona==='tease'));p.persona=b.persona;break
@@ -714,6 +715,13 @@ async function route(r,env){
  })
  if(asked)tellParents(josa(me.name)+' 허락을 기다려요: '+({fare:'이별 준비',young:'회춘약',link:'사이트 바로가기'})[asked.what],'ask')
  return send({})
+}
+// 게임 크레딧: 끝까지 하면 5, 잘할수록 15까지 더. 하루에 200까지만 모인다. 돈으로는 살 수 없고, 저절로 줄지도 않는다.
+export const DAILY=200
+const PAY=Object.assign(Object.create(null),{hide:n=>Math.sqrt(n),block:n=>Math.sqrt(n)/2,beat:n=>n/10,charade:n=>n,match:n=>n*3,drops:n=>n/20})
+export function earn(x,id,score,t){
+ const k=dayKey(t,x.pet.tz),was=x.credit?.day===k?x.credit.got:0,last=Math.min(DAILY-was,5+Math.min(15,Math.ceil(PAY[id](score))))
+ x.credit={n:(x.credit?.n||0)+last,day:k,got:was+last,last,max:DAILY}
 }
 // 바탕화면 프로그램과 갤럭시 앱에는 아직 환상의 동물 그림이 없어서 어른 모습으로 알려 준다.
 const plain=stage=>stage==='myth'?'adult':stage

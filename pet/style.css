@@ -420,3 +420,12 @@ dialog#myth{width:min(94vw,440px);max-height:96vh;max-height:96dvh;padding:14px;
 @keyframes mythSpark{50%{opacity:1;transform:translateY(-14px) scale(1.5)}100%{transform:translateY(-26px)}}
 @media(prefers-reduced-motion:reduce){.dream{animation:none}#myth .mythFrame img{transition:none}}
 #scene.dreaming .bubble,#myth .mythWord,#myth p{word-break:keep-all}
+
+/* 크레딧과 아이템샵 */
+.coin{display:inline-block;width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle,#ffd95e 0 55%,#e59a13 57% 64%,#ffc93c 66%);position:relative;box-shadow:0 2px 4px #6738073d}.coin::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;font:normal 16px/1 sans-serif;color:#a85f00}
+.wallet{display:flex;justify-content:flex-start;gap:12px;padding:12px 16px;margin:0 0 14px;min-height:64px;border-radius:22px;background:#fff0c4;color:#402719;font-size:18px;font-weight:600}.wallet b{font-size:26px}.wallet strong{margin-left:auto;padding:9px 15px;border-radius:16px;background:#ffba54}
+#shop progress{width:100%;height:16px;accent-color:#e59a13}#shop .got{margin:0 0 4px}
+.shelves{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 0;margin:26px 0 30px;padding:26px 10px 0;border-radius:24px;background:#c98d54}.shelves i{height:92px;border-bottom:12px solid #8a5426;background:linear-gradient(90deg,#0000 46%,#fff6 46% 54%,#0000 54%) center bottom/62px 62px no-repeat,linear-gradient(#0000 38%,#fff6 38% 52%,#0000 52%) center bottom/62px 62px no-repeat,linear-gradient(#e0714f,#e0714f) center bottom/62px 62px no-repeat}
+.shelves i:nth-child(3n+2){background-image:linear-gradient(90deg,#0000 46%,#fff6 46% 54%,#0000 54%),linear-gradient(#0000 38%,#fff6 38% 52%,#0000 52%),linear-gradient(#4f8fcb,#4f8fcb)}.shelves i:nth-child(n+4){margin-bottom:22px}
+.gameEnd .paid{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:44px;margin:0}.gameEnd .paid b{font-size:25px;color:#a13a12}.gameEnd .paid span{font-size:16px}
+#gameList .drops{background:linear-gradient(120deg,#d5e9ff,#e3c9f7)}

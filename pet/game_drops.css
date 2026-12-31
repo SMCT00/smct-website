@@ -1,0 +1,23 @@
+.stage.drops{display:flex;flex-direction:column;background:radial-gradient(circle at 20% 12%,#fff8 0 8%,#0000 9%),radial-gradient(circle at 82% 22%,#fff6 0 5%,#0000 6%),linear-gradient(#bfe6fb,#dcd8ff 55%,#ffe3ee);color:#2d2a55}
+.stage.drops .bPick{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.stage.drops h2{margin:0;font-size:27px}.stage.drops p{margin:0;font-size:17px}
+.stage.drops .levels{justify-content:center;gap:8px}.stage.drops .levels button{min-height:52px;min-width:88px;font-size:18px;background:#fffc;color:#2d2a55}.stage.drops .levels .on{background:#5a4fcf;color:#fff}
+.stage.drops .dPick{width:min(100%,380px);min-height:92px;justify-content:flex-start;gap:18px;padding:12px 20px;border-radius:26px;background:#fffd;color:#2d2a55}
+.stage.drops .dPick i{width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 20px/1 inherit;font-style:normal;color:#fff;background:radial-gradient(circle at 32% 28%,#fff9 0 12%,#0000 13%),#c8447f}
+.stage.drops .dPick.ko i{background:radial-gradient(circle at 32% 28%,#fff9 0 12%,#0000 13%),#1f7f8c}.stage.drops .dPick.en i{background:radial-gradient(circle at 32% 28%,#fff9 0 12%,#0000 13%),#5a4fcf}.stage.drops .dPick strong{font-size:22px}
+.stage.drops .clock{height:12px;margin:4px 14px;border-radius:9px;background:#fff9;overflow:hidden;flex:none}.stage.drops .clock i{display:block;height:100%;border-radius:9px;background:#5a4fcf}.stage.drops .clock.fast i{background:#d8443c}
+.stage.drops .bAsk{flex:none;margin:6px 14px;padding:10px 12px;min-height:112px;border-radius:24px;background:#fffd;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.stage.drops .bAsk b{font-size:clamp(19px,5.600vw,27px);line-height:1.25;word-break:keep-all}
+.stage.drops .slots{display:flex;justify-content:center;gap:6px;min-height:44px;align-items:center}.stage.drops .slots span{width:42px;height:44px;border-radius:12px;background:#e9e6fb;display:grid;place-items:center;font-size:25px;font-weight:800}
+.stage.drops .slots .now{outline:3px solid #5a4fcf}.stage.drops .slots .full{background:#ffd76a}.stage.drops .slots .sum{width:auto;background:none;font-size:22px}
+.stage.drops .field{position:relative;flex:1;min-height:0;margin:0 8px;touch-action:none}
+.stage.drops .ball{position:absolute;left:0;top:0;padding:0;min-width:0;min-height:0;border-radius:50%;font-weight:800;color:#fff;touch-action:none;will-change:transform;box-shadow:inset -5px -7px 12px #0002,0 5px 12px #2d2a5533}
+.stage.drops .c0{background:radial-gradient(circle at 32% 26%,#fffb 0 11%,#0000 12%),#c8447f}.stage.drops .c1{background:radial-gradient(circle at 32% 26%,#fffb 0 11%,#0000 12%),#1f7f8c}.stage.drops .c2{background:radial-gradient(circle at 32% 26%,#fffb 0 11%,#0000 12%),#5a4fcf}.stage.drops .c3{background:radial-gradient(circle at 32% 26%,#fffb 0 11%,#0000 12%),#b4551a}.stage.drops .c4{background:radial-gradient(circle at 32% 26%,#fffb 0 11%,#0000 12%),#2f7d3b}
+.stage.drops .ball.on{outline:5px solid #ffd12e}.stage.drops .ball.hint{outline:5px dashed #ffb300}.stage.drops .ball.no{outline:5px solid #d8443c;opacity:.6}.stage.drops .ball.gone{opacity:0;pointer-events:none;transition:opacity .25s}
+.stage.drops .floor{flex:none;display:flex;align-items:flex-end;gap:10px;padding:0 14px max(10px,env(safe-area-inset-bottom)) 74px;min-height:120px}
+.stage.drops .bSay{flex:1;align-self:center;min-height:46px;margin-left:58px;font-weight:700;display:flex;align-items:center;word-break:keep-all}
+.stage.drops .jar{position:absolute;right:16px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:2px}.stage.drops .jar i{font-style:normal;font-size:23px;color:#fff;-webkit-text-stroke:1px #8f88c4}.stage.drops .jar .on{color:#ffb300;-webkit-text-stroke-color:#a86700}
+@media(max-height:480px) and (orientation:landscape){
+.stage.drops{display:grid;grid-template:auto 1fr auto/minmax(230px,38%) 1fr}.stage.drops .clock{grid-column:1/3}.stage.drops .field{grid-column:2;grid-row:2/4}.stage.drops .bAsk{grid-column:1;align-self:center;min-height:0}
+.stage.drops .floor{grid-column:1;min-height:80px}.stage.drops .jar{right:auto;left:150px}.stage.drops .bSay{margin-left:40px;padding-bottom:30px;font-size:15px}.stage.drops .slots span{width:32px;height:36px;font-size:20px}
+.stage.drops .bPick{flex-direction:row;flex-wrap:wrap;align-content:center}.stage.drops .bPick h2,.stage.drops .bPick p{width:100%}.stage.drops .bPick p{display:none}.stage.drops .levels{width:100%}.stage.drops .dPick{width:31%;gap:8px;padding:10px}.stage.drops .dPick strong{font-size:17px}}

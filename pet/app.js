@@ -518,7 +518,7 @@ async function save(path,data={}){
 // 화면이 바뀔 때마다 돌아다니는 아이에게 알려 준다.
 function route(){
  draw()
- globalThis.Roam?.set({species:P?lookOf(P):'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games'].includes(page)})
+ globalThis.Roam?.set({species:P?lookOf(P):'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games','shop'].includes(page)})
 }
 function draw(){
  if(!P||adopting){show('join');return}
@@ -528,13 +528,14 @@ function draw(){
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
  const q=E.tick(P,now()),hash=/^#in=/.test(location.hash)?'setup':location.hash.slice(1)
  // 약속한 시간에 잠든 동안에는 마당·게임·공부를 쉬고 집을 보여 준다.
- const resting=!!napNow(q)&&['family','games','memory'].includes(hash)
+ const resting=!!napNow(q)&&['family','games','shop','memory'].includes(hash)
  if(resting&&napTold!==hash)notice(iga(P.name)+' 자고 있어요. 일어나면 같이 해요.')
  napTold=resting?hash:''
  if(q.passed&&!['setup','family'].includes(hash)||hash==='memorial'){show('memorial');memorial();return}
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
  if(hash==='family'&&!resting){show(hash);family(q);return}
  if(hash==='games'&&!resting){show(hash);gameList();return}
+ if(hash==='shop'&&!resting){show(hash);shop();return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'&&!resting){show(hash);globalThis.Learn?.show();book();return}
  if(hash==='story'){show(hash);learned();return}
@@ -803,7 +804,16 @@ function setup(q){
 // 동물 선생님
 globalThis.Learn?.connect($('#class'),{me:()=>({species:P.species,look:lookOf(P),name:P.name}),adult:()=>!lists.kin||lists.kin.adult===true,ai:()=>!!lists.base?.on||(!lists.kin||lists.kin.adult)&&lists.friends?.some(f=>f.state==='깨어 있음'),saved:()=>lists.learn,
  save:x=>run(()=>save('learn',x)),done:x=>run(()=>save('learn',x)),lesson:(subject,level)=>api('lesson',{subject,level}),cheer:good=>{if(good)globalThis.Games?.ding()}})
+// 크레딧은 게임을 끝까지 하면 모인다. 물건은 나중에 넣는다.
+function shop(){
+ const c=lists.credit,got=c?.day===dayOf(now())?c.got:0,most=c?.max||200
+ $('#shop .wallet b').textContent=(c?.n||0).toLocaleString('ko-KR')
+ $('#shop progress').max=most;$('#shop progress').value=got
+ $('#shop .got').textContent=got>=most?'오늘 모을 수 있는 크레딧을 다 모았어요. 내일 또 모아요!':'오늘 모은 크레딧 '+got+' / '+most
+}
+const dayOf=t=>new Date(t+(P.tz??540)*60000).toISOString().slice(0,10)
 function gameList(){
+ $('#games .wallet b').textContent=(lists.credit?.n||0).toLocaleString('ko-KR')
  const g=globalThis.Games;if(!g||g.playing)return
  $('#gameList').replaceChildren(...[...g.list].map(([id,v])=>{
   const b=button('',()=>{silence();g.open(id)},'game '+id),img=el('img'),best=lists.games?.[id],text=el('span')
@@ -812,7 +822,7 @@ function gameList(){
  }))
 }
 globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
- best:id=>lists.games?.[id]||0,names:E.species,call:api,done:(id,score)=>run(()=>save('game',{id,score})),closed:()=>{if(P)route()}})
+ best:id=>lists.games?.[id]||0,names:E.species,call:api,level:()=>lists.learn?.level,done:async(id,score)=>{let c;await run(async()=>{await save('game',{id,score});c=lists.credit});return c},closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
  for(let i=0;i<5;i++)box.append(icon('pet'))

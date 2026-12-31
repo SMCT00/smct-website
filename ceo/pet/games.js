@@ -37,6 +37,11 @@ function player(signal){
  signal.addEventListener('abort',()=>{dead=true;stop()},{once:true})
  return {loud,sync,play(next){if(next!==id){stop();id=next}sync()},speed(r){rate=r;if(src)src.playbackRate.setTargetAtTime(r,audio.currentTime,.3)},low(on){if(gain)gain.gain.setTargetAtTime(on?.1:.3,audio.currentTime,.1)}}
 }
+// 영어 낱말은 기기의 영어 목소리로 한 번 읽어 준다.
+function speak(text){
+ if(quiet()||!globalThis.speechSynthesis)return
+ try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}
+}
 const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
 // 색종이와 떠오르는 글자. 자리만 옮기고 흐리게 하는 움직임이라 휴대폰이 느려지지 않는다.
 function confetti(stage,x=.5,y=.4,n=18){
@@ -110,7 +115,7 @@ function open(id){
  const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
-  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,call:hooks.call,
+  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,level:hooks.level?.(),speak,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
   every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
@@ -121,10 +126,11 @@ function open(id){
    const best=n!=null&&n>api.best,box=make('div','gameEnd'),pet=animal(species,'love',Math.min(190,stage.clientHeight*.3))
    box.append(pet)
    if(n!=null)box.append(make('b',null,n+unit),make('small',null,best?(api.best?'내 최고 기록이에요!':'첫 기록이에요!'):'내 최고 기록 '+api.best+unit))
-   box.append(make('p',null,line))
+   const paid=make('p','paid');paid.setAttribute('role','status');box.append(make('p',null,line),paid)
    const row=make('div','row');row.append(button('한 번 더',()=>open(id),'primary'),button('다른 게임',close));box.append(row)
    stage.append(box);confetti(stage,.5,.35,best?34:20);[523,659,784,1047].forEach((f,i)=>later(()=>tone(f,i<3?160:420,{type:'triangle',gain:.2}),i*120));later(()=>api.cry(species),420)
-   hooks.done?.(id,n)
+   // 받은 크레딧은 서버가 정해서 알려 준다.
+   Promise.resolve(hooks.done?.(id,n)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{})
   }}
  now={id,stop,api,song}
  if(g.song!==false)song.play(g.song||id)

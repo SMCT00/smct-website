@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=7b77730b"><link rel="stylesheet" href="game_hide.css?v=7b77730b"><link rel="stylesheet" href="game_block.css?v=7b77730b"><link rel="stylesheet" href="game_beat.css?v=7b77730b"><link rel="stylesheet" href="game_charade.css?v=7b77730b"><link rel="stylesheet" href="game_match.css?v=7b77730b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
+<link rel="stylesheet" href="style.css?v=d0354214"><link rel="stylesheet" href="game_hide.css?v=d0354214"><link rel="stylesheet" href="game_block.css?v=d0354214"><link rel="stylesheet" href="game_beat.css?v=d0354214"><link rel="stylesheet" href="game_charade.css?v=d0354214"><link rel="stylesheet" href="game_match.css?v=d0354214"><link rel="stylesheet" href="game_drops.css?v=d0354214"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
 </head>
 <body>
 <header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
@@ -59,7 +59,15 @@
 <section id="atHome" hidden><h2>집에서 쉬는 아이들</h2><p>누르면 마당으로 나와요. 기억과 나이는 그대로예요.</p><div class="row"></div></section>
 <section id="bring"><h2>새 친구 데려오기</h2><div class="row"></div></section>
 </main>
-<main id="games" hidden><h1>같이 놀 게임</h1><p>한 판은 1~3분이에요. 져도 괜찮아요.</p><div id="gameList"></div></main>
+<main id="games" hidden><h1>같이 놀 게임</h1><p>한 판은 1~3분이에요. 져도 괜찮고, 끝까지 하면 크레딧을 받아요.</p>
+<a class="wallet" href="#shop"><i class="coin" aria-hidden="true"></i><span><b>0</b> 크레딧</span><strong>아이템샵</strong></a><div id="gameList"></div></main>
+<main id="shop" hidden><h1>아이템샵</h1>
+<div class="wallet"><i class="coin" aria-hidden="true"></i><span><b>0</b> 크레딧</span></div>
+<p class="got"></p><progress max="200" value="0" aria-label="오늘 모은 크레딧"></progress>
+<div class="shelves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<h2>물건을 준비하고 있어요</h2><p>모은 크레딧은 없어지지 않아요. 가게 문을 열면 여기서 쓸 수 있어요.</p>
+<p>게임 한 판을 끝까지 하면 5~20 크레딧을 받아요. 크레딧은 돈으로 사지 않아요.</p>
+<a class="call" href="#games">게임하러 가기</a></main>
 <main id="kids" hidden>
 <h1>우리 집 아이</h1><p>아이가 키우는 동물이 되어 말할 수 있어요. 아이 화면에는 엄마 아빠도 함께 본다고 늘 적혀 있어요.</p>
 <div class="row" id="kidPick"></div>
@@ -149,7 +157,7 @@
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <dialog id="photo"><img alt=""><b></b><small></small><form method="dialog" class="row"><a class="call" href="#">사진 저장</a><button class="primary">닫기</button></form></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=7b77730b"></script>
+<script src="engine.js?v=d0354214"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js?v=7b77730b"></script><script src="world.js?v=7b77730b"></script><script src="grow.js?v=7b77730b"></script><script src="film.js?v=7b77730b"></script><script src="yard.js?v=7b77730b"></script><script src="roam.js?v=7b77730b"></script><script src="qr.js?v=7b77730b"></script><script src="ear.js?v=7b77730b"></script><script src="learn.js?v=7b77730b"></script><script src="music.js?v=7b77730b"></script><script src="games.js?v=7b77730b"></script><script src="game_hide.js?v=7b77730b"></script><script src="game_block.js?v=7b77730b"></script><script src="game_beat.js?v=7b77730b"></script><script src="game_charade.js?v=7b77730b"></script><script src="game_match.js?v=7b77730b"></script>
-<script src="diary_bank.js?v=7b77730b"></script><script src="diary.js?v=7b77730b"></script><script src="peek.js?v=7b77730b"></script><script src="myth.js?v=7b77730b"></script><script src="app.js?v=7b77730b"></script></body></html>
+<script src="face.js?v=d0354214"></script><script src="world.js?v=d0354214"></script><script src="grow.js?v=d0354214"></script><script src="film.js?v=d0354214"></script><script src="yard.js?v=d0354214"></script><script src="roam.js?v=d0354214"></script><script src="qr.js?v=d0354214"></script><script src="ear.js?v=d0354214"></script><script src="learn.js?v=d0354214"></script><script src="music.js?v=d0354214"></script><script src="games.js?v=d0354214"></script><script src="game_words.js?v=d0354214"></script><script src="game_drops.js?v=d0354214"></script><script src="game_hide.js?v=d0354214"></script><script src="game_block.js?v=d0354214"></script><script src="game_beat.js?v=d0354214"></script><script src="game_charade.js?v=d0354214"></script><script src="game_match.js?v=d0354214"></script>
+<script src="diary_bank.js?v=d0354214"></script><script src="diary.js?v=d0354214"></script><script src="peek.js?v=d0354214"></script><script src="myth.js?v=d0354214"></script><script src="app.js?v=d0354214"></script></body></html>
