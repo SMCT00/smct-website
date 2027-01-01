@@ -289,7 +289,8 @@ export async function onRequest(ctx) {
       }
       if (r1 === "ack" && m === "POST") {
         const b = await req.json();
-        for (const id of b.ids || []) await db.prepare("UPDATE recs SET synced=1 WHERE id=?").bind(id).run();
+        if (Array.isArray(b.rows)) for (const x of b.rows) await db.prepare("UPDATE recs SET synced=1 WHERE id=? AND deleted=? AND created IS ? AND rq IS ? AND site IS ? AND memo IS ?").bind(x.id, x.deleted || 0, x.created ?? null, x.rq ?? null, x.site ?? null, x.memo ?? null).run(); // 2027-01-02 PC가 받은 내용 그대로일 때만 — 받는 사이 고친 것은 다음에 다시 내려간다
+        else for (const id of b.ids || []) await db.prepare("UPDATE recs SET synced=1 WHERE id=?").bind(id).run();
         return J({ ok: true });
       }
       if (r1 === "reqstate" && m === "PUT") { // 2026-12-09 PC 정산앱에서 과장님이 승인·반려한 지품 요청 상태 → 직원 휴대폰 내역에 표시

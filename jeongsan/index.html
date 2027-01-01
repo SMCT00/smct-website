@@ -194,12 +194,13 @@ function render() {
 const F = { t: "", items: [], direct: {}, sub: [], equip: [], nowork: false, d: null };
 const fSite = () => { const no = localStorage.getItem("js_fsite") || ""; return S.sites.find((s) => s.no === no) || null; };
 function fSiteSel(id, cur, first) { const act = S.sites.filter((s) => s.status !== "완료" && s.no); return `<select id="${id}"><option value="">${first || "— 현장 고르기 —"}</option>${act.map((s) => `<option value="${esc(s.no)}"${cur === s.no ? " selected" : ""}>${esc(s.no)} ${esc(s.name)}</option>`).join("")}</select>`; }
-const FT = { order: "발주 요청", rfq: "견적 요청", recv: "입고 확인", left: "남은 자재", yard: "자재마당", crew: "오늘 투입", reqs: "요청 확인", att: "출근 · 퇴근", photo: "보드판 사진", ilbo: "작업일보", ct: "계약서" };
+const FT = { talk: "말로 적기", order: "발주 요청", rfq: "견적 요청", recv: "입고 확인", left: "남은 자재", yard: "자재마당", crew: "오늘 투입", reqs: "요청 확인", att: "출근 · 퇴근", photo: "보드판 사진", ilbo: "작업일보", ct: "계약서" };
 function fMenu() { const b = (k, i, s) => `<button class="ftile" onclick="F.t='${k}';pgFld()"><span class="fi">${i}</span><b>${FT[k]}</b><span class="muted">${s}</span></button>`;
-  $("#pg").innerHTML = `<div class="card"><b>발주 · 재고 · 견적</b><div class="ftiles">${b("order", "🛒", "품목별로 발주 올리기")}${b("rfq", "📄", "품목별 견적 받기")}${b("recv", "📦", "들어온 자재 확인")}${b("left", "♻️", "남으면 자재마당으로")}${b("yard", "🏗️", "다른 현장 남은 자재")}</div></div>
+  F.tkb = ""; F.tq = null;
+  $("#pg").innerHTML = `<button class="card" style="display:flex;width:100%;align-items:center;gap:12px;text-align:left;font-family:inherit;color:inherit;border:1.5px solid var(--gold)" onclick="F.t='talk';pgFld()"><span style="font-size:28px">💬</span><span style="flex:1;min-width:0"><b style="font-size:17px">말로 적기</b><span class="muted" style="display:block;margin-top:2px">말하면 발주·입고·인원 칸이 채워집니다</span></span><span class="muted">›</span></button><div class="card"><b>발주 · 재고 · 견적</b><div class="ftiles">${b("order", "🛒", "품목별로 발주 올리기")}${b("rfq", "📄", "품목별 견적 받기")}${b("recv", "📦", "들어온 자재 확인")}${b("left", "♻️", "남으면 자재마당으로")}${b("yard", "🏗️", "다른 현장 남은 자재")}</div></div>
   <div class="card"><b>현장 · 인원</b><div class="ftiles">${b("att", "⏱️", "시각 · 현장까지 거리")}${b("crew", "👷", "직영 · 도급 · 장비")}${b("photo", "📸", "보드판 넣어 올리기")}${b("ilbo", "📝", "날씨 자동 · 하루 한 장")}${b("ct", "✍️", "일용 · 작업팀 문자 서명")}${b("reqs", "✅", "내 요청 처리 상황")}</div><div class="muted" style="margin-top:10px">여기서 적은 것은 정산앱으로 바로 갑니다. 투입·입고·요청·일보는 그 현장 웍스방에도 올라갑니다.</div></div>`; }
 function fHead() { const s = fSite(); return `<div class="row" style="align-items:center"><button class="btn line" style="margin:0;flex:0 0 auto;width:auto;padding:8px 12px" onclick="F.t='';pgFld()">‹ 메뉴</button><b style="font-size:17px;margin-left:10px">${FT[F.t]}</b></div>
-  <label>현장</label>${fSiteSel("fsite", s ? s.no : "")}<label>날짜</label><input type="date" id="fdate" value="${F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}" max="${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}">`; }
+  <label>현장</label>${fSiteSel("fsite", s ? s.no : "")}<label>날짜</label><input type="date" id="fdate" value="${F.date || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}" max="${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)}">${F.tkb || ""}`; }
 // 2026-12-29 전체 점검: 요청 번호(rid) — 같은 내용을 두 번 눌러도 한 번만 저장된다(서버가 번호로 걸러 냄). 내용을 고치면 번호도 새로
 function fRid(k) { F.rids = F.rids || {}; return F.rids[k] || (F.rids[k] = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)); }
 function fIlKeep() { if (F.t !== "ilbo" || !$("#iwk")) return; const d = (F.d && F.d.ilbo) || {}, v = { work: $("#iwk").value, next: $("#inx").value, note: $("#int").value }; if (["work", "next", "note"].some((k) => v[k] !== (d[k] || ""))) F.keep = v; }
@@ -216,7 +217,7 @@ async function pgFld() {
     if (F.t === "order" || F.t === "rfq") F.items = [{ name: "", spec: "", qty: "" }];
     F.ref = null; F.pic = null; F.pfail = null;
   }
-  ({ crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs, att: fAtt, photo: fPhoto, ilbo: fIlbo, ct: fCt })[F.t]();
+  ({ talk: fTalk, crew: fCrew, recv: fRecv, left: fLeft, order: fOrd, rfq: fOrd, yard: fYard, reqs: fReqs, att: fAtt, photo: fPhoto, ilbo: fIlbo, ct: fCt })[F.t]();
 }
 // 2026-12-26 계약서 — 일하러 온 사람(일용)·맡아서 하는 팀(팀장)에게 계약서 주소를 문자로 보내 달라고 사무실 PC에 요청한다. 일당·전화번호는 목록에 안 보인다
 const CT = { k: "day", mem: [{ name: "", phone: "", wage: "" }] };
@@ -409,6 +410,132 @@ function fIlbo() { const d = (F.d && F.d.ilbo) || {}, w = F.d && F.d.wx, dy = (F
   <button class="btn gold" onclick="fSend()">${F.d && F.d.ilbo ? "작업일보 고쳐 저장" : "작업일보 저장"}</button></div>${fMine()}`;
   fBind(true);
   if (F.keep) { if (!(F.d && F.d.ilbo)) { $("#iwk").value = F.keep.work; $("#inx").value = F.keep.next; $("#int").value = F.keep.note; } else toast("그날 이미 저장한 일보가 있어 그것을 불러왔습니다", 3200); F.keep = null; } }
+// 2027-01-02 말로 적기 — 짧은 말 한 줄에서 발주·견적·입고·투입을 골라낸다. 휴대폰 안에서만 하고(바깥 AI로 보내지 않음) 사람이 확인을 눌러야 저장한다
+const TK = { U: "포대|포|장|본|개소|개|롤|박스|통|말|단|묶음|파레트|팔레트|빠레트|빠렛트|파렛트|루베|헤베|제곱미터|㎡|㎥|톤|키로|킬로|kg|KG|세트|셋트|병|봉지|봉|캔|줄|타스|번들|다발|팩|켤레|자루|판|조|EA|ea|미터",
+  E: "미니\\s*굴삭기|미니\\s*포크레인|굴삭기|굴착기|포크레인|포클레인|밥캣|보브캣|바브켓|카고크레인|하이드로크레인|크레인|지게차|덤프트럭|덤프|펌프카|사다리차|고소작업차|고소작업대|스카이차|스카이|렌탈|로더|롤러|살수차|카고트럭|트럭|카고",
+  SUR: "김이박최정강조윤장임한오서신권황안송류유전홍고문양손배백허남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용",
+  NOT: /^(인부|인원|인력|전기|전체|조적|방수|도장|도배|설비|주임|반장|기사|공수|공사|현장|정리|하루|오전|오후|반나절|지원|이상|이동|안전|장비|임시|임대|양중|용접|금속|유리|석공|석재|천장|소장|조공|기타|신호수|주차장|고무판|방화문|유리문|방수포|차광막|지지대|강화문|목요일|금요일|월요일|화요일|수요일|토요일|일요일|연장근|야간까|정상|추가|공구|배관|미장공|전원|모두|나머지|오늘은|내일은|어제는|도착|주문|필요|직영|도급|이번주|다음주|고소작|한나절|금일|명일|전날)/,
+  TRADE: /^(목수|목공|미장|미장공|철거|조적|조적공|방수|타일|도장|석공|금속|창호|비계|전기|설비|용접|용접공|판넬|신호수|코킹|실리콘|인부|잡부|보통인부|인력|일용|양중|기공|조공|철근|형틀|콘크리트|유리|도배|청소|팀|작업자|사람|인원)$/,
+  SPEC: /\d|^(투명|백색|흑색|회색|검정|검정색|흰색|그레이|블랙|화이트|아이보리|베이지|일반|로이|하도|중도|상도|대|중|소|무광|유광|불소도장|버너구이|비둘기색|진회색|연회색|은색|갈색|양면|단면)$/ };
+function tkNum(t) { // 한글 수 → 숫자(단위 앞에서만)
+  const A = { 한: 1, 하나: 1, 두: 2, 둘: 2, 세: 3, 서: 3, 석: 3, 네: 4, 넉: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9 }, B = { 열: 10, 스물: 20, 스무: 20, 서른: 30, 마흔: 40, 쉰: 50, 예순: 60, 일흔: 70, 여든: 80, 아흔: 90 }, D = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
+  const u = `(?=\\s*(?:${TK.U}|명|사람|분|대)(?![가-힣A-Za-z]|$)|\\s*(?:${TK.U}|명|사람|대)(?:이랑|랑|하고|만|씩|은|는|을|를|과|와|도|정도|이|가|에|씩이고|왔|썼)?(?:\\s|[,.·!?]|$))`;
+  return t.replace(new RegExp(`(^|[\\s,·])(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)?\\s*(한|하나|두|둘|세|서|석|네|넉|다섯|여섯|일곱|여덟|아홉)?${u}`, "g"), (m, p, b, a) => (a || b ? p + ((B[b] || 0) + (A[a] || 0)) : m))
+    .replace(new RegExp(`(^|[\\s,·])([일이삼사오육칠팔구십백천]*[십백천][일이삼사오육칠팔구십백천]*)${u}`, "g"), (m, p, w) => { let s = 0, c = 0; for (const x of w) { if (D[x]) c = D[x]; else { s += (c || 1) * { 십: 10, 백: 100, 천: 1000 }[x]; c = 0; } } return p + (s + c); });
+}
+function tkDate(t, base) { // → {need: 'YYYY-MM-DD' | "", rest}
+  const d0 = new Date(base + "T00:00:00Z"), add = (n) => new Date(d0.getTime() + n * 864e5).toISOString().slice(0, 10), wd = d0.getUTCDay(); let out = "";
+  const put = (v) => { out = v; return " "; };
+  t = t.replace(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*(?:월|\/)\s*(\d{1,2})\s*일?(?=까지|에|자|\s|,|$)/g, (m, y, a, b) => { a = +a; b = +b; if (a < 1 || a > 12 || b < 1 || b > 31) return m; let yy = y ? +y : d0.getUTCFullYear(), v = `${yy}-${String(a).padStart(2, "0")}-${String(b).padStart(2, "0")}`; if (!y && (d0 - new Date(v + "T00:00:00Z")) / 864e5 > 180) v = (yy + 1) + v.slice(4); if (!y && (new Date(v + "T00:00:00Z") - d0) / 864e5 > 250) v = (yy - 1) + v.slice(4); return put(v); });
+  t = t.replace(/(다음\s*주|담\s*주|차주|이번\s*주)?\s*(?<![가-힣])([일월화수목금토])요일/g, (m, w, x) => { const k = "일월화수목금토".indexOf(x), mon = (k + 6) % 7 - (wd + 6) % 7; return put(add(w && !/이번/.test(w) ? mon + 7 : mon < 0 || (!w && mon === 0) ? mon + 7 : mon)); });
+  t = t.replace(/(^|\s)(그저께|그제|어제|어저께|오늘|금일|내일모레|낼모레|모레|글피|내일|명일|낼)(?:은|는|도)?(?=\s|,|$|까지|에|중|자)/g, (m, p, w) => p + put(add({ 그저께: -2, 그제: -2, 어제: -1, 어저께: -1, 오늘: 0, 금일: 0, 내일: 1, 명일: 1, 낼: 1, 내일모레: 2, 낼모레: 2, 모레: 2, 글피: 3 }[w])));
+  if (!out) t = t.replace(/이번\s*주\s*(안으로|안에|내로|중으로|중에|까지)/g, () => put(add(wd === 0 ? 0 : wd === 6 ? 0 : 5 - wd)));
+  if (!out) t = t.replace(/(?<![\d.월/])(\d{1,2})일\s*(?=까지|날|에)/g, (m, b) => { let y = d0.getUTCFullYear(), mo = d0.getUTCMonth(); if (+b < d0.getUTCDate()) mo++; const x = new Date(Date.UTC(y, mo, +b)); return x.getUTCDate() === +b ? put(x.toISOString().slice(0, 10)) : m; });
+  return { need: out, rest: t };
+}
+const TKW = /^(아침|아침에|새벽|오전|오후|저녁|중|중에|중으로|안으로|까지|까지는|퇴근|전까지|전|좀|만|더|빨리|급해|급해요|급함|급하게|바로|현장|현장에|우리|그리고|또|그럼|이제|방금|다|정상|총|약|짜리|각|쓸|올|시킨|직영|도급|외주|하도급|투입|인원|들어올|도착|예정|부탁|발주|주문|견적|단가|비교|자재|이번주|다음주|추가로|추가|혹시|저기|박이사|과장님|여기|여기는|오늘|내일|와서|작업|했고|왔고|썼고|썼는데|하루|종일|시공|포함|에서|에|은|는|이|가|을|를|랑|이랑|하고|과|와|및|도|로|씩|씩이고|정도|\d+시|쯤|입고|완료|필요|필요해|필요해요)$/;
+function tkClean(s) { let a = s.replace(/[·()\[\]"'“”‘’]/g, " ").split(/\s+/).filter(Boolean); a = a.map((w) => w.replace(/짜리$/, "").replace(/^(이랑|랑|하고|씩)(?=$)/, "")).filter((w) => w && !TKW.test(w)); if (a.length) a[a.length - 1] = a[a.length - 1].replace(/(?<=[가-힣]{2})(을|를|은|는)$/, ""); return a; }
+function tkParse(say, c) { // c: {today, roster:[이름], vendors:[업체], sites:[{no,name}]}
+  c = Object.assign({ today: "", roster: [], vendors: [], sites: [] }, c); const R = { kind: "", items: [], need: "", vendor: "", direct: [], sub: [], equip: [], nowork: false, drop: [], cdate: "", ask: [], site: null };
+  let t = " " + String(say || "").normalize("NFC").replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/(\d)\s*(?:곱하기|[*×✕]|에\s(?=\d+\s*(?:각|T|t|짜리|mm|\s)))\s*(?=\d)/g, "$1x").replace(/[·ㆍ]/g, " · ").replace(/\s+/g, " ") + " ";
+  // 현장 이름이 말에 들어 있으면 그 현장(한 곳으로 좁혀질 때만)
+  { const gen = /^(현장|공사|신축|신축공사|증축|보수|리모델링|건립|사업|공장|주택|시설|창고|교회|학교|건물|빌딩|센터|아파트|인테리어|기타|주식회사)$/, hit = new Map();
+    for (const s of c.sites) for (const w of String(s.name || "").split(/[\s_()\[\],·\-]+/)) if (/^[가-힣A-Za-z]{2,}$/.test(w) && !gen.test(w)) { const i = t.indexOf(" " + w); if (i >= 0 && (w.length > 2 || /^\s|^현장|^에/.test(t.slice(i + 1 + w.length)))) { const o = hit.get(s.no) || { s, n: 0, w: [] }; o.n += w.length; o.w.push(w); hit.set(s.no, o); } }
+    const L = [...hit.values()].sort((a, b) => b.n - a.n); if (L.length && (L.length === 1 || L[0].n > L[1].n)) { R.site = L[0].s; for (const w of L[0].w) t = t.replace(" " + w, " "); t = t.replace(/^\s*(현장)?(에서|에는|에|은|는)?\s/, " "); } else if (L.length) R.ask.push("site"); }
+  t = tkNum(t).replace(/(\d)\s*(사람|분)(?=[\s,.]|이|만|은)/g, "$1명");
+  const order = /발주|주문|시켜|시키|필요|보내|갖다|가져다|부탁|챙겨|불러|잡아|올려|써야|급해|사\s*줘|요청|까지/.test(t), rfq = /견적/.test(t), recv = !rfq && /들어왔|입고\s*(됐|되었|완료|했|확인)|입고됐|도착했|도착\s*했|받았|내렸|내려놨|수령|왔(어|습|네|음)/.test(t) && !/발주|주문|필요|보내|부탁|시켜|갖다|급해/.test(t);
+  const isEq = new RegExp(`(${TK.E})([^,]*?)(\\d+)\\s*대(?![가-힣]*리)`), qtyRe = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${TK.U})(?=이랑|랑|하고|만|씩|은|는|을|를|과|와|도|정도|이|가|로|에|,|\\.|\\s|$)`, "g");
+  t = t.replace(/(?:그\s*중|그중에)[^,.]*?(깨|불량|파손|부족|모자|안\s*왔)[^,.]*/g, " ").replace(/\d+(?:\.\d+)?\s*[가-힣]{1,3}은?\s*(아직\s*)?(미입고|안\s*들어|안\s*왔|못\s*받|부족|모자|덜\s*왔)[^,.]*/g, " "); R.short = /미입고|부족|모자라|안\s*들어|덜\s*왔|안\s*왔/.test(say) ? "부족" : /깨|불량|파손|다른\s*게|잘못\s*왔/.test(say) ? "다름·불량" : "맞음";
+  const cl = t.split(/[,\n;!?]|\.(?!\d)|(?<=(?:했|왔|갔|썼|됐|었|았|였|이|하)고)\s|(?<=는데)\s/).map((x) => x.trim()).filter(Boolean);
+  const ros = new Set(c.roster), isName = (w) => ros.has(w) || (/^[가-힣]{3}$/.test(w) && TK.SUR.includes(w[0]) && !TK.NOT.test(w) && !/(까지|주의보|경보|했고|왔고|니다|에서|으로)$/.test(w));
+  const gOf = (x) => (/반나절|반공수|반일|반\s*공|오전만|오후만|오전\s*만|오전까지/.test(x) ? 0.5 : (/(?<![\d.])(\d(?:\.\d{1,2})?)\s*(?:공수|공|품|일)?(?![\d.]*\s*(?:명|대|톤))(?=[\s,.씩이]|$)/.exec(x) || [])[1] * 1 || null);
+  let itemTxt = [], crewTxt = [], lastNames = [], crewSeen = false;
+  for (let s of cl) {
+    const tk = s.split(/[\s·]+/), strip = (w) => w.replace(/(이랑|랑|하고|님|씨|반장|이는|은|는|만|도|과|와|가|이)$/, "");
+    const hasQ = (s.match(qtyRe) || []).length > 0, cue = /직영|반나절|공수|종일|출근|나왔|나갔|퇴근|조퇴|연장근무|야간|\d\s*명/.test(s);
+    let nm = tk.map((w) => (isName(w) ? w : isName(strip(w)) ? strip(w) : "")).filter(Boolean);
+    nm = nm.filter((w) => ros.has(w) || ((cue || !order || crewSeen) && !(hasQ && !cue) && (lastNames.concat(nm).length === +((/(\d+)\s*명/.exec(s) || [])[1]) || !new RegExp(`${w}\\s*[가-힣A-Za-z]*\\s*\\d+\\s*(대|명)`).test(s.replace(/직영/g, ""))) || (/직영/.test(s) && !hasQ)));
+    const eq = isEq.exec(s), ppl = /(\d+)\s*명/.exec(s), eqOrder = eq && /필요|불러|보내|발주|주문|잡아|부탁/.test(s);
+    if ((nm.length && !(hasQ && !cue && !/직영/.test(s))) || ppl || (eq && !eqOrder)) {
+      crewSeen = true; crewTxt.push(s); let m;
+      if (nm.length) { // 이름마다 뒤에 붙은 공수, 없으면 그 마디 끝의 것
+        const pos = nm.map((n) => s.indexOf(n)); let tail = gOf(s.slice(pos[pos.length - 1] + nm[nm.length - 1].length));
+        nm.forEach((n, i) => { const seg = s.slice(pos[i] + n.length, i + 1 < nm.length ? pos[i + 1] : s.length); if (/빼고|빼 |빼$|안\s*나|결근|못\s*나/.test(seg)) { R.drop.push(n); return; } const g = gOf(seg) || tail || 1; const o = R.direct.find((p) => p.name === n); if (o) o.g = g; else R.direct.push({ name: n, g }); });
+        lastNames = lastNames.concat(nm);
+      }
+      const pr = /(\d+)\s*명/g; let st = 0, k;
+      while ((k = pr.exec(s))) { // ○○ N명
+        let w = tkClean(s.slice(st, k.index).replace(new RegExp(nm.join("|") || "$^", "g"), " ").replace(isEq, " ").replace(/직영|도급/g, " ")).filter((x) => !/^\d/.test(x)); st = k.index + k[0].length; const n = +k[1], v = w.slice(-2).join(" ").replace(/(에서|이|가)$/, "");
+        const tg = tkDate(" " + v + " ", c.today || "2027-01-01").rest.trim();
+        if (!tg) { if (lastNames.length && lastNames.length === n) { const g = gOf(s.slice(st)); if (g) R.direct.forEach((p) => { if (lastNames.includes(p.name)) p.g = g; }); } else if (!lastNames.length || n > lastNames.length) R.ask.push({ k: "names", n: n - lastNames.length }); }
+        else { const kn = c.vendors.find((x) => x === tg || (x.length > 1 && tg.includes(x))), x = { vendor: kn || tg, n }; if (!kn && TK.TRADE.test(tg.replace(/\s/g, "").replace(/팀$/, "") || "팀")) x.trade = 1; R.sub.push(x); }
+      }
+      let q = s; while ((m = isEq.exec(q))) { const nm2 = (m[1] + " " + (m[2] || "")).replace(/\s+/g, " ").trim(); R.equip.push({ name: nm2, n: +m[3] }); q = q.slice(m.index + m[0].length); }
+      if (!hasQ || !order || eq) continue; // 한 마디에 자재까지 있으면 아래로
+      s = s.replace(/.*\d+\s*명/, " "); if (!qtyRe.test(s)) { qtyRe.lastIndex = 0; continue; } qtyRe.lastIndex = 0;
+    }
+    if (eqOrder) { R.items.push({ name: tkClean(s.slice(eq.index, eq.index + eq[0].length).replace(/\d+\s*대$/, "")).join(" "), spec: "", qty: eq[3] + "대" }); itemTxt.push(s); continue; }
+    itemTxt.push(s);
+  }
+  // 자재
+  const J = itemTxt.join(" , "); let prev = ""; const vm = /(?:^|\s)([가-힣A-Za-z]{2,12}?)(에서|에)\s/.exec(" " + J); if (vm && (rfq || recv || order) && !/^(현장|야적장|아침|오전|오후|오늘|내일|정문|후문|옥상|이번|다음|안|앞|뒤|지하|\d)/.test(vm[1]) && !/(주|층|날|중|전|뒤|앞|까지)$/.test(vm[1])) R.vendor = vm[1];
+  const dt = tkDate(" " + J + " ", c.today || "2027-01-01"); R.need = dt.need;
+  for (const part of dt.rest.split(",")) {
+    let s = (R.vendor ? part.replace(new RegExp(R.vendor + "(에서|에)\\s"), " ") : part), st = 0, L = []; for (const k of s.matchAll(qtyRe)) L.push(k);
+    L = L.filter((k, i) => !(L[i + 1] && !s.slice(k.index + k[0].length, L[i + 1].index).trim())); // 28kg 3통 → 28kg는 규격
+    for (const k of L) { const w = tkClean(s.slice(st, k.index)); st = k.index + k[0].length; const sp = w.filter((x) => TK.SPEC.test(x)); let nmz = w.filter((x) => !TK.SPEC.test(x) && !isNameOnly(x)); nmz = nmz.join(" "); if (!nmz) { if (!prev) { if (!sp.length) continue; nmz = sp.shift(); } else nmz = prev; } prev = nmz;
+      R.items.push({ name: nmz.slice(0, 60), spec: sp.join(" ").slice(0, 40), qty: (/(^|\s)각\s*$/.test(s.slice(0, k.index)) ? "각 " : "") + k[1] + k[2].replace(/키로|킬로|KG/, "kg").replace("제곱미터", "㎡") }); }
+  }
+  function isNameOnly(x) { return ros.has(x); }
+  if (!R.items.length && !crewSeen && (order || rfq || recv)) { const w = tkClean(dt.rest.replace(/받아\s*봐?\s*(주세요|줘요|줘)/g, " ").replace(/(해|시켜|보내|갖다|불러|올려|챙겨)?\s*(주세요|줘요|줘|주십시오|합니다|드립니다|바랍니다|해요|했어요|했습니다)/g, " ").replace(/들어왔\S*|도착했\S*|받았\S*|입고\S*|해\s/g, " ").replace(/받아\s*(주세요|줘요|줘|봐)?\s|해\s*(주세요|줘)/g, " ").replace(/발주|주문|견적|부탁|필요\S*|,/g, " ")), sp = w.filter((x) => TK.SPEC.test(x)), n = w.filter((x) => !TK.SPEC.test(x)).join(" "); if (n) R.items.push({ name: n.slice(0, 60), spec: sp.join(" "), qty: "" }); }
+  if (/미투입|작업\s*(이|은)?\s*없|휴무|쉬었|쉽니다|쉼|쉬는\s*날/.test(t) && !R.direct.length && !R.sub.length && !R.items.length) { R.nowork = true; R.equip = []; crewSeen = true; R.ask = R.ask.filter((a) => a === "site"); crewTxt.push(t); }
+  if (crewSeen) R.cdate = tkDate(" " + crewTxt.join(" , ") + " ", c.today || "2027-01-01").need;
+  R.kind = R.items.length ? (rfq ? "rfq" : recv ? "recv" : "order") : ""; R.crew = !!(R.direct.length || R.sub.length || R.equip.length || R.nowork || R.drop.length || R.ask.some((a) => a.k === "names"));
+  if (!R.kind) { R.need = ""; R.vendor = ""; }
+  return R;
+}
+// 말로 적기 화면 — 알아들은 것을 발주·입고·투입 칸에 채워 보여 주고, 저장은 사람이 단추를 눌러야 한다
+function fTalk() { const sp = window.SpeechRecognition || window.webkitSpeechRecognition;
+  $("#pg").innerHTML = `<div class="card">${fHead()}
+  <label>할 말</label><textarea id="tks" rows="4" placeholder="예: 시멘트 20포 내일까지 보내 주세요">${esc(F.say || "")}</textarea>
+  <div class="row" style="margin-top:10px">${sp ? `<button class="btn line" id="tkm" style="margin:0;flex:1" onclick="tkMic()">🎤 말하기</button>` : ""}<button class="btn gold" id="tkg" style="margin:0;flex:1.4" onclick="tkGo()">칸 채우기</button></div>
+  <div class="muted" style="margin-top:10px">칸만 채워집니다. 확인하고 저장을 눌러야 올라갑니다.${sp ? "" : " 말로 하려면 글자판의 마이크를 누르세요."}</div></div>
+  <div class="card"><b>이렇게 말하면 됩니다</b><div class="pick">${["석고보드 9.5T 40장, 피스 3박스 내일까지", "오늘 김철수, 이영희 반나절, 가나설비 3명, 스카이 1대", "각파이프 50x50 120본 들어왔어요", "방화문 5개 견적 받아 주세요"].map((x) => `<button class="chip" onclick="tkEx(this)">${x}</button>`).join("")}</div></div>`;
+  fBind(true); $("#tks").oninput = () => { F.say = $("#tks").value; }; }
+function tkEx(b) { F.say = $("#tks").value = b.textContent; }
+function tkMic() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("#tkm"); if (F.mic) { try { F.mic.stop(); } catch (e) {} return; }
+  const r = new SR(), had = $("#tks").value.trim(), end = () => { F.mic = null; if ($("#tkm")) $("#tkm").textContent = "🎤 말하기"; }; r.lang = "ko-KR"; r.interimResults = true; r.continuous = false; F.mic = r; b.textContent = "듣는 중… 그만";
+  r.onresult = (e) => { const x = [...e.results].map((y) => y[0].transcript).join(" "); if ($("#tks")) F.say = $("#tks").value = (had ? had + ", " : "") + x; };
+  r.onerror = (e) => { end(); toast(e.error === "no-speech" ? "말소리를 듣지 못했습니다. 다시 눌러 주세요" : "여기서는 마이크를 쓸 수 없습니다. 글자판의 마이크를 누르고 말해 주세요", 3600); }; r.onend = end;
+  try { r.start(); } catch (e) { end(); } }
+async function tkGo() { if (F.tkbusy) return; const say = ($("#tks").value || "").trim(); if (!say) return toast("할 말을 적어 주세요"); F.say = say; if (F.mic) try { F.mic.stop(); } catch (e) {}
+  F.tkbusy = 1; $("#tkg").disabled = true;
+  try { const act = S.sites.filter((s) => s.status !== "완료" && s.no), d0 = F.d || {}; let s = fSite(), r = tkParse(say, { today: fToday(), roster: d0.roster || [], vendors: d0.vendors || [], sites: act });
+    if (r.site && (!s || s.no !== r.site.no)) { localStorage.setItem("js_fsite", r.site.no); s = fSite(); F.loaded = ""; await pgFld(); r = tkParse(say, { today: fToday(), roster: F.d.roster || [], vendors: F.d.vendors || [], sites: act }); }
+    if (!s) return toast("어느 현장인지 위에서 골라 주세요", 3200);
+    if (r.ask.includes("site")) { if (!confirm(`현장이 여러 곳으로 들립니다.\n${s.name}\n이 현장이 맞습니까?`)) return; }
+    const q = []; if (r.crew) { if (r.cdate > fToday()) toast("앞으로 올 인원은 그날 적어 주세요", 3600); else q.push("crew"); } if (r.kind) q.push(r.kind);
+    if (!q.length) { if (!r.crew) toast("무엇을 얼마나, 또는 누가 나왔는지 적어 주세요", 3600); return; }
+    F.tq = { q, r, say }; await tkNext(); }
+  finally { F.tkbusy = 0; if ($("#tkg")) $("#tkg").disabled = false; } }
+async function tkNext() { const Q = F.tq, r = Q.r, t = Q.q.shift(), ask = []; F.t = t; F.date = t === "crew" || t === "recv" ? r.cdate && r.cdate <= fToday() ? r.cdate : fToday() : fToday(); F.loaded = ""; F.tkb = ""; await pgFld();
+  const d = F.d || {}, ban = () => { F.tkb = `<div class="where" style="margin-top:10px"><b>"${esc(Q.say)}"</b><br>${ask.length ? ask.map((x) => "· " + esc(x)).join("<br>") : "맞으면 아래 단추를 눌러 주세요."}${Q.q.length ? "<br>· 저장하면 " + FT[Q.q[0]] + "으로 이어집니다" : ""}</div>`; };
+  if (d.err) ask.push(d.err);
+  if (t === "crew") { const had = d.cur && !d.cur.nowork; if (r.nowork) { if (had) ask.push("이 날 이미 적은 인원이 있습니다. 작업이 없었으면 맨 아래 '미투입'을 눌러 주세요"); else ask.push("맨 아래 '미투입 (작업 없음)'을 눌러 주세요"); }
+    else { F.nowork = false; r.drop.forEach((n) => delete F.direct[n]); r.direct.forEach((p) => { F.direct[p.name] = p.g; });
+      r.sub.forEach((x) => { const o = F.sub.find((y) => y.vendor === x.vendor); if (o) o.n = x.n; else F.sub.push({ vendor: x.vendor, n: x.n }); if (x.trade) ask.push(`${x.vendor} ${x.n}명: 업체 이름으로 바꿔 주세요. 직영이면 이름을 넣어 주세요`); });
+      r.equip.forEach((x) => { const o = F.equip.find((y) => y.name === x.name); if (o) o.n = x.n; else F.equip.push({ name: x.name, n: x.n }); });
+      r.ask.forEach((a) => { if (a.k === "names") ask.push(`${a.n}명의 이름을 눌러 주세요`); }); if (had) ask.push("이 날 이미 적은 것에 더했습니다. 확인하고 저장하세요"); }
+    ban(); fCrew(); }
+  else if (t === "recv") { ban(); fRecv(); const one = r.items.length === 1 ? r.items[0] : null, k = (x) => String(x || "").replace(/\s/g, ""); let hit = null;
+    if (one) for (const o of ((d.sord) || []).filter((o) => o.kind === "order" && o.st !== "반려")) { const i = o.items.findIndex((x, n) => fGot(o, n) !== "맞음" && k(x.name) === k(one.name) && (!one.spec || !x.spec || k(x.spec) === k(one.spec))); if (i >= 0) { hit = [o.id, i]; break; } }
+    if (hit && document.querySelector(`.pick .chip[data-k="${hit[0]}|${hit[1]}"]`)) fPick(hit[0], hit[1]);
+    if (r.vendor) $("#rv").value = r.vendor; $("#ri").value = r.items.map((x) => [x.name, x.spec, one ? "" : x.qty].filter(Boolean).join(" ")).join(", ").slice(0, 80); $("#rq").value = one ? one.qty : r.items.length + "품목";
+    [...$("#rs").children].forEach((b) => b.classList.toggle("on", b.textContent === r.short)); $("#rm").value = r.short === "맞음" ? "" : Q.say.slice(0, 200); }
+  else { F.items = r.items.map((x) => ({ name: x.name, spec: x.spec, qty: x.qty })); const no = r.items.filter((x) => !x.qty); if (no.length) ask.push(no.map((x) => x.name).join(", ") + ": 수량을 적어 주세요"); if (!r.need && t === "order") ask.push("필요한 날을 골라 주세요");
+    const c = tkCat(r.items, d.pcats || []); ban(); fOrd(); $("#oc").value = c ? c.name : "기타"; $("#ov").value = r.vendor || (c && c.vendor) || ""; $("#on").value = r.need; $("#om").value = Q.say.slice(0, 200); }
+  scrollTo(0, 0); }
+function tkCat(items, pc) { let best = null, bn = 0; for (const c of pc) { let n = 0; for (const w of String(c.name).split(/[\s,·및()\[\]/]+|外|부자재포함/)) if (w.length >= 2) for (const x of items) { const a = (x.name || "").replace(/\s/g, ""); if (a && (a.includes(w) || (a.length >= 2 && w.includes(a)))) n += Math.min(w.length, a.length); } if (n > bn) { bn = n; best = c; } } return best; }
 function fText(r) { let d = {}; try { d = JSON.parse(r.rq || "{}"); } catch (e) {}
   if (r.kind === "crew") return d.nowork ? "미투입" : [d.direct && d.direct.length ? "직영 " + d.direct.map((p) => p.name + (p.g !== 1 ? " " + p.g : "")).join(", ") : "", (d.sub || []).map((x) => `도급 ${x.vendor} ${x.n}명`).join(" · "), (d.equip || []).map((x) => `${x.name} ${x.n}대`).join(" · ")].filter(Boolean).join(" / ");
   if (r.kind === "recv") return `${d.vendor || ""} ${d.item || ""} ${d.qty || ""} — ${d.state || ""}`;
@@ -431,7 +558,7 @@ async function fSend() {
   fd.append("type", F.t); fd.append("date", $("#fdate").value); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify(data)); fd.append("memo", memo);
   fd.append("rid", fRid(JSON.stringify([F.t, $("#fdate").value, s.no, data, memo, file ? [file.name, file.size] : 0]))); F.busy = 1; toast("보내는 중…", 60000);
   if (file) { try { fd.append("file", await shrink(file)); } catch (e) { fd.append("file", file); } }
-  try { const r = await api("field", { method: "POST", body: fd }); F.busy = 0; F.rids = {}; toast("저장했습니다 — " + r.line, 3200); F.ref = null; F.loaded = ""; pgFld(); } catch (e) { toast((e && e.message) || "보내지 못했습니다. 그대로 두고 다시 눌러 주세요", 4500); } finally { F.busy = 0; }
+  try { const r = await api("field", { method: "POST", body: fd }); F.busy = 0; F.rids = {}; toast("저장했습니다 — " + r.line, 3200); F.ref = null; F.loaded = ""; F.tkb = ""; if (F.tq) F.say = ""; if (F.tq && F.tq.q.length) tkNext(); else { F.tq = null; pgFld(); } } catch (e) { toast((e && e.message) || "보내지 못했습니다. 그대로 두고 다시 눌러 주세요", 4500); } finally { F.busy = 0; }
 }
 function go(t) { S.tab = t; render(); scrollTo(0, 0); }
 // 2026-12-09 럭셔리 모션: 화면이 바뀔 때 카드가 차례로 떠오름 · 금액 0→값
