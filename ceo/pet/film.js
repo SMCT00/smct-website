@@ -63,7 +63,7 @@ function put(b,name){
   if(name===acting)until=performance.now()+time-(name==='stroll'?0:120)
  }
  img.onerror=()=>{img.remove();if(name===acting)acting='';if(b.species.includes('_')&&(b.fails=(b.fails||0)+1)<4)b.name=''}
- b.box.append(img)
+ b.box.append(img);globalThis.Wear?.cover(img,b.box,b.species,name==='stroll'?'roam':name)
 }
 function tick(){
  if(acting&&performance.now()>until)acting=''
@@ -99,8 +99,15 @@ function play(species,names){
  }
  return false
 }
+// 입체로 돌기: 옆으로 돌아서는 순간 그림을 바꾸고 다시 펼친다.
+function turn(flip,next,swap){
+ const side=s=>s.includes('-1')?-1:1,a=side(flip.style.transform),b=side(next),at=(s,r)=>({transform:'perspective(520px) scaleX('+s+') rotateY('+r+'deg)'})
+ if(!flip.animate||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){flip.style.transform=next;swap();return}
+ clearTimeout(flip.turning);flip.animate([at(a,0),at(a,80)],{duration:170,easing:'ease-in',fill:'forwards'})
+ flip.turning=setTimeout(()=>{for(const x of flip.getAnimations())x.cancel();flip.style.transform=next;swap();flip.animate([at(b,-80),{...at(b,9),offset:.75},at(b,0)],{duration:300,easing:'ease-out'})},165)
+}
 const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],개인기:['show','love'],wash:['wash','love'],clean:['love'],pet:['love']}
-globalThis.Film={ready,has,play,picture,
+globalThis.Film={turn,ready,has,play,picture,length:(s,n)=>list[s]?.[n]?.[1],
  busy:()=>!!acting,sulky:()=>sulking&&!sleeping,
  sulk(on){sulking=!!on},
  care:(species,k,type)=>k==='sleep'||play(species,acts[type]||acts[k]||[]),

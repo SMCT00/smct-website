@@ -1,0 +1,69 @@
+.stage.talent{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#5177bd,transparent 70%),linear-gradient(145deg,#233f70,#161636);color:#fff}
+.stage.talent :is(.tPick,.tMeet){position:absolute;inset:0;display:grid;touch-action:none;user-select:none;font:800 16px/1.3 system-ui,sans-serif}
+.stage.talent .tPick{margin:auto;width:min(94%,480px);max-height:610px;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:10px;padding:10px 0 74px;box-sizing:border-box}
+.stage.talent .tPick h2{margin:0;text-align:center;font-size:22px;text-shadow:0 3px 6px #14294a}
+.stage.talent button{min-width:48px;min-height:48px;touch-action:none}
+.stage.talent :is(.gameHow,.gameEnd){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;background:radial-gradient(ellipse at top,#fff,#d6edff);color:#173253;word-break:keep-all}
+.stage.talent :is(.gameHow,.gameEnd) :is(p,h2){margin:0;max-width:440px}
+.stage.talent :is(.gameHow,.gameEnd) .pet{display:flex;justify-content:center;max-height:32%}
+.stage.talent :is(.gameHow,.gameEnd) :is(img,canvas){height:100%;width:auto}
+.stage.talent .gameEnd .row{display:flex;gap:8px}
+.stage.talent :is(.tChoice,.tPad){display:flex;align-items:center;gap:6px;border:1px solid #ffffffbc;border-radius:20px;padding:4px 8px;color:#173253;background:linear-gradient(#fff,#d6e7fc);box-shadow:inset 0 3px #fff9,0 5px #839ed0,0 10px 16px #09153470;font:800 18px/1.2 system-ui,sans-serif;transition:transform .09s,filter .09s}
+.stage.talent .tChoice{justify-content:flex-start}
+.stage.talent .tDuo{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#c0e6ff,#ebfcff);border-radius:16px;box-shadow:inset 0 2px 5px #29598242;height:92%;width:31%;flex:none}
+.stage.talent .tDuo .pet{display:flex;justify-content:center;width:49%;max-height:100%;position:relative}
+.stage.talent :is(.tDuo,.tHero) :is(img,canvas){height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 3px #17223a55)}
+.stage.talent .tInfo{display:grid;gap:4px;text-align:left;min-width:0}
+.stage.talent .tInfo small{font-size:13px;color:#45567a;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.stage.talent .tChoice b{margin-left:auto;white-space:nowrap;font-size:13px;padding:7px 5px;background:linear-gradient(#fff398,#ffc24b);color:#713d09;border-radius:12px;box-shadow:0 2px #da872a}
+.stage.talent .tMeet{grid-template-rows:32px minmax(0,1fr) auto auto;background:#142844}
+.stage.talent .tClock{position:relative;margin:4px 12px;border-radius:18px;overflow:hidden;background:#34496c;text-align:center}
+.stage.talent .tClock i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(#33b9ad,#06696d)}
+.stage.talent .tClock b{position:relative;line-height:24px;text-shadow:0 1px 3px #00253a}
+.stage.talent .tHint{text-align:center;padding:9px 6px;font-size:clamp(14px,4vw,19px);word-break:keep-all}
+.stage.talent .tKeys{display:flex;justify-content:center;gap:8px;padding:3px 10px 15px 74px}
+.stage.talent .tPad{flex:1;max-width:154px;height:clamp(54px,10vh,85px);justify-content:center;padding:0;border-radius:16px}
+.stage.talent .jump .tPad{max-width:320px;background:linear-gradient(#fff798,#ffb536);box-shadow:0 5px #b16a15}
+.stage.talent .tNext{outline:3px solid #7bfce2}
+.stage.talent :is(.tPad,.tChoice):active,.stage.talent .tLit{transform:translateY(4px) scale(.96);filter:brightness(1.3);box-shadow:0 0 22px #fff,inset 0 0 9px #fff}
+.stage.talent .tField{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 76% 25%,#fffce2 0 5%,#ffe9a9aa 6%,transparent 23%),linear-gradient(#468dd3,#b3ebff 52%,#ffedba)}
+.stage.talent .tField>i{position:absolute;pointer-events:none}
+.stage.talent .tHero{position:absolute;transform:translate(-50%,-100%);width:36%;display:flex;justify-content:center;z-index:2;pointer-events:none}
+.stage.talent .tHero .pet{position:relative;display:flex;justify-content:center;max-width:100%}
+.stage.talent .tSlow{filter:brightness(1.45);opacity:.74;rotate:-6deg}
+.stage.talent .tHills{inset:25% 0 20%;background:radial-gradient(ellipse at 50% 105%,#538ca3,#86babb 60%,transparent 61%) 0 bottom/420px 100% repeat-x}
+.stage.talent .tGrass{inset:52% 0 18%;background:radial-gradient(ellipse at 50% 100%,#257961,#63bd78 62%,transparent 63%) 0 bottom/148px 100% repeat-x}
+.stage.talent .tRoad{inset:79% 0 0;border-top:6px solid #d8ff86;background:repeating-linear-gradient(112deg,transparent 0 78px,#fff7 79px 84px),linear-gradient(#a54535,#ed8a58 40%,#fff0cf 41% 44%,#cd5d45 45%,#7c352b)}
+.stage.talent .tGate{width:9%;max-width:76px;height:12%;transform:translate(-50%,-100%);background:linear-gradient(90deg,#622e23 16%,transparent 16% 84%,#622e23 84%)}
+.stage.talent .tGate:before{content:"";position:absolute;inset:0 -12% 55%;background:repeating-linear-gradient(125deg,#fff 0 9px,#ff4d39 10px 19px);box-shadow:0 3px #96352d;border-radius:4px}
+.stage.talent .jump .tField{background:radial-gradient(ellipse at 20% 55%,#fff9,transparent 18%) 0 0/260px 140px,linear-gradient(#526aca,#76d7ff,#fceada)}
+.stage.talent .tCloud{transform:translateX(-50%);width:29%;height:6%;border-radius:50%;background:linear-gradient(#fff,#bbfbff);box-shadow:0 5px #51b2dc,0 10px 14px #20548e66}
+.stage.talent .tMeter{inset:auto 9% 3%;height:6%;border-radius:16px;background:#25365e;box-shadow:0 0 0 3px #fffd}
+.stage.talent .tMeter i,.stage.talent .tMeter b{position:absolute;height:100%;border-radius:12px;background:#4ee8a2}
+.stage.talent .tMeter b{width:8px;transform:translateX(-50%) scaleY(1.4);background:#fff;box-shadow:0 0 5px #142544}
+.stage.talent .swim .tField{background:repeating-linear-gradient(112deg,#ffffff12,transparent 7% 14%),linear-gradient(#80f1ef,#107dab 43%,#092857)}
+.stage.talent .tWater{inset:0;background:radial-gradient(circle at 22% 24%,transparent 5px,#cbffff80 6px,transparent 8px) 0 0/107px 157px,radial-gradient(ellipse at 50% 110%,#063355 14%,transparent 15%) 0 0/160px 100%}
+.stage.talent :is(.tPearl,.tJelly,.tBranch,.tFruit){transform:translate(-50%,-50%);filter:drop-shadow(0 4px 4px #021c4066)}
+.stage.talent .tPearl{width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 32% 25%,white 14%,#fff0d1 30%,#c4a7e1 65%,white);box-shadow:0 0 14px #fff}
+.stage.talent .tJelly{width:38px;height:30px;border-radius:55% 55% 20% 20%;background:radial-gradient(circle at 30% 25%,#fff,#fc83bf 24%,#ab2492);border-bottom:3px solid #ffbeec}
+.stage.talent .tJelly:after{content:"";position:absolute;inset:100% 4px -44%;background:repeating-linear-gradient(90deg,#ffabe3 0 4px,transparent 4px 9px)}
+.stage.talent .climb .tField{background:radial-gradient(ellipse at 50% 0,#fff9c2,transparent 65%),repeating-linear-gradient(97deg,#164d43,#38966a 13%,#145145 20%)}
+.stage.talent .tTree{inset:0 39%;background:radial-gradient(ellipse at 45% 55%,#5f311d 4%,#f5ad5944 6%,transparent 12%) 0 0/66px 152px,linear-gradient(90deg,#542e22,#c27a37 28%,#a25525 68%,#51291f);box-shadow:0 0 26px #062f29}
+.stage.talent .tBranch{width:24%;height:18px;border-radius:14px;background:linear-gradient(#e6ad61,#824221,#492b20)}
+.stage.talent .tFruit{width:35px;height:26px;border-radius:50%;border-bottom:11px solid #ffe453;box-shadow:0 3px #d88312;rotate:-28deg;transform-origin:0 0}
+.stage.talent .echo .tField{background:radial-gradient(ellipse at 50% 60%,#fff7a5 0 10%,#ffb855 11%,transparent 15%),conic-gradient(from 155deg at 50% -30%,#3d307d,#ae81ed,#412677 14%,#212454 70%,#3d307d)}
+.stage.talent .echo .tPad{background:linear-gradient(#fff6,transparent),var(--c);box-shadow:inset 0 -5px 6px #19245344,0 5px #070d26}
+.stage.talent .echo .tPad:nth-child(1){--c:#ff7286}
+.stage.talent .echo .tPad:nth-child(2){--c:#ffd044}
+.stage.talent .echo .tPad:nth-child(3){--c:#48e1bc}
+.stage.talent .echo .tPad:nth-child(4){--c:#76a9ff}
+.stage.talent .echo .tLit{outline:4px solid white;box-shadow:0 0 26px var(--c);transform:translateY(-6px)}
+@media(max-height:480px) and (orientation:landscape){
+.stage.talent .tPick{width:88%;grid-template:repeat(3,1fr)/repeat(2,1fr);padding:10px 0 15px 50px;align-items:stretch}
+.stage.talent .tPick h2{align-self:center}
+.stage.talent :is(.gameHow,.gameEnd){gap:4px}
+.stage.talent :is(.gameHow,.gameEnd) .pet{max-height:54px}
+.stage.talent :is(.gameHow,.gameEnd) :is(p,h2){margin:2px}
+}
+.stage.talent .tDuo .pet>:is(img,canvas){left:50%}
+.stage.talent .tHero .pet>:is(img,canvas){left:0;max-width:none}

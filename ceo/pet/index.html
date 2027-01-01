@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=27a90ee9"><link rel="stylesheet" href="heart.css?v=27a90ee9"><link rel="stylesheet" href="game_hide.css?v=27a90ee9"><link rel="stylesheet" href="game_block.css?v=27a90ee9"><link rel="stylesheet" href="game_beat.css?v=27a90ee9"><link rel="stylesheet" href="game_charade.css?v=27a90ee9"><link rel="stylesheet" href="game_match.css?v=27a90ee9"><link rel="stylesheet" href="game_drops.css?v=27a90ee9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
+<link rel="stylesheet" href="style.css?v=e57df460"><link rel="stylesheet" href="heart.css?v=e57df460"><link rel="stylesheet" href="town.css?v=e57df460"><link rel="stylesheet" href="game_piano.css?v=e57df460"><link rel="stylesheet" href="game_talent.css?v=e57df460"><link rel="stylesheet" href="game_drive.css?v=e57df460"><link rel="stylesheet" href="game_quiz.css?v=e57df460"><link rel="stylesheet" href="game_hide.css?v=e57df460"><link rel="stylesheet" href="game_block.css?v=e57df460"><link rel="stylesheet" href="game_beat.css?v=e57df460"><link rel="stylesheet" href="game_charade.css?v=e57df460"><link rel="stylesheet" href="game_match.css?v=e57df460"><link rel="stylesheet" href="game_drops.css?v=e57df460"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
 </head>
 <body>
-<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
+<header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#town">마을</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
 <div id="mode"></div>
 <div id="arena" hidden></div>
 <div id="put" role="dialog" aria-label="아이폰 화면에 넣기" hidden><div>
@@ -30,7 +30,7 @@
 <label>나를 뭐라고 부르면 좋을까요?<input required maxlength="16" placeholder="언니" id="owner"></label>
 <label>나는 <select id="ownerSex"><option value="">고르지 않음</option><option value="m">남자</option><option value="f">여자</option></select></label><small>친구도 같은 성별로 태어나요.</small>
 <label id="pickAI" hidden>말을 가르쳐 줄 AI <select id="firstAI"></select></label><small id="pickNote" hidden></small>
-<button class="primary">태어나기</button>
+<p id="joinGift"><b>시작 선물 300 크레딧</b>아이템샵에서 첫 친구를 입양해요. 입양비 100 크레딧을 내면 200 크레딧이 남아요.</p><button class="primary">100 크레딧으로 입양하기</button>
 <hr><button id="joinDevice" type="button">연결 번호나 복구 글자로 들어오기</button>
 </form>
 </main>
@@ -38,7 +38,7 @@
 <div id="scene"><button id="touch" aria-label="쓰다듬기"></button><div class="bubble" id="speech" aria-live="polite"></div><img id="cloud" src="img/pout.svg" alt="" hidden><div id="mess"></div><div id="voicebar"><p id="phase" role="status"></p><button class="primary" id="dialogue">말로 대화</button></div></div>
 <div id="panel">
 <div class="row" id="identity"><strong></strong><span></span><button id="peekGo" type="button" hidden>들여다보기</button></div>
-<div class="row" id="streak" hidden></div><a id="heartGo" href="#heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21L3 12C-3 4 7 0 12 7C17 0 27 4 21 12Z"/></svg>우리 가족 마음 발자국<span>색 고르기</span></a><p id="napBar" role="status" hidden></p><div id="guideBox" hidden></div><div id="evolve" hidden></div>
+<div class="row" id="streak" hidden></div><a id="heartGo" href="#heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21L3 12C-3 4 7 0 12 7C17 0 27 4 21 12Z"/></svg>우리 가족 마음 발자국<span>색 고르기</span></a><a id="townGo" href="#town">마을 나들이<span>공원 · 가게 · 병원</span></a><p id="napBar" role="status" hidden></p><div id="guideBox" hidden></div><div id="evolve" hidden></div>
 <label>성격 <select id="homePersona"></select></label><div id="daily" class="accent" hidden></div>
 <div id="bars"></div><div id="care"></div>
 <small id="noAI" hidden>아직 AI가 연결되지 않아 간단한 말만 해요. <a href="#friends">내 AI 연결하기</a></small>
@@ -61,16 +61,13 @@
 </main>
 <main id="games" hidden><h1>같이 놀 게임</h1><p>한 판은 1~3분이에요. 져도 괜찮고, 끝까지 하면 크레딧을 받아요.</p>
 <a class="wallet" href="#shop"><i class="coin" aria-hidden="true"></i><span><b>0</b> 크레딧</span><strong>아이템샵</strong></a><div id="gameList"></div></main>
-<main id="shop" hidden><h1>아이템샵</h1>
-<div class="wallet"><i class="coin" aria-hidden="true"></i><span><b>0</b> 크레딧</span></div>
-<p class="got"></p><progress max="200" value="0" aria-label="오늘 모은 크레딧"></progress>
-<div class="shelves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<h2>물건을 준비하고 있어요</h2><p>모은 크레딧은 없어지지 않아요. 가게 문을 열면 여기서 쓸 수 있어요.</p>
-<p>게임 한 판을 끝까지 하면 5~20 크레딧을 받아요. 크레딧은 돈으로 사지 않아요.</p>
-<a class="call" href="#games">게임하러 가기</a></main>
+<main id="town" hidden><h1>우리 마을</h1><div class="townBox mapView"></div></main>
+<main id="shop" hidden><h1>아이템샵</h1><div class="townBox"></div></main>
+<main id="park" hidden><h1>마을 공원</h1><div class="townBox"></div></main>
+<main id="clinic" hidden><h1>동물병원</h1><div class="townBox"></div></main>
 <main id="heart" hidden><h1>우리 가족 마음 발자국</h1>
 <div class="heartStage"></div><p class="told" role="status"></p><div class="under"></div>
-<p class="quiet"><small>색깔 이야기는 하고 싶을 때만 들려줘요. 이야기는 저장하지 않고, 완성된 하트만 그림일기에 남아요.</small></p></main>
+<p class="quiet"><small>색깔 이야기는 하고 싶을 때만 들려줘요. 아래에 쓴 이야기는 사흘 뒤 지워지고, 완성된 하트는 그림일기에 남아요.</small></p></main>
 <main id="kids" hidden>
 <h1>우리 집 아이</h1><p>아이가 키우는 동물이 되어 말할 수 있어요. 아이 화면에는 엄마 아빠도 함께 본다고 늘 적혀 있어요.</p>
 <div class="row" id="kidPick"></div>
@@ -160,7 +157,7 @@
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <dialog id="photo"><img alt=""><b></b><small></small><form method="dialog" class="row"><a class="call" href="#">사진 저장</a><button class="primary">닫기</button></form></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=27a90ee9"></script>
+<script src="engine.js?v=e57df460"></script>
 <footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="face.js?v=27a90ee9"></script><script src="world.js?v=27a90ee9"></script><script src="grow.js?v=27a90ee9"></script><script src="film.js?v=27a90ee9"></script><script src="yard.js?v=27a90ee9"></script><script src="roam.js?v=27a90ee9"></script><script src="qr.js?v=27a90ee9"></script><script src="ear.js?v=27a90ee9"></script><script src="learn.js?v=27a90ee9"></script><script src="music.js?v=27a90ee9"></script><script src="games.js?v=27a90ee9"></script><script src="game_words.js?v=27a90ee9"></script><script src="game_drops.js?v=27a90ee9"></script><script src="game_hide.js?v=27a90ee9"></script><script src="game_block.js?v=27a90ee9"></script><script src="game_beat.js?v=27a90ee9"></script><script src="game_charade.js?v=27a90ee9"></script><script src="game_match.js?v=27a90ee9"></script>
-<script src="heart.js?v=27a90ee9"></script><script src="diary_bank.js?v=27a90ee9"></script><script src="diary.js?v=27a90ee9"></script><script src="peek.js?v=27a90ee9"></script><script src="myth.js?v=27a90ee9"></script><script src="app.js?v=27a90ee9"></script></body></html>
+<script src="items.js?v=e57df460"></script><script src="wear.js?v=e57df460"></script><script src="face.js?v=e57df460"></script><script src="world.js?v=e57df460"></script><script src="grow.js?v=e57df460"></script><script src="film.js?v=e57df460"></script><script src="yard.js?v=e57df460"></script><script src="roam.js?v=e57df460"></script><script src="qr.js?v=e57df460"></script><script src="ear.js?v=e57df460"></script><script src="learn.js?v=e57df460"></script><script src="music.js?v=e57df460"></script><script src="games.js?v=e57df460"></script><script src="game_words.js?v=e57df460"></script><script src="game_drops.js?v=e57df460"></script><script src="game_hide.js?v=e57df460"></script><script src="game_block.js?v=e57df460"></script><script src="game_beat.js?v=e57df460"></script><script src="game_piano.js?v=e57df460"></script><script src="game_talent.js?v=e57df460"></script><script src="game_drive.js?v=e57df460"></script><script src="game_quiz.js?v=e57df460"></script><script src="town.js?v=e57df460"></script><script src="game_charade.js?v=e57df460"></script><script src="game_match.js?v=e57df460"></script>
+<script src="heart.js?v=e57df460"></script><script src="diary_bank.js?v=e57df460"></script><script src="diary.js?v=e57df460"></script><script src="peek.js?v=e57df460"></script><script src="myth.js?v=e57df460"></script><script src="app.js?v=e57df460"></script></body></html>

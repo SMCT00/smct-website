@@ -44,7 +44,7 @@ globalThis.Heart=(()=>{
   const pic=look&&globalThis.Film?.picture(look,'roam')
   if(!pic||reduced()||!picks.length){done?.();return}
   const who=document.createElement('span'),img=pic.node?pic.node():Object.assign(document.createElement('img'),{src:pic.src}),ms=9000,from=performance.now()
-  who.className='walker';who.setAttribute('aria-hidden','true');img.alt='';who.append(img);stage.append(who)
+  who.className='walker';who.setAttribute('aria-hidden','true');img.alt='';who.append(img);globalThis.Wear?.cover(img,who,look,'roam');stage.append(who)
   prints.forEach(p=>p.classList.add('hide'))
   const step=now=>{
    if(mine!==going||!stage.isConnected)return
@@ -65,7 +65,7 @@ globalThis.Heart=(()=>{
  }
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
  let box,tools,last='',timer,forWho=null,playing=false
- const sign=d=>JSON.stringify(d.picks.map(p=>[p.name,p.color||'']))
+ const sign=d=>JSON.stringify([d.round,...d.picks.map(p=>[p.name,p.color||''])])
  const pick=color=>tools.run(async()=>{
   const d=await tools.api('steps',{color,...(forWho?{for:forWho.id}:{})})
   forWho=null;tools.after?.();show(d,true)
@@ -96,8 +96,11 @@ globalThis.Heart=(()=>{
    row.append(again,change)
    const near=el('div',null,'near');if(d.near?.length)near.append(el('span','옆에 있는 식구도 고르기'))
    for(const n of d.near||[]){const b=el('button',n.name);b.type='button';b.onclick=()=>{forWho=n;spot.replaceChildren(...choose());spot.scrollIntoView({block:'nearest',behavior:'smooth'})};near.append(b)}
-   under.append(people,row,near,spot)
+   if(d.pay){const paid=el('p',d.pay+' 크레딧을 받았어요!'+(d.full?' 모두 함께해서 가장 큰 선물이에요.':' 식구가 모두 모이면 30 크레딧이 돼요.'),'paid');people.after?.(paid);under.append(people,paid,row,near,spot)}else under.append(people,row,near,spot)
+   if(d.round<d.rounds&&d.picks.length>1){const more=el('button','하트 한 번 더 만들기');more.type='button';more.onclick=()=>tools.run(async()=>{await tools.api('steps',{again:true});forWho=null;playing=false;going++;show(await tools.api('steps'))});row.append(more)}
   }
+  if(globalThis.Town&&tools.talk){const ask=el('div',null,'row');ask.append(Town.calling('heart','하트 밟아 달라고 부탁하기'));under.append(ask);const hold=el('div');under.append(hold)
+   const fill=t=>{const k=Town.talkBox(t,fill);hold.replaceChildren(el('h2','이야기 나누기'),k.wrap)};tools.run(async()=>fill(await tools.api('park')))}
   if(open&&fresh)play(d)
   else if(!playing){stage.querySelector('.walker')?.remove();stage.querySelector('svg')?.remove();stage.prepend(draw(open?d.picks:[]));told.textContent=open?line(d.picks):d.picks.length?'색을 고르면 식구의 발자국이 함께 보여요.':'식구가 색을 하나씩 고르면 발자국이 모여 하트가 돼요.'}
  }

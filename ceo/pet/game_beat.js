@@ -90,6 +90,9 @@ Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:
   mark.setAttribute?.('aria-label','모은 별 '+won+'개')
   c.append(api.make('strong','',songs[k][0]),api.make('small','',songs[k][1]),mark);cards.set(k,c);list.append(c)
  }
+ const hats=['party','crown','beanie','straw','ribbon'].filter(h=>globalThis.Items?.of(h))
+ const spots=[[.13,27,.62],[.66,32,.56],[.87,28,.6],[.47,36,.46],[.24,38,.42],[.78,39,.4]]
+ const arrive=[[{translate:'0 -420px',rotate:'-14deg'},{translate:'0 0',rotate:'0deg'}],[{translate:'-320px 0',rotate:'-720deg'},{translate:'0 0',rotate:'0deg'}],[{translate:'-240px -40px'},{translate:'-160px 0'},{translate:'-80px -60px'},{translate:'0 0'}],[{scale:'.1',rotate:'540deg'},{scale:'1',rotate:'0deg'}]]
  const group=[api.animal(me.species,'roam')],friends=Object.keys(tempos).filter(s=>s!==me.species).reverse()
  world.append(group[0])
  let width,tall,x,step,height,notes=[],index=0,perfect=0,good=0,combo=0,bonus=0
@@ -143,10 +146,10 @@ Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:
   x=width*.32;step=Math.max(104,width*.27);height=Math.min(width*.34,h*.24,210)
   ring.style.left=wave.style.left=x+'px'
   group.forEach((pet,i)=>{
-   pet.set('roam',height*(i ? .46 : 1))
-   pet.style.left=(i?x*(i%2 ? .55 : .23):x)+'px'
-   pet.style.bottom=i?24+Math.ceil(i/2)*(song==='walk'?9:3.5)+'%':'24%'
-   pet.style.zIndex=6-i
+   const [left,up,size]=i?spots[i-1]:[.32,24,1];pet.set('roam',height*size)
+   pet.style.left=(i?width*left:x)+'px'
+   pet.style.bottom=up+'%'
+   pet.style.zIndex=i?Math.round(45-up)>>2:6
   })
   draw()
  }
@@ -170,6 +173,8 @@ Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:
   if(mode==='count')message.textContent=Math.ceil(count/beat)
   else if(mode==='play'&&time-flash>.44)message.textContent=held?'꾹 눌러요':''
  }
+ // 맞힐 때마다 뒤의 친구들이 차례로 폴짝 뛴다.
+ function hop(p,i){p.animate?.([{translate:'0 0'},{translate:'0 -'+(12+i*3)+'px',easing:'ease-in'},{translate:'0 0'}],{duration:330,delay:i*45,easing:'ease-out'})}
  function tally(){
   stats.textContent=combo+' 연속'
   api.score(score(perfect,good,index,bonus+lucky)+'점');world.classList?.toggle('fever',combo>=15)
@@ -182,11 +187,16 @@ Games.add('beat',{name:'박자 산책',age:'초등학생부터',song:false,icon:
    jump=time
    wave.animate?.([{transform:'translate(-50%,50%) scale(.8)',opacity:.95},{transform:'translate(-50%,50%) scale('+(result==='딱!'?2.1:1.5)+')',opacity:0}],{duration:320,easing:'ease-out'})
    if(n.star){lucky+=3;api.pop?.('금빛 발자국 +3',.4,.42);api.confetti?.(.32,.7,12);api.chime?.(4)}
-   if(++combo%10===0){
-    bonus+=2;api.pop?.(combo+'번 연속!',.5,.22,combo>=20);api.confetti?.(.32,.55,12+Math.min(20,combo/2));api.chime?.(combo/10)
-    if(group.length<5){
-     const pet=api.animal(friends.shift(),'roam')
+   group.forEach((p,i)=>i&&hop(p,i))
+   if(++combo%5===0){
+    if(combo%10===0){bonus+=2;api.pop?.(combo+'번 연속!',.5,.22,combo>=20);api.confetti?.(.32,.55,12+Math.min(20,combo/2));api.chime?.(combo/10)}
+    if(group.length<7&&friends.length){
+     // 친구가 파티 모자를 쓰고 저마다 다르게 등장한다: 풍선을 타고, 굴러서, 통통 튀어서, 빙글 돌며.
+     const kind=friends.shift(),W=globalThis.Wear,hat=hats[group.length%hats.length],make=()=>api.animal(kind,'roam'),pet=W?W.with({hat},make):make(),n=group.length
+     pet.classList?.add('friend','dance'+n%4);pet.style.setProperty?.('--beat',beat*2+'s')
      group.push(pet);world.append(pet);layout();api.cry(pet.species)
+     pet.animate?.(arrive[n%4],{duration:900,easing:'cubic-bezier(.3,1.3,.5,1)'})
+     api.pop?.((api.names?.[kind]||'친구')+' 등장!',.25,.34)
     }
    }
   }

@@ -126,7 +126,8 @@ function tick(p,t){
    p={...p,sit:null}
    continue
   }
-  const low=p.food<=5?p.low??p.lastAt:after(p.lastAt,(p.food-5)/10,p.tz),admit=low+3*D
+  // 가게 점원이 밥을 챙겨 주는 동안(fed까지)에는 먹이가 예순 아래로 내려가지 않는다.
+  const low=p.fed>p.lastAt?after(p.fed,(Math.max(60,p.food-10*hours(p.lastAt,p.fed,p.tz))-5)/10,p.tz):p.food<=5?p.low??p.lastAt:after(p.lastAt,(p.food-5)/10,p.tz),admit=low+3*D
   if(p.sleeping&&!p.napping){
    if(p.sleptAt==null)p={...p,sleptAt:p.lastAt}
    const up=wakeAt(p)
@@ -158,8 +159,9 @@ function step(p,t){
   poop=Math.min(5,poop+1)
   return false
  })
+ const byStaff=p.fed>p.lastAt?hours(p.lastAt,Math.min(now,p.fed),p.tz):0
  const q={...p,lastAt:now,meals,poop,passed:t>=end,
-  food:cap(p.food-10*dt),energy:cap(p.energy+(p.sleeping?18:-5)*dt),
+  food:cap((byStaff?Math.max(Math.min(p.food,60),p.food-10*byStaff):p.food)-10*(dt-byStaff)),energy:cap(p.energy+(p.sleeping?18:-5)*dt),
   hygiene:cap(p.hygiene-3*dt-10*dirty),fun:cap(p.fun-7*dt),love:cap(p.love-2*dt)}
  q.sulking=!!mood(q)
  q.sleepy=night(now,p.tz)||q.energy<25

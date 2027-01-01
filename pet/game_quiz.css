@@ -1,0 +1,10 @@
+.stage.quiz{background:linear-gradient(170deg,#ffe9a8,#ffc9b8 60%,#d9c2f2);color:#402719}
+.qPick{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-content:center;max-width:520px;margin:auto;padding:16px;overflow:auto}.qPick h2,.qPick .primary{grid-column:1/-1;text-align:center}.qPick button{min-height:54px;background:#fffdf7;color:#402719;word-break:keep-all}.qPick .primary{background:#ffba54;font-size:19px}
+.qPlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;max-width:600px;margin:auto;padding:12px 16px 18px;overflow:auto}
+.qHead{display:flex;align-items:flex-end;gap:14px;min-height:90px;padding-left:54px}.qDots{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}.qDots i{width:17px;height:17px;border-radius:50%;background:#fff9}.qDots .now{box-shadow:0 0 0 3px #bc461e}.qDots .yes{background:#3da35d}.qDots .no{background:#b9a79a}
+.qPlay .clock{height:12px;border-radius:8px;background:#fff9;overflow:hidden;flex:none}.qPlay .clock i{display:block;height:100%;background:#e5762f}
+.qCard{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:130px;padding:18px;border-radius:24px;background:#fffdf7;text-align:center;flex:none}.qCard strong{font-size:22px;line-height:1.45;word-break:keep-all}.qCard.q-emoji strong{font-size:46px;line-height:1.3}
+.qShadow{filter:brightness(0) opacity(.8)}
+.qOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qOpts button{min-height:58px;font-size:18px;background:#fffdf7;color:#402719;word-break:keep-all}.qOpts button:disabled{opacity:.6}.qOpts .right:disabled{background:#8fdb9c;opacity:1}.qOpts .wrong:disabled{background:#f3c3b5;opacity:1}
+.qWhy{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:110px;word-break:keep-all}.qWhy b{font-size:21px;color:#8f3412}.qWhy .primary{margin-top:4px;min-width:160px}
+@media(max-height:480px){.qPlay{max-width:96%;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content}.qHead{min-height:60px}.qPlay .clock{align-self:center}.qCard{min-height:90px}}

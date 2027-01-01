@@ -7,6 +7,8 @@ import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} fr
 import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
 import {steps} from './steps.js'
+import {shop,clinic,gift,give,pay} from './shop.js'
+import {park,MENU} from './park.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 import {dayKey,tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
 import {play,wants,wonder} from './play.js'
@@ -25,7 +27,7 @@ const HELP={test:needsHelp}
 const helpSay='많이 힘들었겠다. 말해 줘서 정말 고마워. 네 잘못이 아니야. 지금 엄마 아빠나 선생님께 꼭 말해 줘. 청소년전화 1388은 밤에도 받아 줘. 지금 위험하면 112나 119에 바로 전화해.'
 // 붐비는 모델은 5분 동안 뒤로 미룬다.
 const down=new Map(),LITE='models/gemini-flash-lite-latest'
-const E=globalThis.Engine,uuid=()=>crypto.randomUUID()
+const E=globalThis.Engine,Items=globalThis.Items,uuid=()=>crypto.randomUUID()
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)))
 const hash=async value=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))
@@ -114,7 +116,8 @@ async function route(r,env){
   const id=uuid(),recovery=random(),p=pet(b,t)
   await store.set('restore/'+await hash(recovery),{owner:id})
   // first: 첫날 세 걸음(밥 → 말 걸기 → 게임)을 동물이 알려 준다. 새로 태어난 집에만 있다.
-  return grant(id,recovery,{pet:p,devices:[],friends:[],memory:[],chat:[],cards:[],memorial:[],free:true,first:{},...(env.kinId?{kinId:env.kinId}:{})})
+  // 시작 선물 300 크레딧에서 100을 내고 아이템샵에서 입양한다.
+  return grant(id,recovery,{pet:p,gift:t,credit:{n:Items.GIFT-Items.ADOPT,day:'',got:0,last:0,max:DAILY},devices:[],friends:[],memory:[],chat:[],cards:[],memorial:[],free:true,first:{},...(env.kinId?{kinId:env.kinId}:{})})
  }
  if(post&&path==='join'){
   const code=str(b.code,64)
@@ -153,6 +156,7 @@ async function route(r,env){
   settle(x,now())
   // 논 시간과 함께 논 날을 적고, 부모가 정한 잠자리 약속 시각이면 동물이 먼저 잠든다.
   tend(x,now(),uuid)
+  gift(x,now())
   fn(x)
  })
  // 부모(주인과, 주인이 부모로 정한 어른)의 휴대폰에 알린다. 아이가 한 말은 싣지 않는다.
@@ -177,6 +181,8 @@ async function route(r,env){
  if(s.job?.active&&!busy(s,t))Object.assign(s.job,{active:false,stage:'멈춤'})
  // 식구끼리 하는 게임에서 쓰는 자리: 이름과 지금 같이 노는 아이만 보인다.
  const seat=()=>({id:me?.id||'main',name:me?.name||s.pet.owner,species:s.pet.species,pet:s.pet.name})
+ // 공원에서는 자란 모습과 입은 옷도 보인다.
+ const guest=()=>({...seat(),stage:E.stageOf(s.pet,t),wear:s.wear?.[s.pet.id]})
  if(!post){
   if(path==='mini'){
    let kidsNew=0
@@ -190,6 +196,7 @@ async function route(r,env){
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
   if(path==='match')return send(await match(store,update,seat(),null,t,E.species,check))
   if(path==='steps')return send(await steps(store,update,{...seat(),home:owner},null,t,s.pet.tz??540,await mainHome(store),check))
+  if(path==='park')return send(await park(store,update,guest(),null,t,check))
   check(path==='state',404)
   if(t-s.devices.find(d=>d.id===session.id).last>=60000||E.ageOf(s.pet,t)>=1&&!s.pet.passed&&!s.memory.some(m=>m.id==='age'+Math.floor(E.ageOf(s.pet,t))))await change(x=>grow(x,t))
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
@@ -265,6 +272,22 @@ async function route(r,env){
  if(path==='steps'){
   const hour=new Date(t+(s.pet.tz??540)*60000).getUTCHours()
   return send(await steps(store,update,{...seat(),home:owner},b,t,s.pet.tz??540,await mainHome(store),check,()=>{if(me&&!me.adult&&me.name&&hour>=8&&hour<21)tellParents(josa(me.name)+' 마음 발자국을 찍었어요. 색 하나 골라 하트를 완성해 주세요.','steps','#heart')}))
+ }
+ // 마을 공원: 식구끼리 만나 이야기한다. 부르기는 그 사람의 휴대폰 알림으로 간다.
+ if(path==='park'){
+  if(b.op==='call'){
+   const hour=new Date(t+(s.pet.tz??540)*60000).getUTCHours();check(hour>=7&&hour<22,409,'밤에는 부르지 않아요. 아침에 다시 불러요.')
+   check(['park','heart'].includes(b.to));check(!(t-(s.calledAt||0)<300000),429,'방금 불렀어요. 5분 뒤에 다시 부를 수 있어요.')
+   await change(x=>{x.calledAt=t})
+   const kin=(await store.list('kin/')).map(([,k])=>k.owner),homes=new Set([await mainHome(store),...kin].filter(h=>h&&h!==owner)),name=josa(seat().name)
+   const sent=await Promise.all([...homes].map(h=>toHome({...env,now},h,{title:'천지창조',body:b.to==='heart'?name+' 하트를 같이 밟재요. 색 하나만 골라 주세요.':name+' 공원에서 기다려요. 같이 차 마셔요!',tag:'call',url:'#'+b.to},{ttl:3600}).catch(()=>0)))
+   return send({sent:sent.filter(Boolean).length})
+  }
+  if(b.op==='menu'){const m=MENU[Object.hasOwn(MENU,b.item)?b.item:''];check(m);check((s.credit?.n||0)>=m[1],409,'크레딧이 모자라요. 게임을 하면 모을 수 있어요.')}
+  const r=await park(store,update,guest(),b,t,check)
+  if(b.op==='menu')await change(x=>{give(x,-MENU[b.item][1])})
+  if(b.op==='say'&&me&&!me.adult&&HELP.test(String(b.text)))tellParents(josa(me.name)+' 공원에서 힘든 말을 했어요. 지금 살펴봐 주세요.','help','#park')
+  return send(r)
  }
  // 앱 기본 AI는 주인만 켜고 끈다.
  if(path==='base'){
@@ -572,7 +595,10 @@ async function route(r,env){
     check(Array.isArray(b.species)&&b.species.length&&b.species.every(k=>Object.hasOwn(E.species,k))&&new Set(b.species).size===b.species.length)
     x.family??=[]
     check(x.family.length+b.species.length<20,409,'우리 집이 꽉 찼어요.')
+    // 아이 한 마리에 입양비 100 크레딧. 동물병원과 밥그릇에 쓰여요.
+    pay(x,Items.ADOPT*b.species.length,check)
     for(const k of b.species)x.family.push({pet:pet({species:k,name:b.species.length===1&&b.name?b.name:E.species[k],owner:p.owner,sex:p.sex},t),memory:[],chat:[],cards:[]})
+    if(p.fed)for(const m of x.family)m.pet.fed??=p.fed
     break
    }
    // 집에 보낸 아이는 마당에서만 안 보인다. 나이와 기억은 그대로 있고 언제든 다시 부른다.
@@ -645,6 +671,8 @@ async function route(r,env){
     for(const o of [q,...(x.family||[]).map(m=>m.pet)])Object.assign(o,{tz:b.tz,area:b.area})
     x.pet=q
     break
+   case 'shop':shop(x,b,t,check);if(b.op==='feed'){mark(x,t,'snack');grow(x,t)}break
+   case 'clinic':clinic(x,b,t,dayKey(t,p.tz),check);break
    // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.
    case 'game':
     check(b.song===undefined||b.id==='beat'&&SONGS.includes(b.song)&&[1,2,3].includes(b.stars))
@@ -652,6 +680,8 @@ async function route(r,env){
     check(Object.hasOwn(PAY,b.id)&&(b.score===undefined||Number.isSafeInteger(b.score)&&b.score>=0&&b.score<=1e6))
     if(b.score!==undefined)x.games={...x.games,[b.id]:Math.max(x.games?.[b.id]||0,b.score)}
     earn(x,b.id,b.score||0,t)
+    // 운전 게임: 쓴 기름과 신호 위반 벌금(한 번에 3, 많아야 다섯 번).
+    if(b.id==='drive'){const n=(v,most)=>Number.isInteger(v)&&v>=0?Math.min(v,most):0,fine=n(b.fines,5)*3;x.fuel=Math.max(0,(x.fuel??100)-n(b.used,100));if(fine){give(x,-fine);x.credit.fine=fine}else delete x.credit.fine}
     if(!q.passed){q.fun=Math.min(100,q.fun+10);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'game','처음 같이 게임한 날',t);mark(x,t,'game');mark(x,t,'g_'+b.id);did(x,t,'game')}
     break
    case 'persona':check(typeof b.persona==='string'&&Object.hasOwn(E.personas,b.persona)&&!(me&&!me.adult&&b.persona==='tease'));p.persona=b.persona;break
@@ -728,10 +758,10 @@ async function route(r,env){
 // 게임 크레딧: 끝까지 하면 5, 잘할수록 15까지 더. 하루에 200까지만 모인다. 돈으로는 살 수 없고, 저절로 줄지도 않는다.
 const SONGS=['walk','star','joy','wave','bells','cancan']
 export const DAILY=200
-const PAY=Object.assign(Object.create(null),{hide:n=>Math.sqrt(n),block:n=>Math.sqrt(n)/2,beat:n=>n/10,charade:n=>n,match:n=>n*3,drops:n=>n/20})
+const PAY=Object.assign(Object.create(null),{hide:n=>Math.sqrt(n),block:n=>Math.sqrt(n)/2,beat:n=>n/10,charade:n=>n,match:n=>n*3,drops:n=>n/20,quiz:n=>n/10,piano:n=>n/13,talent:n=>n/13,drive:n=>n/13})
 export function earn(x,id,score,t){
  const k=dayKey(t,x.pet.tz),was=x.credit?.day===k?x.credit.got:0,last=Math.min(DAILY-was,5+Math.min(15,Math.ceil(PAY[id](score))))
- x.credit={n:(x.credit?.n||0)+last,day:k,got:was+last,last,max:DAILY}
+ x.credit={...x.credit,n:(x.credit?.n||0)+last,day:k,got:was+last,last,max:DAILY}
 }
 // 바탕화면 프로그램과 갤럭시 앱에는 아직 환상의 동물 그림이 없어서 어른 모습으로 알려 준다.
 const plain=stage=>stage==='myth'?'adult':stage

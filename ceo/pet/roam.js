@@ -10,10 +10,11 @@ const width=()=>Math.min(180,Math.max(104,innerWidth*.27))*(wide[kind()]||1)
 const talking=()=>globalThis.Face?.active||globalThis.Film?.busy?.()||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]')
 function face(name){
  const p=Film.picture(pet,name)||Film.picture(pet,'idle');if(!p)return
- if(shown!==p.src){
-  shown=p.src;const old=pic;pic=p.node();pic.alt='';flip.append(pic)
+ const key=p.src+(globalThis.Wear?.key(pet)||'')
+ if(shown!==key){
+  shown=key;const old=pic;pic=p.node();pic.alt='';flip.append(pic)
   // 새 그림이 뜰 때까지 앞 그림을 둔다.
-  const now=pic;now.style.visibility='hidden';now.onload=()=>{now.style.visibility='';for(const n of [...flip.children])if(n!==now&&n!==pic)n.remove()};if(!old.isConnected)old.remove()
+  const now=pic;now.style.visibility='hidden';now.onload=()=>{now.style.visibility='';for(const n of [...flip.children])if(n!==now&&n!==pic&&!n.classList.contains('wears'))n.remove()};globalThis.Wear?.cover(pic,flip,pet,Film.picture(pet,name)?name:'idle')
  }
  pic.style.height=width()/.9*p.ratio+'px'
 }
@@ -35,10 +36,10 @@ function spot(){
 }
 function go([a,b]){
  const speed=Film.picture(pet,'roam')?.speed||.5,far=Math.hypot(a-x,b-y),ms=Math.max(700,far/(speed*width())*1000)
- flip.style.transform=a<x?'scaleX(-1)':'';x=a;y=b;face('roam');place(ms);until=performance.now()+ms
+ Film.turn(flip,a<x?'scaleX(-1)':'',()=>face('roam'));x=a;y=b;place(ms);until=performance.now()+ms
  layer.dataset.doing='walk'
 }
-function stand(ms){face('idle');flip.style.transform='';layer.dataset.doing='';until=performance.now()+(ms||1200+Math.random()*2600)}
+function stand(ms){Film.turn(flip,'',()=>face('idle'));layer.dataset.doing='';until=performance.now()+(ms||1200+Math.random()*2600)}
 function leave(){
  out=true;turns=0
  if(page==='home'){const r=stage();x=r.left+r.width/2;y=Math.min(innerHeight-8,r.top+r.height*.9)}

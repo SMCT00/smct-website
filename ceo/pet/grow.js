@@ -17,7 +17,9 @@ const ready=typeof fetch==='undefined'||typeof document==='undefined'?Promise.re
 // 몸을 가운데 두는 자리: 꼬리 때문에 한쪽으로 쏠리지 않게 머리 쪽으로 당긴다.
 const mid=m=>.5+(m.head[0]-.5)*.45
 function size(look,act){
- const m=list[look],r=room[act]||room.idle,sleep=act==='sleep',asp=sleep?m.sleep[0]:m.asp,c=sleep?.5:mid(m)
+ const on=globalThis.Wear?.of(look)||{},r=[...(room[act]||room.idle)],m=list[look],sleep=act==='sleep',asp=sleep?m.sleep[0]:m.asp,c=sleep?.5:mid(m)
+ // 모자와 날개가 잘리지 않게 자리를 더 둔다.
+ if(on.hat)r[1]=Math.max(r[1],.3);if(on.back)r[2]=Math.max(r[2],.3)
  const wide=Math.max(c,1-c)*asp+r[2]*(sleep?asp:1),half=act==='doze'?Math.max(wide,m.sleep[0]*m.sleep[1]/m.k/2+.06):wide,tall=1+r[1],base=.03
  return {half,tall,base,aspect:half*2/(tall+base),ratio:(tall+base)*(sleep?m.sleep[1]:m.k),time:r[0]||4000}
 }
@@ -230,6 +232,18 @@ function extras(b,s,t,W,H,g){
  }
  if(b.act==='sulk'&&(t>.6&&t<1.5||t>1.5&&t<2.5)){const q=t<1.5?(t-.6)/.9:(t-1.5)/1;c.globalAlpha=.7*(1-q);c.fillStyle='#fff';for(const d of [-1,1]){c.beginPath();c.arc(X(cx+d*(m.head[2]*m.asp*(.7+q*.5))),Y(cy-m.head[3]*.35+q*.03),U*(.02+.03*q),0,7);c.fill()}c.globalAlpha=1}
 }
+// 옷이 놓이는 자리: [머리 너비 배수, 정수리 높이, 목 너비 배수, 목 높이]. 머리 타원 기준으로 종마다 다듬는다.
+const seat={dog:[1.35,.72,1.5,-.95],cat:[1.3,.62,1.45,-1],rabbit:[1.25,.7,1.5,-1],monkey:[1.35,.85,1.35,-1],turtle:[1.3,.9,1.3,-.95],parrot:[1.25,.72,1.5,-1.05],lizard:[1.4,.85,1.4,-.95],chameleon:[1.15,.6,1.3,-.95],snake:[1.45,.85,1,-1.05],whale:[1.2,.9,1.1,-1]}
+function wearing(b,s,t,W,H,g,slots){
+ const w=b.wear,m=list[b.look];if(!w||!globalThis.Wear||b.act==='sleep'||b.act==='doze'||b.act==='wash')return
+ const k=seat[kindOf(b.look)],c=b.ctx,U=W/(2*g.half),hx=(m.head[0]-mid(m))*m.asp,hy=1-m.head[1],rx=m.head[2]*m.asp,ry=m.head[3],turn=Math.cos(2*Math.PI*s.turn)
+ for(const slot of slots){
+  const id=w[slot],f=Wear.fit[id];if(!f)continue
+  const im=Wear.img(id);if(!im.naturalWidth)continue
+  const hat=slot==='hat',[x,y]=where(s,m,hx,hy+ry*(hat?k[1]*(b.act==='roam'?.55:.85):k[3]),true),wide=rx*(hat?k[0]:k[2])*f[0]*Math.max(.12,Math.abs(turn))*U,high=rx*(hat?k[0]:k[2])*f[0]*U*im.naturalHeight/im.naturalWidth
+  c.save();c.translate((x+g.half)/(2*g.half)*W,(g.tall-y)/(g.tall+g.base)*H);c.rotate((s.hr||0)+(s.rot||0));c.drawImage(im,-wide/2,-high*f[1],wide,high);c.restore()
+ }
+}
 const live=new Set()
 function draw(b,now){
  const g=b.g,H=Math.round(clamp((b.el.clientHeight||150)*Math.min(globalThis.devicePixelRatio||1,2),40,1100)),W=Math.round(H*g.aspect)
@@ -247,7 +261,7 @@ function draw(b,now){
   if(fast<.3)body(b.look,g,s,1,false,false)
   else for(let i=0;i<5;i++)body(b.look,g,pose(b.act,t+i*.006-.012,k,b.seed),.2,true,false)
  }
- b.ctx.clearRect(0,0,W,H);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);extras(b,s,t,W,H,g)
+ b.ctx.clearRect(0,0,W,H);wearing(b,s,t,W,H,g,['back']);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);wearing(b,s,t,W,H,g,['neck','hat']);extras(b,s,t,W,H,g)
 }
 let running=0,odd=0
 function frame(now){
@@ -272,7 +286,7 @@ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()
 // at을 주면 그 순간에 멈춘 그림을 그린다(확인·시험용).
 function canvas(look,act,at){
  const el=document.createElement('canvas'),g={...size(look,act),act};el.className='grown';el.height=300;el.width=Math.round(300*g.aspect)
- live.add({el,ctx:el.getContext('2d'),look,act,g,seed:Math.floor(Math.random()*40),born:performance.now(),start:performance.now(),once:!!room[act][0],at});need(look,act);wake()
+ live.add({el,ctx:el.getContext('2d'),look,act,g,seed:Math.floor(Math.random()*40),born:performance.now(),start:performance.now(),once:!!room[act][0],at,wear:{...globalThis.Wear?.of(look)}});need(look,act);wake()
  return el
 }
 globalThis.Grow={ready,canvas,

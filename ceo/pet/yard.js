@@ -9,10 +9,11 @@ let box,pick,timer
 const one=a=>a[Math.floor(Math.random()*a.length)]
 function face(k,name){
  const p=Film.picture(k.species,name)||Film.picture(k.species,'idle')||{src:'img/char_'+k.kind+'.png',ratio:1}
- if(k.src===p.src)return
- k.src=p.src
+ const key=p.src+(globalThis.Wear?.key(k.species)||'')
+ if(k.src===key)return
+ k.src=key
  const img=p.node?p.node():document.createElement('img');img.alt='';img.draggable=false;img.style.height=p.ratio*100+'%'
- img.onload=()=>{if(k.src===p.src)k.body.replaceChildren(img)}
+ img.onload=()=>{if(k.src===key){k.body.replaceChildren(img);globalThis.Wear?.cover(img,k.body,k.species,Film.picture(k.species,name)?name:'idle')}}
  img.onerror=()=>{if(name!=='idle'){k.src='';face(k,'idle')}}
  if(!p.node)img.src=p.src
 }
@@ -28,7 +29,7 @@ function act(k,name,ms){
  if(Math.random()<.6)say(k,one(words[name]))
 }
 function rest(k){
- k.doing='';if(k.high){k.node.style.transition='bottom 1.4s ease-in-out';stand(k)}k.body.className='body idle';face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
+ const was=k.doing;k.doing='';if(k.high){k.node.style.transition='bottom 1.4s ease-in-out';stand(k)}k.body.className='body idle';if(was==='walk')Film.turn(k.flip,k.flip.style.transform,()=>{if(!k.doing)face(k,'idle')});else face(k,'idle');k.until=performance.now()+1500+Math.random()*4500
 }
 // 깊이: 0은 바로 앞, 1은 집 앞. 멀수록 위로 올라가고 작아진다.
 const near=k=>1-k.z*.55,tall=k=>k.size*near(k)
@@ -45,9 +46,9 @@ function walk(k){
  k.z=Math.max(0,Math.min(1,k.z+(Math.random()-.5)*.6))
  const far=Math.hypot((to-k.x)/100*w,(k.z-was)*box.clientHeight*.7)
  const film=Film.picture(k.species,'roam'),ms=Math.max(900,far/(film?film.speed*.9*k.node.clientHeight:speed[k.kind]||40)*1000)
- face(k,film?'roam':'char');k.doing='walk'
+ k.doing='walk'
  k.body.className='body '+(film?'':gait[k.kind]||'trot')
- k.flip.style.transform=to<k.x?'scaleX(-1)':''
+ Film.turn(k.flip,to<k.x?'scaleX(-1)':'',()=>{if(k.doing==='walk')face(k,film?'roam':'char')})
  k.node.style.transition=['left','bottom','height'].map(n=>n+' '+ms+'ms '+(film?'linear':'ease-in-out')).join(',')
  stand(k);k.node.style.left=to+'%';k.x=to;k.until=performance.now()+ms
  if(Math.random()<.15)say(k,one(words.walk))

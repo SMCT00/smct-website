@@ -1,0 +1,80 @@
+﻿.stage.drive{position:relative;overflow:hidden;background:linear-gradient(#56b3ef,#def4fd 38%,#92c476)}
+.stage.drive .trip{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;color:white;font:800 15px/1.3 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse 15% 4% at 25% 10%,#fff 25%,transparent 100%),radial-gradient(ellipse 12% 6% at 72% 14%,#fff,transparent),linear-gradient(#47a8ec,#d7f0fd 29%,#a8d778 60%)}
+.stage.drive .town{position:absolute;inset:0;width:100%;height:100%}
+.stage.drive .seat{position:absolute;top:0;left:0;pointer-events:none;transform-origin:0 0}
+.stage.drive .seat .pet{position:absolute;bottom:0;left:0;display:block;clip-path:inset(0 -100px 12% -100px)}
+.stage.drive .seat :is(img,canvas){position:absolute;bottom:0;left:0;height:100%;width:auto;max-width:none;transform:translateX(-50%)}
+.stage.drive .trip button{min-height:48px;min-width:48px;border:1px solid #fff9;border-radius:16px;background:linear-gradient(#fff,#d6ecff);color:#183a59;box-shadow:inset 0 2px 1px #fff9,0 4px #819fb7,0 7px 12px #08245040;font:inherit;padding:4px 10px;touch-action:none;cursor:pointer;transition:transform .09s,filter .09s}
+.stage.drive .trip button:is(:active,.on){transform:translateY(3px) scale(.97);filter:brightness(1.17);box-shadow:0 0 21px #ffffae}
+.stage.drive :is(.dash,.notice,.dest,.lamp,.seconds,.noGL){background:linear-gradient(135deg,#203e60fa,#112942f5);border:1px solid #ffffff70;box-shadow:inset 0 2px #ffffff20,0 6px 18px #08294844;border-radius:19px}
+.stage.drive .dest{position:relative;width:min(94%,440px);box-sizing:border-box;display:grid;gap:13px;text-align:center;padding:16px;font-size:17px}
+.stage.drive .dest strong{font-size:22px}
+.stage.drive .spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stage.drive .trip .spot{display:grid;place-items:center;padding:8px 2px;gap:5px;font-size:14px}
+.stage.drive .spot span{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.stage.drive .mark{position:relative;display:grid;place-items:center;width:44px;height:37px;margin-top:8px;background:linear-gradient(110deg,#fff5,transparent 50%,#0002),var(--paint);border-radius:6px;box-shadow:inset 0 -4px #0002,0 3px 5px #16375d33;color:white;font:900 21px system-ui;text-shadow:0 2px 2px #0003}
+.stage.drive .mark:before{content:"";position:absolute;bottom:94%;border:25px solid transparent;border-bottom:13px solid var(--paint);border-top:0}
+.stage.drive .m1{font-size:15px}.stage.drive :is(.m3,.m5){border-radius:50%}
+.stage.drive :is(.m3,.m5,.m6):before{display:none}
+.stage.drive .m2:before{border:0;width:50px;height:10px;background:repeating-linear-gradient(90deg,#f76987 0 6px,#fff3c8 6px 12px);border-radius:5px}
+.stage.drive .dash{position:absolute;bottom:9px;left:9px;width:min(340px,100% - 110px);padding:6px;box-sizing:border-box;display:grid;grid-template-columns:72px minmax(0,1fr);gap:3px 7px;font-size:13px;white-space:pre-line}
+.stage.drive .map{width:72px;height:72px;grid-row:span 2;border-radius:13px;align-self:center}
+.stage.drive .nav{color:#74ffd0;white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.stage.drive .nav:before{content:"● ";color:#43ff90}.stage.drive .nav.lost:before{color:#ff4242}
+.stage.drive .pad{position:absolute;right:9px;bottom:13px;display:grid;gap:13px}
+.stage.drive .pad button{width:85px;height:68px;color:white;font-size:18px;text-shadow:0 2px #0003;background:linear-gradient(#36d9c2,#008487);box-shadow:inset 0 3px #fff6,0 5px #005360,0 8px 12px #09294177}
+.stage.drive .pad .stop{height:82px;font-size:22px;background:linear-gradient(#ff916c,#e63744);box-shadow:inset 0 3px #fff6,0 5px #992439,0 8px 12px #09294177}
+.stage.drive .trip .quit{position:absolute;top:9px;right:9px;font-size:13px}
+.stage.drive :is(.seconds,.lamp,.notice){position:absolute;top:12px;left:8px;padding:9px 13px}
+.stage.drive .lamp{left:46% ;transform:translateX(-50%)}
+.stage.drive .red{color:#ff9786}.stage.drive .green{color:#69ffbb}.stage.drive .yellow{color:#ffda64}
+.stage.drive .notice{left:50%;top:22%;transform:translateX(-50%);text-align:center;width:max-content;max-width:84%;pointer-events:none;z-index:1}
+.stage.drive .trip>.fill{position:absolute;top:37%;left:50%;transform:translateX(-50%);white-space:nowrap}
+.stage.drive .trip :is([hidden],.notice:empty,.lamp:empty),.stage.drive .choosing :is(.seat,.pad,.dash,.seconds,.lamp,.quit){display:none}
+.stage.drive .choosing .town{filter:brightness(.75)}
+.stage.drive .gameEnd{z-index:4}
+@media(max-height:480px){
+.stage.drive .dest{width:min(92%,620px);padding:9px;gap:7px}
+.stage.drive .spots{gap:8px}
+.stage.drive .trip .spot{display:flex;justify-content:center;padding:2px;gap:8px}
+.stage.drive .mark{width:35px;height:31px;font-size:14px}
+.stage.drive .spot span{width:auto;max-width:65%}
+.stage.drive .dash{width:216px;font-size:12px}
+.stage.drive .notice{top:20%}
+.stage.drive .gameEnd{overflow:auto}
+}
+@media(max-width:370px){
+.stage.drive .dash{grid-template-columns:56px minmax(0,1fr);gap:2px 5px;font-size:12px}
+.stage.drive .map{width:56px;height:56px}
+.stage.drive .nav{font-size:13px}
+}
+.stage.drive .trip>.fill:active{transform:translate(-50%,3px)}
+.stage.drive .dest .fill{justify-self:center}
+.stage.drive .seat .pet{transform:none}
+.stage.drive .dest .spot{grid-template-columns:minmax(0,1fr)}
+.stage.drive .trip.choosing .notice{top:7px}
+.stage.drive .trip .noGL{padding:14px;margin:12px}
+.stage.drive .trip .map{pointer-events:none}
+.stage.drive .trip .town{pointer-events:none}
+.stage.drive .trip .dash{pointer-events:none}
+.stage.drive .trip .nav{display:block}
+.stage.drive .trip .seat{z-index:0}
+.stage.drive .trip .pad{z-index:1}
+.stage.drive .trip .notice{z-index:2}
+.stage.drive .trip{container-type:inline-size}
+@container(max-width:370px){
+.stage.drive .dash{grid-template-columns:56px minmax(0,1fr);gap:2px 5px;font-size:12px}
+.stage.drive .map{width:56px;height:56px}
+.stage.drive .nav{font-size:13px}
+}
+@media(max-height:420px){
+.stage.drive .dest:has(.fill){grid-template-columns:1fr 1fr}
+.stage.drive .dest:has(.fill) :is(strong,.spots){grid-column:span 2}
+.stage.drive .dest:has(.fill) button{font-size:14px}
+.stage.drive .dest:has(.fill) .fill:only-of-type{grid-column:span 2}
+}
+.stage.drive .trip:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 6% 2.4% at 18% 12%,#fff 62%,transparent 76%),radial-gradient(ellipse 9% 4% at 25% 11%,#fff 62%,transparent 76%),radial-gradient(ellipse 8% 2.7% at 32% 12%,#ffffffed 58%,transparent 76%),radial-gradient(ellipse 7% 2.5% at 67% 16%,#fff 55%,transparent 75%),radial-gradient(ellipse 9% 4% at 74% 15%,#fffffff0 58%,transparent 76%)}
+.stage.drive .trip .dash{font-variant-numeric:tabular-nums}
+.stage.drive .trip .nav:not(.lost):before{text-shadow:0 0 9px #3fff9e}
+.stage.drive .trip .nav.lost:before{text-shadow:0 0 9px #ff3838}
+.stage.drive .trip .dest .spot span{min-width:0}

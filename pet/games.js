@@ -88,7 +88,7 @@ function animal(species,name='idle',tall=120){
   box.act=next;box.time=p.time||4000;box.speed=p.speed||.4;box.style.height=p.ratio*tall+'px'
   if(shown!==p.src){
    shown=p.src;const img=p.node?p.node():make('img');img.alt='';img.draggable=false;if(!p.node)img.src=p.src
-   const old=[...box.querySelectorAll('img,canvas')];box.append(img)
+   const old=[...box.querySelectorAll(':scope>img,:scope>canvas')];box.append(img);globalThis.Wear?.cover(img,box,look,Film.picture(look,next)?next:'idle')
    // 새 그림이 뜰 때까지 앞 그림을 둔다.
    if(old.length){img.style.visibility='hidden';img.onload=()=>{old.forEach(o=>o.remove());img.style.visibility=''}}
   }
@@ -115,7 +115,7 @@ function open(id){
  const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
-  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
+  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
   every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
