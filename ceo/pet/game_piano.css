@@ -89,3 +89,7 @@
 .stage.piano .pSide.pFree .pFoot {grid-area:1/3;padding:0;grid-template-columns:repeat(3,auto)}
 .stage.piano .pSide.pFree .pBoard {grid-area:2/1/3/4;height:100%;margin:0}
 .stage.piano .pSide .pKey i {font-size:18px}.stage.piano .pSide .pBlack i {font-size:12px}
+
+/* 달빛 숲 음악회 */
+.stage.piano{background:linear-gradient(#04141a44,#04141a77),url(img/game_forest.webp) 50% 45%/cover}.stage.piano::before,.stage.piano::after{display:none}
+#arena.lie .stage.piano{background-position:50% 62%}

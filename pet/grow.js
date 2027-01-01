@@ -238,10 +238,13 @@ function wearing(b,s,t,W,H,g,slots){
  const w=b.wear,m=list[b.look];if(!w||!globalThis.Wear||b.act==='sleep'||b.act==='doze'||b.act==='wash')return
  const k=seat[kindOf(b.look)],c=b.ctx,U=W/(2*g.half),hx=(m.head[0]-mid(m))*m.asp,hy=1-m.head[1],rx=m.head[2]*m.asp,ry=m.head[3],turn=Math.cos(2*Math.PI*s.turn)
  for(const slot of slots){
-  const id=w[slot],f=Wear.fit[id];if(!f)continue
-  const im=Wear.img(id);if(!im.naturalWidth)continue
-  const hat=slot==='hat',[x,y]=where(s,m,hx,hy+ry*(hat?k[1]*(b.act==='roam'?.55:.85):k[3]),true),wide=rx*(hat?k[0]:k[2])*f[0]*Math.max(.12,Math.abs(turn))*U,high=rx*(hat?k[0]:k[2])*f[0]*U*im.naturalHeight/im.naturalWidth
-  c.save();c.translate((x+g.half)/(2*g.half)*W,(g.tall-y)/(g.tall+g.base)*H);c.rotate((s.hr||0)+(s.rot||0));c.drawImage(im,-wide/2,-high*f[1],wide,high);c.restore()
+  const fore=slot==='front',id=fore?!w.neck&&w.back:w[slot],f=fore?Wear.clasp[id]&&[Wear.clasp[id][1],.2]:Wear.fit[id];if(!f)continue
+  const im=fore?Wear.collar(id):Wear.img(id);if(!im||!(im.naturalWidth||im.width))continue
+  const IW=im.naturalWidth||im.width,IH=im.naturalHeight||im.height
+  const hat=slot==='hat',[x,y]=where(s,m,hx,hy+ry*(hat?k[1]*(b.act==='roam'?.55:.85):k[3]),true),wide=rx*(hat?k[0]:k[2])*f[0]*Math.max(.12,Math.abs(turn))*U,high=rx*(hat?k[0]:k[2])*f[0]*U*IH/IW
+  // 망토 자락은 발끝까지, 날개는 그림 칸 안까지만 펼친다.
+  const px=(x+g.half)/(2*g.half)*W,py=(g.tall-y)/(g.tall+g.base)*H,fitIn=slot!=='back'?1:Math.min(1,1.96*Math.min(px,W-px)/wide,Wear.clasp[id]?Math.max(0,g.tall/(g.tall+g.base)*H-py)*1.04/(high*(1-f[1])):1)
+  c.save();c.translate(px,py);c.scale(fitIn,fitIn);c.rotate((s.hr||0)+(s.rot||0));c.drawImage(im,-wide/2,-high*f[1],wide,high);c.restore()
  }
 }
 const live=new Set()
@@ -261,7 +264,7 @@ function draw(b,now){
   if(fast<.3)body(b.look,g,s,1,false,false)
   else for(let i=0;i<5;i++)body(b.look,g,pose(b.act,t+i*.006-.012,k,b.seed),.2,true,false)
  }
- b.ctx.clearRect(0,0,W,H);wearing(b,s,t,W,H,g,['back']);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);wearing(b,s,t,W,H,g,['neck','hat']);extras(b,s,t,W,H,g)
+ b.ctx.clearRect(0,0,W,H);wearing(b,s,t,W,H,g,['back']);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);wearing(b,s,t,W,H,g,['front','neck','hat']);extras(b,s,t,W,H,g)
 }
 let running=0,odd=0
 function frame(now){

@@ -429,3 +429,8 @@ dialog#myth{width:min(94vw,440px);max-height:96vh;max-height:96dvh;padding:14px;
 .shelves i:nth-child(3n+2){background-image:linear-gradient(90deg,#0000 46%,#fff6 46% 54%,#0000 54%),linear-gradient(#0000 38%,#fff6 38% 52%,#0000 52%),linear-gradient(#4f8fcb,#4f8fcb)}.shelves i:nth-child(n+4){margin-bottom:22px}
 .gameEnd .paid{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:44px;margin:0}.gameEnd .paid b{font-size:25px;color:#a13a12}.gameEnd .paid span{font-size:16px}
 #gameList .drops{background:linear-gradient(120deg,#d5e9ff,#e3c9f7)}
+
+/* 게임 표지 */
+#gameList .game.game{position:relative;overflow:hidden;min-height:124px;color:#fff;background-size:cover;background-position:50% 55%;text-shadow:0 2px 8px #000c,0 0 3px #000c;box-shadow:0 8px 20px #0004}
+#gameList .game>*{position:relative}#gameList .game::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1a0e08b8,#1a0e0870 52%,#0000)}#gameList .game img{filter:drop-shadow(0 5px 6px #000a)}#gameList .game small{font-weight:700}
+#gameList .game.beat{background-image:url(img/cover_beat.webp)}#gameList .game.block{background-image:url(img/cover_block.webp)}#gameList .game.drops{background-image:url(img/cover_drops.webp)}#gameList .game.match{background-image:url(img/cover_match.webp)}#gameList .game.hide{background-image:url(img/cover_hide.webp)}#gameList .game.quiz{background-image:url(img/cover_quiz.webp)}#gameList .game.talent{background-image:url(img/cover_talent.webp)}#gameList .game.piano{background-image:url(img/cover_piano.webp)}#gameList .game.drive{background-image:url(img/cover_drive.webp)}#gameList .game.charade{background-image:url(img/cover_charade.webp)}

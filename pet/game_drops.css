@@ -21,3 +21,10 @@
 .stage.drops{display:grid;grid-template:auto 1fr auto/minmax(230px,38%) 1fr}.stage.drops .clock{grid-column:1/3}.stage.drops .field{grid-column:2;grid-row:2/4}.stage.drops .bAsk{grid-column:1;align-self:center;min-height:0}
 .stage.drops .floor{grid-column:1;min-height:80px}.stage.drops .jar{right:auto;left:150px}.stage.drops .bSay{margin-left:40px;padding-bottom:30px;font-size:15px}.stage.drops .slots span{width:32px;height:36px;font-size:20px}
 .stage.drops .bPick{flex-direction:row;flex-wrap:wrap;align-content:center}.stage.drops .bPick h2,.stage.drops .bPick p{width:100%}.stage.drops .bPick p{display:none}.stage.drops .levels{width:100%}.stage.drops .dPick{width:31%;gap:8px;padding:10px}.stage.drops .dPick strong{font-size:17px}}
+
+/* 달빛 온실 연구실 */
+.stage.drops{background:linear-gradient(#0b133833,#0b133855),url(img/game_lab.webp) 50% 40%/cover}
+.stage.drops .bPick :is(h2,p),.stage.drops .bSay{color:#fff;text-shadow:0 2px 8px #060a25,0 0 3px #060a25}
+.stage.drops .ball{box-shadow:inset -6px -9px 16px #0005,inset 4px 6px 12px #fff5,0 0 18px #bfe8ff66,0 6px 12px #0007;border:1.5px solid #ffffff70}
+.stage.drops .ball:before{content:"";position:absolute;left:17%;top:9%;width:40%;height:24%;border-radius:50%;background:linear-gradient(#ffffffd9,#fff0);rotate:-24deg;pointer-events:none}
+.stage.drops .jar i{-webkit-text-stroke-color:#3a3480}

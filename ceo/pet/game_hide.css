@@ -1,6 +1,6 @@
 .stage.hide .seek {
  position:absolute; inset:0; overflow:hidden; isolation:isolate; touch-action:none; user-select:none;
- background:linear-gradient(#f9efc926,#ffda7120),url(img/scene_yard_day.webp) 48% 66%/cover,#94bc68;
+ background:linear-gradient(#f9efc926,#ffda7120),url(img/game_yard.webp) 50% 40%/cover,#94bc68;
  color:#343d25; font-size:17px;
 }
 .stage.hide .hint {
@@ -106,7 +106,7 @@
 .stage.hide .modes small {font-size:13px; font-weight:bold}
 .stage.hide .modes span {grid-column:1/-1; font-size:14px}
 .stage.hide .challenge {
- background:linear-gradient(#f9efc926,#ffda7120),url(img/scene_yard_day.webp) 48% 66%/cover,#94bc68;
+ background:linear-gradient(#f9efc926,#ffda7120),url(img/game_yard.webp) 50% 40%/cover,#94bc68;
 }
 .stage.hide .challenge .hint,.stage.hide .lives {
  display:flex; align-items:center; justify-content:center; box-sizing:border-box; position:absolute;
@@ -124,3 +124,9 @@
 .stage.hide .challenge .hint .pet :is(img,canvas) {left:50%; max-width:32px}
 .stage.hide .challenge .lit .cover {outline:4px solid #fff9bd; filter:drop-shadow(0 0 9px #ffb300)}
 .stage.hide .golden img,.stage.hide .golden canvas{filter:sepia(1) saturate(3.2) brightness(1.15) hue-rotate(-8deg)}
+
+/* 사진풍 숨을 곳 */
+.stage.hide .modes{background:linear-gradient(#fff3,#fff2),url(img/cover_hide.webp) 62% 50%/cover}.stage.hide .modes strong{color:#fff;text-shadow:0 2px 8px #0d1a05,0 0 3px #0d1a05}
+.stage.hide .cover:is(.bush,.crate,.rock,.pot,.stump){border:0;border-radius:0;box-shadow:none;background:url(img/game_bush.webp) 50% 100%/contain no-repeat;scale:1.3;transform-origin:50% 100%;filter:drop-shadow(0 5px 4px #12200866)}
+.stage.hide .cover:is(.bush,.crate,.rock,.pot,.stump) i{display:none}
+.stage.hide .cover.crate{background-image:url(img/game_crate.webp)}.stage.hide .cover.rock{background-image:url(img/game_rock.webp)}.stage.hide .cover.pot{background-image:url(img/game_pot.webp)}.stage.hide .cover.stump{background-image:url(img/game_stump.webp)}

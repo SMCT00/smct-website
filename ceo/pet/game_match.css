@@ -11,3 +11,9 @@
 .stage.match .verdict{font-size:20px;font-weight:700}.stage.match .verdict.yes{color:#a13a12;font-size:26px}
 .stage.match .people{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .stage.match .people span{padding:6px 13px;border-radius:20px;background:#fffc;font-size:16px}.stage.match .people .done{background:#ffba54}
+
+/* 노을 마당 잔치 */
+.stage.match{background:linear-gradient(#1a203822,#14240f66),url(img/game_party.webp) 50% 30%/cover}
+.stage.match .mPage>:is(h2,p){color:#fff;text-shadow:0 2px 8px #10190a,0 0 3px #10190a}
+.stage.match .mPage>.verdict.yes{color:#ffe08a}
+.stage.match .mPage>button,.stage.match .choice{box-shadow:0 8px 20px #0006}.stage.match .choice{background:#fffdf5f0}

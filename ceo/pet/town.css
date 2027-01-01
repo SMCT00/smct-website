@@ -1,7 +1,7 @@
 :root{--gold:#8a5a08;--leaf:#2c7a3f}:root[data-theme=dark]{--gold:#ffcf7a;--leaf:#86d797}@media(prefers-color-scheme:dark){:root:not([data-theme]){--gold:#ffcf7a;--leaf:#86d797}}
 /* 입은 것 */
 .wears{position:absolute;display:block;pointer-events:none;z-index:2}.wears.under{z-index:-1}
-.wears.wears.wears.wears.wears.wears img{position:absolute;left:0;top:0;bottom:auto;height:auto;width:0;max-width:none;filter:none;visibility:inherit;object-fit:fill;animation:none;transition:opacity .25s;object-position:50% 50%}
+.wears.wears.wears.wears.wears.wears :is(img,canvas){position:absolute;left:0;top:0;bottom:auto;height:auto;width:0;max-width:none;filter:none;visibility:inherit;object-fit:fill;animation:none;transition:opacity .25s;object-position:50% 50%}
 .art.live,.pet,.kid .body,.rover .flip,.walker,.townPet .flip,.spotPet{isolation:isolate}
 /* 방에 놓은 것 */
 .fur{position:absolute;inset:0;pointer-events:none}.fur img{position:absolute;max-width:none;filter:drop-shadow(0 6px 5px #40271944)}
@@ -49,3 +49,17 @@
 #heart .row{margin-top:12px}
 /* 모자를 쓰면 말풍선에 가리지 않게 조금 물러선다 */
 #scene.hatted #touch{transform:scale(.84)}#scene.hatted.dreaming #touch{transform:translateX(-7%) scale(.62)}
+
+/* 입어 보기: 거울 앞에 크게 선다 */
+.townBox .face.fitting{background:radial-gradient(ellipse 30% 6% at 50% 79%,#40271966,#0000 72%),radial-gradient(circle closest-side at 50% 48%,#fffdf6 0 88%,#f0dcc0 89% 92%,#c9913f 93% 99%,#0000 100%),linear-gradient(#a8734c 0 76%,#7c4b2c 76%)}
+.fitting .spotPet{left:50%;bottom:21%;height:56%;animation:fitIn .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes fitIn{from{transform:scale(.8);opacity:.3}}
+.townBox .fitting .clerk,.townBox .placing .clerk{left:50%;translate:-50% 0;top:3%;max-width:92%;width:max-content;border-radius:20px;padding:6px 15px}
+.tryBar{position:absolute;left:3%;right:3%;bottom:3%;display:flex;gap:8px;z-index:4}.tryBar button{flex:1;min-height:48px;white-space:nowrap}
+.townBox :is(.fitting,.placing) .purse{display:none}
+.goods article.trying{outline:3px solid #ffba54}
+/* 놓아 보기: 지금 우리 방 그대로 */
+.townBox .face.placing{background:var(--room,url(img/scene_room_day.webp)) 50% 100%/cover}.placing .spotPet{left:42%;bottom:16%;height:40%;z-index:1}.placing .fur{z-index:0}
+@media(min-width:760px){.townBox .face.placing{background-position:50% 64%}}
+@media(max-width:360px){.goods .row button{font-size:13px;min-width:0;letter-spacing:-.5px}}
+@media(prefers-reduced-motion:reduce){.fitting .spotPet{animation:none}}

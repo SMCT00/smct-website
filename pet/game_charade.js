@@ -92,13 +92,25 @@ function cut(back,now,w,h){
  keep(0,(seen,sizes)=>{for(let i=0;i<n;i++)if(!m[i]&&sizes[seen[i]]>0&&sizes[seen[i]]<n*.012)m[i]=1})
  return m
 }
+// 단추를 누르다 휴대폰이 조금 밀리면 방 전체가 달라진 것으로 보인다. 빈 방 사진을 옮겨 가며 가장 잘 맞는 자리를 찾는다.
+function align(back,now,w,h){
+ const lum=(d,i)=>d[i*4]+d[i*4+1]+d[i*4+2],A=new Float32Array(w*h),B=new Float32Array(w*h);for(let i=0;i<w*h;i++){A[i]=lum(back,i);B[i]=lum(now,i)}
+ // 사람이 가린 곳이 결과를 흔들지 않게 한 칸의 차이는 60까지만 센다.
+ const off=(dx,dy,st)=>{let s=0,n=0;for(let y=Math.max(0,dy);y<Math.min(h,h+dy);y+=st)for(let x=Math.max(0,dx);x<Math.min(w,w+dx);x+=st){s+=Math.min(60,Math.abs(B[y*w+x]-A[(y-dy)*w+x-dx]));n++}return s/n}
+ const still=off(0,0,2);let best=[still,0,0]
+ for(let dy=-14;dy<=14;dy+=2)for(let dx=-20;dx<=20;dx+=2){const v=off(dx,dy,3);if(v<best[0]-.01)best=[v,dx,dy]}
+ const [,X,Y]=best;best[0]=off(X,Y,2);for(let dy=Y-1;dy<=Y+1;dy++)for(let dx=X-1;dx<=X+1;dx++){const v=off(dx,dy,2);if(v<best[0])best=[v,dx,dy]}
+ const [v,dx,dy]=best;if(!dx&&!dy||v>still*.9)return {d:back,dx:0,dy:0}
+ const d=new Float32Array(back.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const sx=x-dx,sy=y-dy,inside=sx>=0&&sy>=0&&sx<w&&sy<h,i=(y*w+x)*4,j=(sy*w+sx)*4;for(let c=0;c<4;c++)d[i+c]=inside?back[j+c]:now[i+c]}
+ return {d,dx,dy}
+}
 const shuffle=(a,r=Math.random)=>a.map(v=>[r(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1])
 // 눈으로 맞히기: 정답 하나와 헷갈리는 셋
 function choices(card,species,r=Math.random){
  const acts=Object.keys(does),[s,d]=card,other=shuffle(species.filter(x=>x!==s),r),act2=shuffle(acts.filter(x=>x!==d),r)
  return shuffle([[s,d],[s,act2[0]],[other[0],d],[other[1],act2[1]]],r)
 }
-Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',logic:{deck,like,act,poses,figure,fitMask,compare,judge,cut,choices},
+Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',logic:{deck,like,act,poses,figure,fitMask,compare,judge,cut,align,choices},
  how:'몸으로 동물을 흉내 내요. 사진 겨루기는 카메라가 몸짓을 찍어 50% 넘게 비슷하면 맞은 거예요. 눈으로 맞히기는 식구가 네 가지 가운데 골라야 해요.',
  start(stage,api){
   const {make,button}=api;let best=0,turn=0
@@ -119,16 +131,29 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
   async function shoot(){
    const box=make('div','cam'),v=make('video'),say=make('div','camSay'),side=make('div','camCard'),row=make('div','row'),big=make('b','camCount')
    v.playsInline=v.muted=true;v.setAttribute('playsinline','');v.setAttribute('aria-label','카메라 화면');box.append(v,side,big,say,row);stage.append(box)
-   let stream;const off=()=>{for(const t of stream?.getTracks()||[])t.stop();stream=null};api.signal.addEventListener('abort',off,{once:true})
-   say.textContent='카메라를 켜고 있어요. 허락을 물으면 허용을 눌러 주세요.'
-   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:640}},audio:false});if(api.signal.aborted)return off();v.srcObject=stream;await v.play()}
-   catch{off();say.textContent='카메라를 켤 수 없어요. 카메라를 허용하거나 눈으로 맞히기로 해 봐요.';row.replaceChildren(button('눈으로 맞히기',()=>{box.remove();pass()},'primary'));return}
+   // 앞뒤 카메라 바꾸기: 카메라가 둘 이상일 때만 단추가 나온다.
+   let stream,facing='user',turning=false;const flip=button('카메라 돌리기',async()=>{if(turning)return;turning=true;facing=facing==='user'?'environment':'user';if(await open())empty();turning=false},'camFlip');flip.hidden=true;box.append(flip)
+   const off=()=>{for(const t of stream?.getTracks()||[])t.stop();stream=null};api.signal.addEventListener('abort',off,{once:true})
+   const open=async()=>{
+    off();run++;row.replaceChildren();side.replaceChildren();big.textContent='';say.textContent='카메라를 켜고 있어요. 허락을 물으면 허용을 눌러 주세요.'
+    try{
+     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:640}},audio:false});stream=s
+     if(api.signal.aborted||!box.isConnected){off();return false}
+     const at=s.getVideoTracks()[0];box.classList.toggle('rear',(at.getSettings?.().facingMode||facing)==='environment')
+     // 전화가 오거나 다른 앱이 카메라를 쓰면 꺼진다. 다시 켤 길을 준다.
+     at.addEventListener('ended',()=>{if(stream!==s||api.signal.aborted)return;run++;big.textContent='';say.textContent='카메라가 꺼졌어요.';row.replaceChildren(button('카메라 다시 켜기',async()=>{if(await open())empty()},'primary'))})
+     v.srcObject=s;await v.play();for(let i=0;i<40&&!v.videoWidth;i++)await wait(50)
+     const all=await navigator.mediaDevices.enumerateDevices?.().catch(()=>[])||[];flip.hidden=all.filter(d=>d.kind==='videoinput').length<2
+     return true
+    }catch{off();flip.hidden=true;say.textContent='카메라를 켤 수 없어요. 카메라를 허용하거나 눈으로 맞히기로 해 봐요.';row.replaceChildren(button('다시 켜기',async()=>{facing='user';if(await open())empty()}),button('눈으로 맞히기',()=>{box.remove();pass()},'primary'));return false}
+   }
    const w=120,frame=()=>{const c=make('canvas'),h=Math.max(60,Math.round(w*(v.videoHeight||160)/(v.videoWidth||120)));c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);return {c,h,d:x.getImageData(0,0,w,h).data}}
-   const wait=ms=>new Promise(r=>api.later(r,ms)),count=async(n,text)=>{for(let i=n;i>0;i--){say.textContent=text;big.textContent=i;api.tone(i===1?784:520,110);await wait(1000)}big.textContent=''}
+   // 세는 동안 카메라를 돌리면 그 차례는 그만둔다.
+   let run=0;const wait=ms=>new Promise(r=>api.later(r,ms)),count=async(n,text)=>{const mine=run;for(let i=n;i>0;i--){say.textContent=text;big.textContent=i;api.tone(i===1?784:520,110);await wait(1000);if(mine!==run)return false}big.textContent='';return true}
    let back=null,left=5,right=0,sum=0;const queue=shuffle(Object.keys(poses))
    const empty=()=>{
     side.replaceChildren();say.textContent='휴대폰을 세워 두고, 모두 화면 밖으로 나가 주세요. 빈 방을 먼저 찍어요.'
-    row.replaceChildren(button('빈 방 찍기',async()=>{row.replaceChildren();await count(4,'화면 밖으로 나가요!');const all=[];for(let i=0;i<5;i++){all.push(frame());await wait(90)}
+    row.replaceChildren(button('빈 방 찍기',async()=>{row.replaceChildren();if(!await count(4,'화면 밖으로 나가요!'))return;const all=[];for(let i=0;i<5;i++){all.push(frame());await wait(90)}
      // 다섯 장을 섞어 반짝임을 줄인다.
      const d=new Float32Array(all[0].d.length);for(const f of all)for(let i=0;i<d.length;i++)d[i]+=f.d[i]/all.length;back={h:all[0].h,d};api.chime(1);round()},'primary'))
    }
@@ -137,9 +162,12 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
     const k=queue[(5-left)%queue.length]
     side.replaceChildren(api.animal(k,'idle',84),sketch(k,118));say.textContent=api.names[k]+'! '+poses[k].say
     row.replaceChildren(button('다시 빈 방 찍기',empty),button('찍을게요',async()=>{
-     row.replaceChildren();await count(6,poses[k].say);let got=null
+     row.replaceChildren();if(!await count(6,poses[k].say))return;let got=null,moved=0;const mine=run
      // 짧게 여섯 장을 찍어 가장 잘 나온 것을 고른다.
-     for(let i=0;i<6;i++){const f=frame();if(f.h===back.h){const m=cut(back.d,f.d,w,f.h),g=fitMask(m,w,f.h);if(g){const j=judge(g,k);if(!got||j.score>got.score)got={...j,f,m}}}await wait(130)}
+     for(let i=0;i<6;i++){const f=frame();if(f.h!==back.h)moved++;else{const m=cut(align(back.d,f.d,w,f.h).d,f.d,w,f.h);let n=0;for(const q of m)n+=q;if(n>m.length*.55){moved++;await wait(130);continue}const g=fitMask(m,w,f.h);if(g){const j=judge(g,k);if(!got||j.score>got.score)got={...j,f,m}}}await wait(130)}
+     if(mine!==run)return
+     // 휴대폰이 움직이거나 돌아가면 빈 방 사진과 맞지 않는다. 점수를 깎지 않고 다시 찍게 한다.
+     if(moved>3){api.oops();say.textContent='휴대폰이 움직였거나 너무 가까이 있어요. 휴대폰을 세워 두고 빈 방부터 다시 찍어요.';row.replaceChildren(button('빈 방부터 다시',empty,'primary'));return}
      api.tone(1040,90);left--;result(k,got)
     },'primary'))
    }
@@ -147,12 +175,12 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
     if(!got){left++;say.textContent='몸이 잘 안 보였어요. 조금 뒤로 가서 머리부터 발까지 나오게 서 주세요.';row.replaceChildren(button('다시 빈 방 찍기',empty),button('다시 해 보기',round,'primary'));return}
     const x=got.f.c.getContext('2d'),im=x.getImageData(0,0,w,got.f.h);for(let i=0;i<got.m.length;i++)if(!got.m[i]){im.data[i*4]=im.data[i*4]*.35+150;im.data[i*4+1]=im.data[i*4+1]*.35+140;im.data[i*4+2]=im.data[i*4+2]*.35+130}x.putImageData(im,0,0)
     const shot=make('div','camShot'),pct=make('b',null,got.score+'%');got.f.c.className='photo';shot.append(got.f.c,sketch(k,130),pct);box.append(shot);sum+=got.score
-    if(got.ok){right++;best=Math.max(best,right);api.score(right+'개');api.chime(right);api.confetti(.5,.35,26);say.textContent='맞았어요! '+api.names[k]+'와 '+got.score+'% 비슷해요!'}
+    if(got.ok){right++;best=Math.max(best,right);api.score(right+'개');api.chime(right);api.confetti(.5,.35,26);say.textContent='맞았어요! '+api.names[k]+((api.names[k].charCodeAt(api.names[k].length-1)-44032)%28?'과 ':'와 ')+got.score+'% 비슷해요!'}
     else{api.oops();say.textContent=got.score>=50&&got.near?'비슷하긴 한데 '+api.names[got.near]+'에 더 가까워 보여요!':got.score+'% 비슷해요. 50%를 넘어야 맞아요. '+poses[k].say}
     row.replaceChildren(button(left?'다음 몸짓':'결과 보기',()=>{shot.remove();round()},'primary'))
    }
    const over=()=>{off();box.remove();const r=make('div','ready');api.chime(4);r.append(make('h2',null,right+'개 맞혔어요!'),make('p',null,'평균 '+Math.round(sum/5)+'% 비슷했어요. 찍은 사진은 남기지 않고 지웠어요.'),button('다음 사람',()=>{r.remove();shoot()},'primary'),button('여기까지',()=>{r.remove();finish()}));stage.append(r)}
-   empty()
+   if(await open())empty()
   }
   // ── 눈으로 맞히기: 맞았다고 누르는 단추는 없다. 식구가 답을 골라야 한다. ──
   const cards=deck(api.species)

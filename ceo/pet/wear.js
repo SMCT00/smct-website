@@ -5,7 +5,20 @@ const V=globalThis.document?.currentScript?.src?.split('?v=')[1]||'',tag=V?'?v='
 // 물건마다 크기와 자리: w=머리(목) 너비의 몇 배, y=그림의 어느 높이가 정수리(목)에 오는지
 const fit={straw:[1.75,.78],party:[.72,.93],crown:[.9,.86],beanie:[1.16,.74],wizard:[1.5,.84],cap:[1.22,.72],flower:[1.3,.62],ranger:[1.7,.76],ribbon:[.72,.72],
  bell:[1.02,.3],bowtie:[.95,.36],pearl:[1.05,.3],scarf:[1.16,.28],medal:[.72,.14],lei:[1.2,.34],star:[.78,.2],muffler:[1.16,.26],sailor:[1.3,.3],
- hero:[2.1,.06],night:[2.2,.06],king:[2.1,.1],leaf:[2.2,.06],rainbow:[2.7,.4],angel:[2.7,.45],butterfly:[2.4,.42],rain:[2.1,.3],space:[2.2,.06]}
+ hero:[2.9,.1],night:[2.95,.1],king:[2.9,.13],leaf:[2.95,.1],rainbow:[3.3,.42],angel:[3.3,.46],butterfly:[3,.44],rain:[2.8,.34],space:[2.95,.1]}
+// 망토는 깃과 리본이 가슴 앞에도 보여야 입은 티가 난다: [자르는 높이, 크기(목 너비의 몇 배)]
+const clasp={hero:[.36,1.5],night:[.36,1.5],king:[.34,1.5],leaf:[.36,1.5],space:[.36,1.5]}
+// 앞에 보일 깃만 오려 둔다.
+const front=new Map()
+function collar(id){
+ const c=clasp[id];if(!c)return null
+ let n=front.get(id);if(n)return n
+ const p=img(id);if(!p.naturalWidth)return null
+ const w=p.naturalWidth,h=p.naturalHeight,cut=Math.round(h*c[0]),x0=Math.round(w*.3),cw=Math.round(w*.4);n=document.createElement('canvas');n.width=cw;n.height=cut;const x=n.getContext('2d');x.drawImage(p,x0,0,cw,cut,0,0,cw,cut)
+ // 아래와 옆은 부드럽게 사라져 털 위에 얹힌 것처럼 보인다.
+ x.globalCompositeOperation='destination-in';let g=x.createLinearGradient(0,0,0,cut);g.addColorStop(.62,'#000');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,cw,cut);g=x.createLinearGradient(0,0,cw,0);g.addColorStop(0,'#0000');g.addColorStop(.16,'#000');g.addColorStop(.84,'#000');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,cw,cut)
+ front.set(id,n);return n
+}
 let heads={},worn={},over=null
 const pics=new Map(),boxes=new Set()
 const ready=fetch('img/film/heads.json'+tag).then(r=>r.ok?r.json():{}).then(j=>{heads=j},()=>{})
@@ -24,6 +37,7 @@ function cover(el,parent,look,act){
  const b={el,box,parts,w,t,from:performance.now(),time:globalThis.Film?.length?.(look,act)||4000,seen:false};boxes.add(b)
  el.addEventListener('load',()=>{b.from=performance.now();step(b)},{once:true})
  // 망토는 몸 뒤, 나머지는 몸 앞이라 두 겹으로 나눈다.
+ if(parts.back&&clasp[w.back]&&!w.neck){const p=img(w.back),put=()=>{const c=collar(w.back);if(!c||b.parts.front)return;const n=document.createElement('canvas');n.width=c.width;n.height=c.height;n.naturalWidth=c.width;n.naturalHeight=c.height;n.getContext('2d').drawImage(c,0,0);n.className='w-front';box.append(n);b.parts.front=n};if(p.complete)put();else p.addEventListener('load',put,{once:true})}
  if(parts.back){b.under=document.createElement('span');b.under.className='wears under';b.under.setAttribute('aria-hidden','true');b.under.append(parts.back);parent.append(b.under)}
  parent.append(box);step(b);return b
 }
@@ -39,7 +53,12 @@ function step(b){
  if(!on)return
  const f=c?q-Math.floor(q):0,v=a.slice(0,5).map((x,k)=>x+((c||a)[k]-x)*f)
  for(const [slot,p] of Object.entries(b.parts)){
-  const [k,y]=fit[b.w[slot]],head=slot==='hat',width=(head?b.t.w:b.t.n)/1000*W*k,h=width*(p.naturalHeight||200)/(p.naturalWidth||300)
+  const [k,y]=slot==='front'?[clasp[b.w.back][1],.2]:fit[b.w[slot]],head=slot==='hat',tall=(p.naturalHeight||200)/(p.naturalWidth||300)
+  let width=(head?b.t.w:b.t.n)/1000*W*k
+  // 망토 자락은 발끝까지만 내려온다.
+  if(slot==='back'&&clasp[b.w.back])width=Math.min(width,Math.max(0,H-v[3]/1000*H)*1.04/(1-y)/tall)
+  if(slot==='back')b.wide=width;if(slot==='front'&&b.wide)width=Math.min(width,b.wide*.56)
+  const h=width*tall
   p.style.width=width+'px'
   p.style.transform='translate('+(v[head?0:2]/1000*W-width/2).toFixed(1)+'px,'+(v[head?1:3]/1000*H-h*y).toFixed(1)+'px) rotate('+v[4].toFixed(1)+'deg)'
   p.style.transformOrigin='50% '+y*100+'%'
@@ -48,7 +67,7 @@ function step(b){
 let busy=0
 function loop(){busy=0;if(!document.hidden)for(const b of [...boxes])step(b);if(boxes.size)busy=requestAnimationFrame(loop)}
 const wake=()=>{busy||=requestAnimationFrame(loop)}
-globalThis.Wear={ready,img,src,fit,of,sign,
+globalThis.Wear={ready,img,src,fit,of,sign,clasp,collar,
  cover(...a){const b=cover(...a);if(b)wake();return b},
  // 우리 집 아이들이 입은 것 {종류:{hat,neck,back}}. 바뀌었으면 true
  set(next){const was=JSON.stringify(worn);worn=next||{};return was!==JSON.stringify(worn)},

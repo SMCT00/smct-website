@@ -46,7 +46,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
    clock.append(fill,secs);root.append(clock,field,hint,keys);stage.append(root)
    const pet=api.animal(me.species,k==='run'?'roam':'idle',60)
    hero.append(pet);field.append(hero)
-   const size=()=>pet.set(pet.act,Math.min(108,field.clientWidth*(k==='run'?.27:.17),field.clientHeight*(k==='jump'?.13:k==='run'?.2:.24)))
+   const size=()=>pet.set(pet.act,Math.min(108,field.clientWidth*(k==='run'?.27:.17),field.clientHeight*(k==='jump'?.13:k==='run'?Math.max(.2,46/(field.clientHeight||230)):.24)))
    size();const watch=new ResizeObserver(size);watch.observe(field);api.signal.addEventListener('abort',()=>watch.disconnect(),{once:true})
    let practice=true,t=0,score=0,slow=0,joy=0,heat=0,last_='',step,reset
    const result=()=>total(score,k,me.species)
@@ -70,8 +70,8 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
     const hills=part('tHills'),stand=part('tStand'),road=part('tRoad'),tape=part('tTape'),star=part('tStar'),rank=make('b','tRank'),rush=part('tRush')
     const kinds=[...api.pets.map(p=>p.species).filter(s=>s&&s!==me.species),...Object.keys(friends).filter(s=>s!==me.species&&s!=='whale')].filter((s,i,a)=>s!=='whale'&&a.indexOf(s)===i).slice(0,3)
     // 친구 셋은 안쪽 줄, 나는 맨 앞줄
-    const rivals=kinds.map((s,i)=>{const el=make('div','tHero tRival'),p=api.animal(s,'roam',60);el.append(p);field.append(el);return {el,p,y:.69+i*.085,gate:part('tGate tSmall')}}),gate=part('tGate')
-    const fit=()=>rivals.forEach((q,i)=>q.p.set('roam',Math.min(84,field.clientWidth*.24,field.clientHeight*.17)*(.84+i*.08)))
+    const rivals=kinds.map((s,i)=>{const el=make('div','tHero tRival'),p=api.animal(s,'roam',60);el.append(p);field.append(el);return {el,p,y:.72+i*.08,gate:part('tGate tSmall')}}),gate=part('tGate')
+    const fit=()=>rivals.forEach((q,i)=>q.p.set('roam',Math.max(36,Math.min(84,field.clientWidth*.24,field.clientHeight*.17))*(.84+i*.08)))
     fit();const see=new ResizeObserver(fit);see.observe(field);api.signal.addEventListener('abort',()=>see.disconnect(),{once:true})
     field.append(rank)
     let last,at,rate,air,x,d,v,wait,tight,sx,got,was,fast,told
@@ -167,7 +167,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
      for(const a of [clouds,stars])for(let i=a.length-1;i>=0;i--){const c=a[i];if(c.got||c.y<cam-.08){c.el.remove();a.splice(i,1)}else{put(c.el,c.x,1-(c.y-cam)+(c.kind==='Thin'&&c.go?c.go*c.go*1.4:0));c.el.style.opacity=c.go?Math.max(0,1-c.go*2.2):1}}
      put(hero,x,1-(y-cam))
      tall.textContent=Math.round(cam*20)+' m';dusk.style.opacity=Math.min(1,Math.max(0,cam/4-.3));night.style.opacity=Math.min(1,Math.max(0,cam/4-1.3))
-     field.style.backgroundPositionY=cam*field.clientHeight*.25+'px,0px';night.style.backgroundPositionY=cam*40+'px'
+     field.style.backgroundPositionY=Math.max(0,100-cam*16)+'%';dusk.style.backgroundPositionY=Math.max(0,125-cam*13)+'%';night.style.backgroundPositionY=Math.max(0,140-cam*7)+'%'
     }
    }else if(k==='echo'){
     const seq=[],pads=['도','미','솔','라'].map((s,i)=>pad(s,()=>tap(i),i))
