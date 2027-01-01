@@ -1,6 +1,6 @@
 .stage.talent{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#5177bd,transparent 70%),linear-gradient(145deg,#233f70,#161636);color:#fff}
 .stage.talent :is(.tPick,.tMeet){position:absolute;inset:0;display:grid;touch-action:none;user-select:none;font:800 16px/1.3 system-ui,sans-serif}
-.stage.talent .tPick{margin:auto;width:min(94%,480px);max-height:610px;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:10px;padding:10px 0 74px;box-sizing:border-box}
+.stage.talent .tPick{margin:auto;width:min(94%,480px);max-height:610px;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:10px;padding:10px 0 20px;box-sizing:border-box}
 .stage.talent .tPick h2{margin:0;text-align:center;font-size:22px;text-shadow:0 3px 6px #14294a}
 .stage.talent button{min-width:48px;min-height:48px;touch-action:none}
 .stage.talent :is(.gameHow,.gameEnd){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;background:radial-gradient(ellipse at top,#fff,#d6edff);color:#173253;word-break:keep-all}
@@ -21,9 +21,8 @@
 .stage.talent .tClock i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(#33b9ad,#06696d)}
 .stage.talent .tClock b{position:relative;line-height:24px;text-shadow:0 1px 3px #00253a}
 .stage.talent .tHint{text-align:center;padding:9px 6px;font-size:clamp(14px,4vw,19px);word-break:keep-all}
-.stage.talent .tKeys{display:flex;justify-content:center;gap:8px;padding:3px 10px 15px 74px}
-.stage.talent .tPad{flex:1;max-width:154px;height:clamp(54px,10vh,85px);justify-content:center;padding:0;border-radius:16px}
-.stage.talent .jump .tPad{max-width:320px;background:linear-gradient(#fff798,#ffb536);box-shadow:0 5px #b16a15}
+.stage.talent .tKeys{display:flex;justify-content:center;gap:8px;padding:3px 10px 15px}
+.stage.talent .tPad{flex:1;max-width:190px;height:clamp(54px,10vh,85px);justify-content:center;padding:0;border-radius:16px}
 .stage.talent .tNext{outline:3px solid #7bfce2}
 .stage.talent :is(.tPad,.tChoice):active,.stage.talent .tLit{transform:translateY(4px) scale(.96);filter:brightness(1.3);box-shadow:0 0 22px #fff,inset 0 0 9px #fff}
 .stage.talent .tField{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 76% 25%,#fffce2 0 5%,#ffe9a9aa 6%,transparent 23%),linear-gradient(#468dd3,#b3ebff 52%,#ffedba)}
@@ -31,16 +30,32 @@
 .stage.talent .tHero{position:absolute;transform:translate(-50%,-100%);width:36%;display:flex;justify-content:center;z-index:2;pointer-events:none}
 .stage.talent .tHero .pet{position:relative;display:flex;justify-content:center;max-width:100%}
 .stage.talent .tSlow{filter:brightness(1.45);opacity:.74;rotate:-6deg}
-.stage.talent .tHills{inset:25% 0 20%;background:radial-gradient(ellipse at 50% 105%,#538ca3,#86babb 60%,transparent 61%) 0 bottom/420px 100% repeat-x}
-.stage.talent .tGrass{inset:52% 0 18%;background:radial-gradient(ellipse at 50% 100%,#257961,#63bd78 62%,transparent 63%) 0 bottom/148px 100% repeat-x}
-.stage.talent .tRoad{inset:79% 0 0;border-top:6px solid #d8ff86;background:repeating-linear-gradient(112deg,transparent 0 78px,#fff7 79px 84px),linear-gradient(#a54535,#ed8a58 40%,#fff0cf 41% 44%,#cd5d45 45%,#7c352b)}
+.stage.talent .tHills{inset:18% 0 42%;background:radial-gradient(ellipse at 50% 105%,#538ca3,#86babb 60%,transparent 61%) 0 bottom/420px 100% repeat-x}
+/* 관중석과 깃발 */
+.stage.talent .tStand{inset:40% 0 41%;background:radial-gradient(circle at 12px 11px,#ffd7a8 0 5px,transparent 6px) 0 0/37px 25px,radial-gradient(circle at 25px 21px,#c98a5c 0 5px,transparent 6px) 0 0/53px 27px,radial-gradient(circle at 9px 20px,#fff2cf 0 5px,transparent 6px) 0 0/71px 31px,linear-gradient(#37588f,#4f7cc0 82%,#fff 83% 88%,#e8453c 89%)}
+.stage.talent .tRoad{inset:58% 0 0;border-top:5px solid #d8ff86;background:repeating-linear-gradient(112deg,transparent 0 78px,#fff5 79px 83px),linear-gradient(#c65a40 0 26%,#fff 26.5% 27.5%,#d06246 28% 47%,#fff 47.5% 48.5%,#d96a4b 49% 68%,#fff 68.5% 69.7%,#e2744f 70%)}
+.stage.talent .tRush{inset:0;opacity:0;background:repeating-linear-gradient(178deg,transparent 0 34px,#ffffff66 35px 37px,transparent 39px 61px)}
+.stage.talent .tFast .tRush{opacity:1;animation:tRush .16s steps(2) infinite}
+@keyframes tRush{to{transform:translate(-30px,7px)}}
+.stage.talent .tRank{position:absolute;left:10px;top:10px;z-index:3;min-width:64px;padding:8px 12px;border-radius:16px;background:#142844e0;text-align:center;font-size:24px;line-height:1.1}
+.stage.talent .tRank.tFirst{background:linear-gradient(#fff398,#ffb83d);color:#6a3907}
+.stage.talent .tStar{width:38px;height:38px;translate:-50% -50%;background:linear-gradient(#fff7a8,#ffb61f);clip-path:polygon(50% 0,62% 35%,99% 36%,69% 58%,80% 95%,50% 73%,20% 95%,31% 58%,1% 36%,38% 35%);z-index:1}
+.stage.talent .tTape{width:12px;height:38%;background:repeating-linear-gradient(#fff 0 12px,#1d2430 12px 24px);box-shadow:0 0 0 2px #fff9;transform:skewX(-14deg);z-index:1}
+.stage.talent .tRival{z-index:1}.stage.talent .tSmall{scale:.74;transform-origin:50% 100%}
+.stage.talent .tField [hidden]{display:none}
 .stage.talent .tGate{width:9%;max-width:76px;height:12%;transform:translate(-50%,-100%);background:linear-gradient(90deg,#622e23 16%,transparent 16% 84%,#622e23 84%)}
 .stage.talent .tGate:before{content:"";position:absolute;inset:0 -12% 55%;background:repeating-linear-gradient(125deg,#fff 0 9px,#ff4d39 10px 19px);box-shadow:0 3px #96352d;border-radius:4px}
-.stage.talent .jump .tField{background:radial-gradient(ellipse at 20% 55%,#fff9,transparent 18%) 0 0/260px 140px,linear-gradient(#526aca,#76d7ff,#fceada)}
-.stage.talent .tCloud{transform:translateX(-50%);width:29%;height:6%;border-radius:50%;background:linear-gradient(#fff,#bbfbff);box-shadow:0 5px #51b2dc,0 10px 14px #20548e66}
-.stage.talent .tMeter{inset:auto 9% 3%;height:6%;border-radius:16px;background:#25365e;box-shadow:0 0 0 3px #fffd}
-.stage.talent .tMeter i,.stage.talent .tMeter b{position:absolute;height:100%;border-radius:12px;background:#4ee8a2}
-.stage.talent .tMeter b{width:8px;transform:translateX(-50%) scaleY(1.4);background:#fff;box-shadow:0 0 5px #142544}
+.stage.talent .jump .tField{background:radial-gradient(ellipse at 20% 55%,#fff9,transparent 18%) 0 0/260px 140px,linear-gradient(#526aca,#76d7ff,#fceada) 0 0/100% 100% no-repeat}
+.stage.talent .tCloud{transform:translateX(-50%);height:4.2%;min-height:20px;border-radius:50%;background:linear-gradient(#fff,#bbfbff);box-shadow:0 5px #7cc4e6,0 10px 14px #20548e55}
+.stage.talent .tMove{background:linear-gradient(#fff,#ffd3ec);box-shadow:0 5px #e48fc0,0 10px 14px #20548e55}
+.stage.talent .tThin{background:linear-gradient(#ffffffb0,#e9f6ff90);box-shadow:none;outline:2px dashed #fffc}
+.stage.talent .tSpring{border-radius:12px;background:linear-gradient(#aaffc0,#27c77c);box-shadow:0 5px #128a52,0 10px 14px #20548e55}
+.stage.talent .tSpring:after{content:"";position:absolute;left:50%;top:22%;width:20px;height:56%;transform:translateX(-50%);background:#fff;clip-path:polygon(50% 0,100% 60%,68% 60%,68% 100%,32% 100%,32% 60%,0 60%)}
+.stage.talent .tBolt{background:linear-gradient(#6d7690,#363d55);box-shadow:0 0 14px #ffe14d}
+.stage.talent .tBolt:after{content:"";position:absolute;left:50%;top:60%;width:20px;height:34px;transform:translateX(-50%);background:#ffe14d;clip-path:polygon(60% 0,15% 58%,45% 58%,30% 100%,88% 38%,55% 38%)}
+.stage.talent .tDusk,.stage.talent .tNight{inset:0;opacity:0}
+.stage.talent .tDusk{background:linear-gradient(#5a3f9e,#f0708c 55%,#ffc27a)}
+.stage.talent .tNight{background:radial-gradient(circle at 78% 18%,#fff8d8 0 26px,#fff8d833 27px 44px,transparent 45px),radial-gradient(circle,#fff 1.3px,transparent 2px) 0 0/61px 73px,radial-gradient(circle,#ffe9a8 1.5px,transparent 2.5px) 20px 31px/113px 97px,linear-gradient(#080b2c,#262a6e 70%,#5b3f95)}
 .stage.talent .swim .tField{background:repeating-linear-gradient(112deg,#ffffff12,transparent 7% 14%),linear-gradient(#80f1ef,#107dab 43%,#092857)}
 .stage.talent .tWater{inset:0;background:radial-gradient(circle at 22% 24%,transparent 5px,#cbffff80 6px,transparent 8px) 0 0/107px 157px,radial-gradient(ellipse at 50% 110%,#063355 14%,transparent 15%) 0 0/160px 100%}
 .stage.talent :is(.tPearl,.tJelly,.tBranch,.tFruit){transform:translate(-50%,-50%);filter:drop-shadow(0 4px 4px #021c4066)}
@@ -67,3 +82,5 @@
 }
 .stage.talent .tDuo .pet>:is(img,canvas){left:50%}
 .stage.talent .tHero .pet>:is(img,canvas){left:0;max-width:none}
+
+@media(prefers-reduced-motion:reduce){.stage.talent .tRush{animation:none!important}}

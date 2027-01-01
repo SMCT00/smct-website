@@ -46,6 +46,16 @@ function event(n,d){
  if(((2*n.x+D[d][0])*3+(2*n.y+D[d][1])*5)%4===1)return 'walk'
  return ['hole','work','bump','bus'][(n.x*5+n.y*7+d*3)%4]
 }
+// 차의 몸통(길이·너비)과 두 몸통이 겹치는지
+const long=[4.6,4.6,4.6,4.6,5,4.8,10.4,6.4,5.6]
+const box=(p,l,w)=>({x:p.x,y:p.y,u:sin(p.a),g:cos(p.a),l:l/2,w:w/2})
+const reach=(b,x,y)=>b.l*abs(b.u*x+b.g*y)+b.w*abs(b.g*x-b.u*y)
+const overlap=(a,b)=>[[a.u,a.g],[a.g,-a.u],[b.u,b.g],[b.g,-b.u]].every(([x,y])=>abs((b.x-a.x)*x+(b.y-a.y)*y)<reach(a,x,y)+reach(b,x,y))
+// a 의 앞길에 b 가 있으면 사이 거리, 없으면 999
+function ahead_(a,b,side=.35){
+ const X=b.x-a.x,Y=b.y-a.y,f=X*a.u+Y*a.g
+ return f>0&&abs(X*a.g-Y*a.u)<a.w+reach(b,a.g,-a.u)+side?f-a.l-reach(b,a.u,a.g):999
+}
 // 건물: 앞모습 그림 여덟 가지. [너비, 높이, 식구 수]
 const fronts=[[11.5,15,6],[13,19,0],[10.5,15,12],[13,22,0],[14,37,48],[11,9.5,0],[10.5,13,4],[12,18,8]]
 const blocks=[]
@@ -269,7 +279,7 @@ function world(gl,images,dusk){
  // 한 장면. v: 화면과 카메라, 물건 목록은 세계 좌표다.
  function draw(v){
   const {w,h,pos,cam,t,wide,drift,jump}=v,F=min(h*.9,w*1.28)*(1-.17*wide),u=sin(cam),g=cos(cam)
-  const cy=(w>h?h*.765:min(h*.765,h-178))-.215*F,ex=pos.x-u*BACKWARD-g*drift,ey=pos.y-g*BACKWARD+u*drift
+  const cy=(w>h?h*.765:min(h*.765,h-150))-.215*F,ex=pos.x-u*BACKWARD-g*drift,ey=pos.y-g*BACKWARD+u*drift
   gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
   gl.uniform3f(U.eye,ex,ey,HIGH);gl.uniform4f(U.lens,u,g,2*F/w,2*F/h);gl.uniform3f(U.tilt,FP,SP,1-2*cy/h)
   gl.uniform3fv(U.haze,haze);gl.uniform1f(U.cut,0)
@@ -315,8 +325,8 @@ function world(gl,images,dusk){
   const back=q=>{const A=sin(q.a)*u+cos(q.a)*g;return A>.55?0:A<-.55?1:2}
   for(const q of v.cars){
    const see=back(q),H=tall[q.k];out=glow
-   origin(q.x,q.y,q.a);const L=q.k===6?10:4.4;quad([-1.15,-L/2,.07],[1.15,-L/2,.07],[1.15,L/2,.07],[-1.15,L/2,.07],NO,NO,[0,0,0,.5]);origin()
-   out=items;stand([BACK,FRONT,SIDE][see]+q.k,q.x,q.y,.02,H,{flip:see===2&&sin(q.a)*g-cos(q.a)*u<0,k:q.stop&&!see?[1,.96,.96]:[1,1,1]})
+   origin(q.x,q.y,q.a);const L=long[q.k],near=see===2?0:(see?1:-1)*(L/2-.3);quad([-1.15,-L/2,.07],[1.15,-L/2,.07],[1.15,L/2,.07],[-1.15,L/2,.07],NO,NO,[0,0,0,.5]);origin()
+   out=items;stand([BACK,FRONT,SIDE][see]+q.k,q.x+sin(q.a)*near,q.y+cos(q.a)*near,.02,H,{flip:see===2&&sin(q.a)*g-cos(q.a)*u<0,k:q.stop&&!see?[1,.96,.96]:[1,1,1]})
   }
   for(const q of v.people){
    out=glow;shade(q.x,q.y,.75);out=items
@@ -346,8 +356,8 @@ function world(gl,images,dusk){
 }
 
 Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog',song:'wave',
- how:'손가락을 좌우로 끌어 차선을 바꾸고 별을 모아요. 파란 길을 따라가면 손님이 기뻐해요. 빨간불에는 멈춤을 꾹!',
- logic:{route,light,places,people,event,position,bend,S},
+ how:'화면에 손가락을 대고 앞으로 밀면 달리고, 뒤로 당기면 멈춰요. 좌우로 밀면 차선을 옮겨요. 빨간불을 지나치거나 차와 부딪히면 벌금이에요!',
+ logic:{route,light,places,people,event,position,bend,S,box,overlap,gap:ahead_},
  start(stage,api){
   const {make,signal,me}=api,root=make('div','trip'),view=make('canvas','view')
   stage.append(root);root.append(view,make('p','wait','거리를 꾸미고 있어요…'))
@@ -376,17 +386,18 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
    for(const k of ['red','yellow','green'])lamp.append(make('i',k))
    const dash=make('div','dash'),map=make('canvas','map'),speedo=make('b','speed'),fuelBar=make('div','fuel'),fuelIn=make('i')
    fuelBar.append(fuelIn,make('span',null,'기름'));dash.append(map,speedo,fuelBar)
-   const brake=button('멈춤',()=>{},'stop'),turbo=button('',()=>{},'turbo'),horn=button('빵빵',()=>{},'horn')
+   const stick=make('div','stick'),knob=make('b');stick.append(make('i'),make('i'),make('i'),make('i'),knob)
+   const turbo=button('',()=>{},'turbo'),horn=button('빵빵',()=>{},'horn')
    turbo.append(make('b',null,'터보'),make('small',null,'별 12개'))
    const menu=make('div','dest'),grid=make('div','spots'),gas=button('기름 넣기 (10 크레딧)',fill,'fill'),rush=make('div','rush')
-   root.append(rush,car,clock,guide,lamp,dash,horn,turbo,brake,msg,menu)
+   root.append(rush,stick,car,clock,guide,lamp,dash,horn,turbo,msg,menu)
    map.width=map.height=168
    const ctx=map.getContext('2d'),held=new Map(),keys=new Set(),visited=[]
    const friend=api.pets?.find(p=>p.name&&p.name!==me.name),name=p=>p.i===8&&friend?friend.name+'네 집':p.name
-   const LIMIT=100,BONUS=45
+   const LIMIT=120,BONUS=50
    let total=0,used=0,fines=0,t=0,limit=LIMIT,mode='pick',fuel=api.fuel??100,busy=false
    let n={x:3,y:3},d=2,m=22,lane=lanes[1],aim=lane,push=0,turn=null,path=[],goal,clean=true,passed=false
-   let speed=0,charge=0,boost=0,chain=0,stop=0,slow=0,lost=0,hit=0,jump=0,rise=0,alert=0,waiting=0,greenAt=-9,lastLight='',lastTick=99
+   let steer=0,again=0,back=0,idle=0,speed=0,charge=0,boost=0,chain=0,stop=0,slow=0,lost=0,hit=0,jump=0,rise=0,alert=0,waiting=0,greenAt=-9,lastLight='',lastTick=99
    let pos=position(n,d,m,lane),cam=pos.a,drift=0,wide=0,width=0,height=0,shown=0,rider
    const edges=new Map()
 
@@ -423,46 +434,68 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
    }
    // 다른 차들
    const cars=[]
+   const body=(p,k)=>box(p,long[k],k===6?2.5:2.05),mine=(p=pos)=>box({x:p.x+sin(p.a)*1.9,y:p.y+cos(p.a)*1.9,a:p.a},8.8,2)
+   const parked=()=>around().filter(e=>e.bus).map(e=>body(position(e.n,e.d,e.bus.m,e.bus.x),6))
+   // 나와 다른 차들의 몸통
+   const bodies=q=>[mine(),...parked(),...cars.filter(c=>c!==q&&c.at).map(c=>c.b)]
+   const room=(q,x)=>{const p=position(q.n,q.d,q.m,x),b=box(p,long[q.k]+4,2.3);return !bodies(q).some(o=>overlap(b,o))}
    function place(q,first){
     for(let tries=0;tries<6;tries++){
      const i=min(path.length-2,floor(random()*4)),with_=random()<.6,a=with_?path[i]:path[i+1],b=with_?path[i+1]:path[i]
      if(!a||!b)return false
-     const o={n:a,d:direction(a,b),m:14+random()*(S-45),x:lanes[floor(random()*3)]},p=position(o.n,o.d,o.m,o.x)
+     const k=random()<.08?6:floor(random()*9),o={n:a,d:direction(a,b),m:24+random()*(S-60),x:lanes[floor(random()*3)]}
+     if((event(o.n,o.d)==='bus'||event(o.n,o.d)==='work')&&o.x>8)o.x=lanes[1]
+     const p=position(o.n,o.d,o.m,o.x)
      if(hypot(p.x-pos.x,p.y-pos.y)<(first?38:150))continue
-     if(event(o.n,o.d)==='bus'&&o.x>8||event(o.n,o.d)==='work'&&o.x>8)o.x=lanes[1]
-     if(cars.some(c=>c!==q&&c.at&&hypot(c.at.x-p.x,c.at.y-p.y)<11))continue
-     const pick=random()
-     Object.assign(q,o,{to:o.x,turn:null,at:p,k:pick<.08?6:floor(random()*9),base:7+random()*3.5,v:8,done:false,near:0});return true
+     const wide_=box(p,long[k]+8,2.6)
+     if(bodies(q).some(b=>overlap(wide_,b)))continue
+     Object.assign(q,o,{to:o.x,turn:null,at:p,k,b:body(p,k),base:7+random()*3.5,v:8,done:false,still:0,was:false,f:undefined,way:undefined});return true
     }
     q.at=null;return false
    }
    for(let i=0;i<20;i++)cars.push({at:null})
    function traffic(dt){
-    const u=sin(pos.a),g=cos(pos.a)
+    const u=sin(pos.a),g=cos(pos.a),me_=mine(),stands=parked(),folk=crowd().map(p=>box(p,.7,.7))
     for(const q of cars){
      if(!q.at){place(q);continue}
-     const next=step(q.n,q.d),red=light(next.x,next.y,t)[q.d%2]!=='green'
+     const next=step(q.n,q.d),red=light(next.x,next.y,t)[q.d%2]!=='green',e=edges.get(q.n.x+','+q.n.y+','+q.d)
      let want=q.base
-     if(!q.turn&&q.m<STOP-2&&red)want=min(want,Math.sqrt(max(0,STOP-4-q.m)*7))
-     for(const o of cars)if(o!==q&&o.at&&!o.turn&&same(o.n,q.n)&&o.d===q.d&&abs(o.x-q.x)<1.6&&o.m>q.m&&o.m-q.m<14)want=min(want,max(0,(o.m-q.m-7)*1.2))
-     if(same(q.n,n)&&q.d===d&&abs(q.x-lane)<1.6&&m>q.m&&m-q.m<13)want=min(want,max(0,(m-q.m-6)*1.2))
-     const e=edges.get(q.n.x+','+q.n.y+','+q.d)
-     if(e?.gran?.state===1&&q.m<S/2-3)want=min(want,Math.sqrt(max(0,S/2-6-q.m)*7))
-     if((e?.bus||e?.cones.length)&&q.x>7&&q.m<66&&q.m>20)q.to=lanes[1]
-     q.v+=max(-14*dt,min(5*dt,want-q.v));q.stop=want<q.v-.3||q.v<.5
-     q.x+=max(-3*dt,min(3*dt,q.to-q.x))
-     if(q.turn){
-      q.turn.s+=q.v*dt;const r=q.turn.s/q.turn.long
-      q.at=q.turn.at(min(1,r))
-      if(r>=1){q.n=step(q.n,q.d);q.d=q.turn.out;q.m=TURN;q.turn=null}
-     }else{
-      q.m+=q.v*dt
-      if(q.m>=S-TURN&&q.m<S-TURN+3&&!inside(step(next,q.d)))q.turn=bend(q.n,q.d,q.x,[(q.d+1)%4,(q.d+3)%4].find(k=>inside(step(next,k))))
-      if(q.m>=S){q.m-=S;q.n=next}
-      q.at=position(q.n,q.d,q.m,q.x)
+     const until=(space,k=7)=>want=min(want,space<.3?0:Math.sqrt(space*k))
+     if(!q.turn&&q.m<STOP-2){
+      const X=next.x*S,Y=next.y*S,leaves=!inside(step(next,q.d)),inBox=b=>abs(b.x-X)<14&&abs(b.y-Y)<14
+      // 네거리에 가로지르는 차가 있으면 들어가지 않는다.
+      const busy_=inBox(me_)&&(turn||d%2!==q.d%2||leaves)||cars.some(o=>o!==q&&o.at&&inBox(o.b)&&(o.turn||o.d%2!==q.d%2||leaves&&o.d!==q.d))
+      if(red||busy_&&STOP-q.m<26)until(STOP-2-long[q.k]/2-q.m)
      }
+     if(!q.turn&&e?.gran?.state===1&&q.m<S/2-3)until(S/2-4-long[q.k]/2-q.m)
+     if(!q.turn&&e?.cones.length&&q.x>7&&q.m<42)until(40-q.m)
+     // 앞에 있는 차와 사람
+     for(const o of cars)if(o!==q&&o.at){const v=ahead_(q.b,o.b);if(v<40)until(v-2.2)}
+     for(const b of stands){const v=ahead_(q.b,b);if(v<40)until(v-3)}
+     for(const b of folk){const v=ahead_(q.b,b);if(v<16)until(v-1.5)}
+     {const v=ahead_(q.b,me_);if(v<40)until(v-4.5)}
+     if(!q.turn&&(e?.bus||e?.cones.length)&&q.x>7&&q.m<66&&q.to>7&&room(q,lanes[1]))q.to=lanes[1]
+     q.v+=max(-16*dt,min(5*dt,want-q.v));q.stop=want<q.v-.3||q.v<.5
+     q.still=q.v<.3?q.still+dt:0
+     // 한 걸음 가 보고 겹치면 그 자리에 선다.
+     const others=[me_,...stands,...cars.filter(c=>c!==q&&c.at).map(c=>c.b)],free=p=>{const b=body(p,q.k);return !others.some(o=>overlap(b,o))||others.some(o=>overlap(q.b,o))}
+     const go_=q.v*dt
+     if(q.turn){
+      const s=q.turn.s+go_,p=q.turn.at(min(1,s/q.turn.long))
+      if(free(p)){q.turn.s=s;q.at=p;if(s>=q.turn.long){q.n=step(q.n,q.d);q.d=q.turn.out;q.x=q.to=q.turn.x;q.m=TURN;q.turn=null}}else q.v=0
+     }else{
+      const x=q.x+max(-3*dt,min(3*dt,q.to-q.x))*min(1,q.v/3)
+      let p=position(q.n,q.d,q.m+go_,x)
+      if(free(p))q.x=x;else{p=position(q.n,q.d,q.m+go_,q.x);q.to=lanes.reduce((a,b)=>abs(b-q.x)<abs(a-q.x)?b:a)}
+      if(free(p)){
+       q.m+=go_;q.at=p
+       if(q.m>=S-TURN&&q.m<S-TURN+3&&!inside(step(next,q.d)))q.turn=bend(q.n,q.d,q.x,[(q.d+1)%4,(q.d+3)%4].find(k=>inside(step(next,k))))
+       if(q.m>=S){q.m-=S;q.n=next}
+      }else q.v=0
+     }
+     q.b=body(q.at,q.k)
      const X=q.at.x-pos.x,Y=q.at.y-pos.y,f=X*u+Y*g,r=X*g-Y*u
-     if(f<-30||hypot(X,Y)>330){place(q);continue}
+     if(f<-30||hypot(X,Y)>330||q.still>16&&(f<0||f>80)||q.still>26&&f>25){place(q);continue}
      q.f=f;q.r=r;q.way=sin(q.at.a)*u+cos(q.at.a)*g
     }
    }
@@ -519,9 +552,9 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     const others=(api.pets||[]).filter(q=>q.species&&q.name!==me.name),guest=others[visited.length]||{species:(api.species||[]).filter(s=>s!==me.species&&s!=='whale'&&s!==rider)[floor(random()*7)]||'rabbit'}
     rider=guest.species;seats[1].replaceChildren(api.animal(rider,'idle',100));api.cry(rider);chat(errands[p.i])
     if(!shown)cars.forEach(q=>place(q,true))
-    say(name(p)+' 출발!')
+    idle=0;say(name(p)+'까지! 앞으로 밀면 달려요',2.6)
    }
-   function clear(){held.clear();keys.clear();push=0;aim=lane}
+   function clear(){held.clear();keys.clear();push=steer=0;aim=lane;rest()}
    api.onpause=clear
    window.addEventListener('blur',clear,{signal})
    function arrive(){
@@ -539,19 +572,36 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     const b=e.target.closest('button')
     if(b===turbo)fire()
     else if(b===horn)honk()
-    else{held.set(e.pointerId,{b,x:e.clientX,from:aim});try{e.target.setPointerCapture(e.pointerId)}catch{}}
+    else{
+     held.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,lx:e.clientX,ly:e.clientY,go:0});lay(e,0,0);stick.classList.add('held')
+     try{e.target.setPointerCapture(e.pointerId)}catch{}
+    }
    }
+   // 손가락이 처음 닿은 곳이 가운데. 앞으로 밀면 달리고 뒤로 당기면 멈춘다.
+   function lay(e,x,y){const r=root.getBoundingClientRect();stick.style.left=e.clientX-x-r.x+'px';stick.style.top=e.clientY-y-r.y+'px';knob.style.transform='translate('+x+'px,'+y+'px)'}
    root.onpointermove=e=>{
-    const o=held.get(e.pointerId)
-    if(o&&!o.b){o.last=e.clientX;const want=o.from+(e.clientX-o.x)*17/max(320,min(width,620));aim=max(1.5,min(9.2,want));push=want-aim}
+    const o=held.get(e.pointerId);if(!o||o.b)return
+    const X=e.clientX,Y=e.clientY
+    // 많이 밀어도 가운데가 따라와서, 조금만 되당기면 바로 바뀐다.
+    o.y=max(Y-38,min(Y+38,o.y));o.go=Y<o.y-13?1:Y>o.y+13?-1:0
+    if(abs(Y-o.ly)>abs(X-o.lx)*1.6)o.sx+=X-o.lx
+    while(X-o.sx>40){o.sx+=40;shift(1)}
+    while(X-o.sx<-40){o.sx-=40;shift(-1)}
+    o.lx=X;o.ly=Y;lay(e,max(-38,min(38,X-o.sx)),Y-o.y)
    }
-   root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{const o=held.get(e.pointerId);held.delete(e.pointerId);if(o&&!o.b)push=0}
+   root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{const o=held.get(e.pointerId);held.delete(e.pointerId);if(o&&!o.b){push=0;rest()}}
+   function rest(){stick.classList.remove('held');stick.style.left=stick.style.top=knob.style.transform=''}
    for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
     if(over||mode!=='drive'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB'].includes(e.code))return
     e.preventDefault()
     if(type==='keyup')keys.delete(e.code)
-    else if(!e.repeat){keys.add(e.code);if(e.code==='ArrowUp')fire();if(e.code==='KeyB')honk()}
+    else if(!e.repeat){keys.add(e.code);if(e.code==='Space')fire();if(e.code==='KeyB')honk()}
    },{signal})
+   // 방향키: 한 번 누르면 한 차선, 누르고 있으면 이어서 옮긴다.
+   function shift(k){
+    const list=k>0?lanes.filter(x=>x>aim+.4):lanes.filter(x=>x<aim-.4)
+    if(list.length){aim=k>0?list[0]:list.at(-1);push=0}else push=k*2
+   }
    function fire(){
     if(charge<1||boost>0||stop)return
     charge=0;boost=3.2;[262,392,523,784].forEach((f,i)=>api.tone(f,220,{type:'sawtooth',gain:.07,at:api.audio&&api.audio.currentTime+i*.06}))
@@ -561,10 +611,13 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     api.tone(392,260,{type:'square',gain:.07});api.tone(494,260,{type:'square',gain:.07})
     for(const q of cars)if(q.at&&!q.turn&&q.way>.7&&q.f>0&&q.f<34&&abs(q.r)<2){
      const list=lanes.filter(x=>abs(x-q.x)>2&&abs(x-q.x)<4&&!cars.some(o=>o!==q&&o.at&&same(o.n,q.n)&&o.d===q.d&&abs(o.x-x)<1.5&&abs(o.m-q.m)<9))
-     if(list.length){q.to=list[floor(random()*list.length)];q.base=7}
+     const open=list.filter(x=>room(q,x));if(open.length){q.to=open[floor(random()*open.length)];q.base=7}
     }
    }
    function trip(why){chain=0;hit=1.2;points(-3);api.thud();say(why,1.3);if(!calm)root.animate?.([{translate:'0 0'},{translate:'-5px 3px'},{translate:'5px -2px'},{translate:'0 0'}],{duration:220})}
+
+   // 벌금은 한 판에 다섯 번까지, 그다음에는 점수가 깎인다.
+   function fine(why){if(fines<5){fines++;say(why+' 벌금 3 크레딧',2.2)}else{points(-10);say(why+' 점수 -10',2.2)}}
 
    const needed=i=>{const a=path[i],b=path[i+1],q=path[i+2];return q?(direction(b,q)-direction(a,b)+4)%4:0}
    const laneFor=rel=>rel===1?lanes[2]:rel===3?lanes[0]:lanes[1]
@@ -586,47 +639,66 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     return list
    }
    function advance(dt){
-    const hands=[...held.values()],halt=hands.some(o=>o.b===brake)||keys.has('Space')||keys.has('ArrowDown')
-    brake.classList.toggle('on',halt);root.classList.toggle('braking',halt||speed<.3)
+    const hands=[...held.values()],halt=hands.some(o=>o.go<0)||keys.has('ArrowDown'),gas_=!halt&&(hands.some(o=>o.go>0)||keys.has('ArrowUp'))
+    stick.classList.toggle('back',halt);stick.classList.toggle('go',gas_);root.classList.toggle('braking',halt)
     const key=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
-    if(key){const want=aim+key*dt*11;aim=max(1.5,min(9.2,want));push=want!==aim?key*2:0}else if(!hands.some(o=>!o.b))push=0
+    if(key){if(key!==steer){push=0;again=.42;shift(key)}else if((again-=dt)<=0){again=.3;shift(key)}}else if(!hands.some(o=>!o.b))push=0
+    steer=key
     for(const k of ['stop','slow','lost','hit','boost'])({stop:()=>stop=max(0,stop-dt),slow:()=>slow=max(0,slow-dt),lost:()=>lost=max(0,lost-dt),hit:()=>hit=max(0,hit-dt),boost:()=>boost=max(0,boost-dt)})[k]()
     const next=step(n,d),last=same(next,goal),color=last||passed?'':light(next.x,next.y,t)[d%2],line=STOP-m,rel=needed(0),e=edge(n,d)
     const u=sin(pos.a),g=cos(pos.a),F=q=>{const X=q.x-pos.x,Y=q.y-pos.y;return [X*u+Y*g,X*g-Y*u]}
-    // 앞사람
+    // 사람: 너무 가까이 가면 깜짝 놀라 물러난다. 차는 저절로 서지 않는다.
     const walkers=crowd(),ahead=walkers.map(q=>[q,...F(q)]).filter(([q,f,r])=>f>0&&f<40&&abs(r)<3.1+(q.gran?1.2:0))
-    const close=ahead.some(([,f])=>f<speed*speed/44+5.2)
-    let want=boost?28:16.5
-    if(slow)want=min(want,5)
-    if(rel&&m<S-TURN&&(rel===1?lane>6.5:lane<4.1))want=min(want,Math.sqrt(100+max(0,S-TURN-m)*16))
-    if(turn)want=min(want,11)
-    if(halt){
-     boost=0;let room=999
-     if(color==='red'||color==='yellow')if(line>0&&line<60)room=line-1.2
-     for(const q of cars)if(q.at&&q.way>.7&&q.f>0&&abs(q.r)<1.8)room=min(room,q.f-(q.k===6?9:6.5))
-     for(const [,f] of ahead)room=min(room,f-6)
-     want=room<46?min(want,10,Math.sqrt(max(0,room)*9)):0
-     if(want<.9)want=0
+    for(const q of walkers){
+     const [f,r]=F(q)
+     if(q.told||abs(r)>2.3||f<-3.4||f>(halt?speed*speed/48:max(0,speed)*.35)+3.2)continue
+     q.flee((r>=0?1:-1)*(cos(q.a-pos.a)>0?1:-1))
+     if(speed>1.5){chain=0;points(-5);api.oops();say(q.k===0?'할머니가 깜짝 놀라셨어요!':'사람이 깜짝 놀랐어요!')}
     }
-    if(close){
-     want=0;boost=0
-     const q=ahead[0][0]
-     if(!halt&&speed>3&&!q.told){q.told=true;if(q.gran)q.gran.told=true;chain=0;points(-3);api.oops();say(q.k===0?'할머니가 먼저예요!':'사람이 먼저예요!')}
-    }else if(!alert&&speed>5&&ahead.some(([q,f])=>q.gran||color!=='red'&&f<28))say(ahead[0][0].k===0?'할머니가 건너셔요. 멈춤!':'사람이 건너요. 멈춤!',1)
-    if(stop||busy)want=0
-    if(!passed&&color==='red'&&fines>=5&&line<3&&line>=0)want=0
-    speed+=max(-(close||stop?46:halt?24:13)*dt,min((boost?24:9)*dt,want-speed));speed=max(0,speed)
+    if(!alert&&speed>5&&ahead.some(([q,f])=>!q.told&&(q.gran||color!=='red'&&f<28)))say(ahead[0][0].k===0?'할머니가 건너셔요! 뒤로 당겨요':'사람이 건너요! 뒤로 당겨요',1)
+    // 미는 대로만 간다: 앞으로 달리기, 뒤로 멈춤, 서 있을 때 계속 당기면 뒤로.
+    if(halt)boost=0
+    back=halt&&speed<=.05?back+dt:0
+    let want=boost?28:gas_?16.5:0
+    if(slow)want=min(want,5)
+    if(turn)want=min(want,11)
+    if(halt)want=back>.35&&!turn&&m>TURN+3?-2.6:0
+    if(busy)want=0
+    speed+=max(-(halt?speed>0?24:4:gas_||boost?13:3.4)*dt,min((boost?24:speed<0?20:9)*dt,want-speed))
+    if(halt&&back<=.35)speed=max(0,speed)
+    if(speed<0&&(turn||m<=TURN+3))speed=0
+    idle=abs(speed)<.3&&color!=='red'&&!ahead.length&&!gas_?idle+dt:0
+    if(idle>3.5&&!alert){idle=0;say('손가락을 앞으로 밀면 달려요',1.6)}
     // 신호를 기다리다 바로 출발하면 로켓 출발
-    if(color!==lastLight){if(color==='green'&&lastLight==='red'&&line>-1&&line<14&&speed<1){greenAt=t;api.tone(880,140);say('초록불! 출발!',1.2)}lastLight=color}
-    if(t-greenAt<.9&&!halt&&line<14&&line>-4&&!boost){greenAt=-9;boost=1.3;plus(5,'로켓 출발!',.5,.42);api.tone(660,200,{type:'sawtooth',gain:.07})}
+    if(color!==lastLight){if(color==='green'&&lastLight==='red'&&line>-1&&line<14&&abs(speed)<1){greenAt=t;api.tone(880,140);say('초록불! 출발!',1.2)}lastLight=color}
+    if(t-greenAt<1.3&&gas_&&line<14&&line>-4&&!boost){greenAt=-9;boost=1.3;plus(5,'로켓 출발!',.5,.42);api.tone(660,200,{type:'sawtooth',gain:.07})}
     // 나아가기
-    const before=m,dist=min(speed*dt,fuel*35)
-    used+=dist/35;fuel=max(0,fuel-dist/35)
-    const grip=min(1,speed/5)*(jump>.05?.4:1),move=max(-11*dt*grip,min(11*dt*grip,(aim-lane)*min(1,dt*9)))
+    const before=m
+    let dist=min(speed*dt,fuel*35)
+    const grip=max(gas_&&!turn?.3:0,min(1,abs(speed)/5))*(jump>.05?.4:1)
+    let move=max(-11*dt*grip,min(11*dt*grip,(aim-lane)*min(1,dt*9)))
+    // 다른 차는 뚫고 지나갈 수 없다.
+    const others=[...parked(),...cars.filter(q=>q.at).map(q=>q.b)],touch=p=>{const b=mine(p);return others.find(o=>overlap(b,o))}
+    if(!touch(pos)){
+     const at=(go_,side)=>turn?turn.at(max(0,min(1,(turn.s+go_)/turn.long))):position(n,d,m+go_,lane+side)
+     if(move&&!turn&&touch(at(dist,move))&&!touch(at(dist,0))){
+      move=0;aim=lanes.reduce((a,b)=>abs(b-lane)<abs(a-lane)?b:a);push=0
+      if(!alert)say('옆에 차가 있어요',1)
+     }
+     const o=touch(at(dist,move))
+     if(o){
+      const q=cars.find(c=>c.b===o),was=speed
+      dist=0;boost=0;if(turn||touch(at(0,move)))move=0
+      if(gas_&&!alert&&!hit)say('막혔어요! 옆으로 밀어요',1.4)
+      speed=q&&was>0?max(0,min(was,q.v*(q.way??0)-.5)):0
+      if(!hit&&was>2.5){if(q)q.done=true;trip('');hit=2.5;fine('콩! 차와 부딪혔어요')}
+     }
+    }
+    used+=abs(dist)/35;fuel=max(0,fuel-abs(dist)/35)
     if(turn){
      turn.s+=dist;const r=turn.s/turn.long
      if(r<1)pos=turn.at(r)
-     else{const over=turn.s-turn.long;n=next;d=turn.out;m=TURN+over;lane=turn.x;aim=max(1.5,min(9.2,lane));for(const o of held.values())if(!o.b){o.x=o.last??o.x;o.from=aim}path.shift();passed=false;lastLight='';turn=null;pos=position(n,d,m,lane);return drift_(dt,0)}
+     else{const over=turn.s-turn.long;n=next;d=turn.out;m=TURN+over;lane=turn.x;aim=max(1.5,min(9.2,lane));path.shift();passed=false;lastLight='';turn=null;pos=position(n,d,m,lane);return drift_(dt,0)}
      return drift_(dt,0)
     }
     m+=dist;lane+=move
@@ -644,26 +716,24 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     if(!hit&&jump<.3){
      for(const h of e.holes)if(before<h.m&&m>=h.m-.4&&abs(lane-h.x)<1.05){slow=1.1;trip('덜컹! 맨홀이에요')}
      for(const h of e.cones)if(!h.out&&abs(m+1.2-h.m)<1.6&&abs(lane-h.x)<1.55){h.out=t;h.dir=random()<.5?-1:1;speed*=.6;trip('콩! 공사 중이에요');break}
-     if(e.bus&&e.bus.m-m>0&&e.bus.m-m<7.6&&abs(lane-e.bus.x)<2.1){speed=2;aim=min(aim,lanes[1]);lane-=dt*6;trip('버스가 서 있어요')}
     }
     for(const q of cars){
      if(!q.at||q.way===undefined)continue
-     if(q.way>.7&&!hit&&q.f>0&&q.f<(q.k===6?7.4:4.9)&&abs(q.r)<1.75&&speed>q.v){speed=max(0,q.v-3);m-=.3;q.v+=3;trip('콩! 앞차를 피해요');q.done=true}
-     else if(q.way>.7&&q.f>0)q.was=true
+     if(q.way>.7&&q.f>0)q.was=true
      else if(q.was&&q.f<-.5){q.was=false;if(!q.done&&speed>q.v+3&&abs(q.r)<4.6){q.done=true;plus(2,abs(q.r)<2.9?'아슬아슬 추월!':'추월!',q.r<0?.3:.7,.5)}}
     }
     // 할머니를 기다려 드리면 인사를 받는다.
     if(e.gran){
      const q=e.gran;if(q.state===0&&S/2-m<56&&m<S/2)q.state=1
-     if(q.state===1){if(speed<1.5&&S/2-m<22&&S/2-m>0)q.kind=true;if(q.x<-.8){q.state=2;if(q.kind&&!q.told){plus(10,'고마워요!',.5,.42);api.chime(2)}}}
+     if(q.state===1){if(speed<1.5&&S/2-m<22&&S/2-m>0)q.kind=true;if(q.run||q.x<-.8){q.state=2;if(q.kind&&!q.told){plus(10,'고마워요!',.5,.42);api.chime(2)}}}
     }
     // 신호
     if(!passed&&m>=STOP&&!last){
      passed=true
-     if(color==='red'){fines++;stop=2.2;boost=0;speed=0;chain=0;api.oops();say('신호 위반! 벌금 3 크레딧',2.2)}
+     if(color==='red'){stop=2.2;boost=0;chain=0;api.oops();fine('신호 위반!')}
      else if(color==='green'){points(5)}
     }
-    if(last&&m>=GATE){pos=position(n,d,m,lane);return arrive()}
+    if(last&&(m>=GATE||m>GATE-24&&speed<.5)){pos=position(n,d,m,lane);return arrive()}
     // 모퉁이: 알맞은 차선에 있거나 바깥으로 더 끌면 돈다.
     if(before<S-TURN&&m>=S-TURN&&!last){
      const can=k=>inside(step(next,(d+k)%4))
@@ -689,7 +759,7 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
    const told=new Map()
    function crowd(){
     const list=[]
-    for(const e of around())if(e.gran&&e.gran.x>-12.6)list.push({...position(e.n,e.d,S/2-.1,e.gran.x),k:e.gran.k,h:[1.58,1.7,1.35][e.gran.k],gran:e.gran,told:e.gran.told,lane:e.gran.x})
+    for(const e of around())if(e.gran&&abs(e.gran.x)<12.7)list.push({...position(e.n,e.d,S/2-.1,e.gran.x),k:e.gran.k,h:[1.58,1.7,1.35][e.gran.k],gran:e.gran,told:e.gran.told,flee:k=>{e.gran.told=true;e.gran.run=k}})
     const a=step(n,d)
     for(let b=0;b<4;b++){
      if(!inside(step(a,(b+2)%4)))continue
@@ -699,8 +769,8 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
      if(late<.3||late>5.9)continue
      const id=a.x+','+a.y+','+b+','+floor((t+a.x*3+a.y*5)/12)
      for(const [i,kind] of [[0,2],[1,3],[2,5]].slice(0,1+(a.x+a.y+b)%3)){
-      const q={...position(a,b,-14.2+i*.5,11.5-late*4+i*1.1),k:kind,h:kind===5?1.75:1.36}
-      if(abs(11.5-late*4+i*1.1)<11.5)list.push(Object.defineProperty(q,'told',{get:()=>told.has(id),set:()=>told.set(id,1)}))
+      const gone=told.get(id),x=11.5-late*4+i*1.1+(gone?gone.k*9*(t-gone.t):0)
+      if(abs(x)<(gone?13:11.5))list.push({...position(a,b,-14.2+i*.5,x),k:kind,h:kind===5?1.75:1.36,told:!!gone,flee:k=>told.set(id,{k,t})})
      }
     }
     for(const q of list){const X=q.x-pos.x,Y=q.y-pos.y;q.flip=cos(q.a)*cos(cam)+sin(q.a)*sin(cam)>0}
@@ -738,7 +808,7 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     guide.classList.toggle('lost',lost>0)
     const color=next&&!last&&!passed?light(next.x,next.y,t)[d%2]:'';lamp.className='signal '+color
     lamp.classList.toggle('near',color==='red'&&STOP-m<48)
-    if(color==='red'&&STOP-m<42&&STOP-m>22&&!alert&&speed>6)say('빨간불! 멈춤을 꾹 눌러요',1)
+    if(color==='red'&&STOP-m<42&&STOP-m>22&&!alert&&speed>6)say('빨간불! 뒤로 당겨 멈춰요',1)
     text(speedo,String(Math.round(speed*3.6)));fuelIn.style.width=fuel+'%';fuelBar.classList.toggle('few',fuel<20)
     turbo.style.setProperty('--full',Math.round(charge*100)+'%');turbo.classList.toggle('ready',charge>=1);turbo.classList.toggle('fire',boost>0)
     rush.classList.toggle('on',boost>0&&!calm)
@@ -766,12 +836,12 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
      const dt=min(left,34)/1000;left-=dt*1000
      if(mode==='drive'){
       t+=dt;traffic(dt);advance(dt)
-      for(const e of around())if(e.gran?.state)e.gran.x-=dt*2.3
+      for(const e of around())if(e.gran?.run)e.gran.x+=e.gran.run*dt*9;else if(e.gran?.state)e.gran.x-=dt*2.3
       if(over)return
       if(t>=limit&&mode==='drive')return finish('시간이 다 됐어! 다음엔 더 멀리 가 보자!')
       if(t>chatAt&&speed>8){chatAt=t+11+random()*8;chat(['바람이 시원해요!','저기 별이 있어요!','운전 정말 잘하네요!','거리가 참 예뻐요!','조금만 더 가면 돼요!'][floor(random()*5)])}
      }else if(mode==='rest'||mode==='tow'){
-      t+=0;speed=max(0,speed-dt*14);if(m+speed*dt<S-TURN-1&&!turn){m+=speed*dt;lane+=(lanes[1]-lane)*min(1,dt*2);aim=lane;pos=position(n,d,m,lane)}drift_(dt,0)
+      t+=0;speed=max(0,speed-dt*14);if(m+speed*dt<S-TURN-1&&!turn){const p=position(n,d,m+speed*dt,lane),b=mine(p);if(!bodies().some((o,i)=>i&&overlap(b,o))){m+=speed*dt;aim=lane;pos=p}}drift_(dt,0)
      }
     }
     engine?.run()

@@ -37,23 +37,30 @@
 .stage.drive .signal.yellow .yellow{background:#ffc931;box-shadow:0 0 14px #ffc931}
 .stage.drive .signal.green .green{background:#2fe08a;box-shadow:0 0 14px #2fe08a}
 .stage.drive .signal.near{animation:driveBeat .3s infinite alternate}
-.stage.drive .notice{left:50%;top:78px;padding:9px 16px;font-size:18px;width:max-content;max-width:88%;box-sizing:border-box;text-align:center;transform:translateX(-50%);z-index:2}
+.stage.drive .notice{left:50%;top:154px;padding:9px 16px;font-size:18px;width:max-content;max-width:88%;box-sizing:border-box;text-align:center;word-break:keep-all;transform:translateX(-50%);z-index:2}
 .stage.drive .notice.in{animation:driveIn .22s ease-out}
 @keyframes driveIn{from{transform:translateX(-50%) scale(.7);opacity:0}}
 /* 아래쪽: 지도와 속도, 누르는 단추 */
-.stage.drive .dash{left:10px;bottom:12px;width:150px;height:84px;display:grid;grid-template-columns:84px 1fr;box-sizing:border-box;overflow:hidden}
-.stage.drive .map{width:84px;height:84px;grid-row:span 2}
-.stage.drive .speed{align-self:end;text-align:center;font-size:27px;line-height:1;font-variant-numeric:tabular-nums}
+.stage.drive .dash{left:10px;top:76px;width:132px;height:70px;display:grid;grid-template-columns:70px 1fr;box-sizing:border-box;overflow:hidden}
+.stage.drive .map{width:70px;height:70px;grid-row:span 2}
+.stage.drive .speed{align-self:end;text-align:center;font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
 .stage.drive .speed:after{content:"km/h";display:block;font-size:11px;font-weight:600;margin-top:2px}
-.stage.drive .fuel{position:relative;align-self:end;margin:0 7px 9px;height:16px;border-radius:8px;background:#33485b;overflow:hidden}
+.stage.drive .fuel{position:relative;align-self:end;margin:0 6px 7px;height:15px;border-radius:8px;background:#33485b;overflow:hidden}
 .stage.drive .fuel i{position:absolute;inset:0 auto 0 0;background:#2bb673}.stage.drive .fuel.few i{background:#e5493a}
 .stage.drive .fuel span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px}
-.stage.drive .trip .stop{position:absolute;right:12px;bottom:14px;width:104px;height:92px;border-radius:26px;color:white;font-size:23px;background:linear-gradient(#ff7a62,#d92f2f);box-shadow:0 5px 0 #8d1d22,0 10px 18px #0a1c2c66}
-.stage.drive .trip .turbo{position:absolute;right:12px;bottom:118px;width:104px;height:64px;display:grid;place-content:center;gap:1px;color:white;text-shadow:0 1px 3px #0008;background:linear-gradient(90deg,#f59b1b var(--full,0%),#33485b var(--full,0%));box-shadow:0 4px 0 #1c2b39,0 9px 16px #0a1c2c66}
+/* 손가락으로 미는 자리: 쉴 때는 아래 가운데, 대면 손가락을 따라온다 */
+.stage.drive .stick{position:absolute;left:50%;top:calc(100% - 74px);width:116px;height:116px;margin:-58px;border-radius:50%;background:#10202f66;border:3px solid #ffffff8c;box-sizing:border-box;pointer-events:none;opacity:.72}
+.stage.drive .stick.held{opacity:.6}
+.stage.drive .stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fffffff2;box-shadow:0 3px 10px #0007}
+.stage.drive .stick.go b{background:#3fd68a}.stage.drive .stick.back b{background:#ff5a47}
+.stage.drive .stick i{position:absolute;left:50%;top:50%;width:18px;height:13px;margin:-6.5px -9px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.stage.drive .stick i:nth-child(1){transform:translateY(-43px)}.stage.drive .stick i:nth-child(2){transform:translateX(43px) rotate(90deg)}
+.stage.drive .stick i:nth-child(3){transform:translateY(43px) rotate(180deg)}.stage.drive .stick i:nth-child(4){transform:translateX(-43px) rotate(-90deg)}
+.stage.drive .trip .turbo{position:absolute;right:10px;bottom:16px;width:96px;height:54px;display:grid;place-content:center;gap:1px;color:white;text-shadow:0 1px 3px #0008;background:linear-gradient(90deg,#f59b1b var(--full,0%),#33485b var(--full,0%));box-shadow:0 4px 0 #1c2b39,0 9px 16px #0a1c2c66}
 .stage.drive .turbo b{font-size:20px}.stage.drive .turbo small{font-size:11px;font-weight:600}
 .stage.drive .turbo.ready{background:linear-gradient(#ffc23d,#f0700f);box-shadow:0 4px 0 #a34a08,0 0 26px #ffb52e;animation:driveBeat .4s infinite alternate}
 .stage.drive .turbo.ready small{display:none}
-.stage.drive .trip .horn{position:absolute;left:10px;bottom:106px;width:84px;height:54px;color:#3a2a00;background:linear-gradient(#ffe27a,#f5bd28);box-shadow:0 4px 0 #a97b0b,0 8px 14px #0a1c2c55}
+.stage.drive .trip .horn{position:absolute;left:10px;bottom:16px;width:84px;height:54px;color:#3a2a00;background:linear-gradient(#ffe27a,#f5bd28);box-shadow:0 4px 0 #a97b0b,0 8px 14px #0a1c2c55}
 /* 터보 때 옆으로 흐르는 바람 */
 .stage.drive .rush{position:absolute;inset:-20%;opacity:0;transition:opacity .2s;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 50%,#fff0 0 5deg,#ffffff66 5.4deg 5.8deg,#fff0 6.2deg 11deg);-webkit-mask:radial-gradient(circle,#0000 32%,#000 68%);mask:radial-gradient(circle,#0000 32%,#000 68%)}
 .stage.drive .rush.on{opacity:1;animation:driveRush .18s steps(3) infinite}
@@ -65,22 +72,18 @@
 .stage.drive .trip .spot{display:grid;justify-items:center;padding:6px 4px 8px;gap:3px;font-size:14px;min-width:0}
 .stage.drive .spot span{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .stage.drive .pic{width:82px;height:82px;max-width:100%;background:url(img/road_spots.webp) 0 0/400% 400% no-repeat}
-.stage.drive .choosing :is(.mine,.left,.guide,.signal,.dash,.horn,.turbo,.stop,.notice){visibility:hidden}
+.stage.drive .choosing :is(.mine,.left,.guide,.signal,.dash,.horn,.turbo,.stick,.notice){visibility:hidden}
 .stage.drive .trip :is([hidden],.notice:empty){display:none}
 .stage.drive .gameEnd{z-index:4}
 @media(max-height:480px){
 .stage.drive .dest{width:min(96%,720px);padding:9px;gap:7px}
 .stage.drive .spots{grid-template-columns:repeat(5,minmax(0,1fr))}
 .stage.drive .pic{width:58px;height:58px}
-.stage.drive .trip .stop{height:76px}.stage.drive .trip .turbo{bottom:100px;height:54px}
-.stage.drive .notice{top:72px}
+.stage.drive .notice{top:74px}
 .stage.drive .gameEnd{overflow:auto}
 }
 @media(max-width:350px){
 .stage.drive .left{width:58px;font-size:17px;left:6px}.stage.drive .signal{right:6px;padding:0 6px;gap:3px}.stage.drive .signal i{width:13px;height:13px}
 .stage.drive .guide{left:68px;right:68px;grid-template-columns:32px minmax(0,1fr)}.stage.drive .arrow{width:32px;height:32px}.stage.drive .guide b{font-size:14px}
-}
-@media(max-height:640px) and (orientation:portrait){
-.stage.drive .trip .stop{width:92px;height:74px;font-size:20px}.stage.drive .trip .turbo{width:92px;height:52px;bottom:98px}.stage.drive .trip .horn{width:72px;height:48px}
 }
 @media(prefers-reduced-motion:reduce){.stage.drive :is(.left,.arrow,.signal,.turbo,.notice){animation:none!important}}

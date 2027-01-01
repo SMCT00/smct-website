@@ -30,13 +30,13 @@ const ready=(ms,count)=>ms>60000||count>30
 const score=(sum,total)=>total?Math.min(200,Math.round(200*sum/total)):0
 const hit=(key,note,time,window)=>key===note?.key&&Math.abs(time-note.at)<=window?1-.65*Math.abs(time-note.at)/window:0
 const advance=(time,dt,next,easy)=>easy&&next?Math.min(next.at,time+dt):time+dt
-// 온 가락을 여러 번 치도록 한 판에 맞춘다.
+// 노래는 1절만 친다.
 function sheet(index,level){
- const tune=songs[index][1],beats=tune.reduce((a,p)=>a+p[1],0)
+ const tune=songs[index][1]
  const pace=[790,620,455][level]*(index===6?.62:index>=5?1.32:1)
- const loops=Math.max(1,Math.round(72000/(beats*pace))),beat=72000/(loops*beats),notes=[]
+ const notes=[]
  let at=1800
- for(let i=0;i<loops;i++)for(const [key,len] of tune){notes.push({key,at});at+=len*beat}
+ for(const [key,len] of tune){notes.push({key,at});at+=len*pace}
  return notes
 }
 // 배음마다 조금씩 다르게 잦아든다.
@@ -91,12 +91,19 @@ Games.add('piano',{name:'숲속 피아노',age:'초등학생부터',icon:'cat',s
    const root=make('div','pPlay'+(free?' pFree':'')),head=make('div','pHead'),say=make('b'),tools=make('div','pRow')
    const board=make('div','pBoard'),sky=make('div','pSky'),keys=new Map(),held=new Map(),fall=new Map(),sound=instrument(api)
    let tone=0,ms=0,time=0,pos=0,sum=0,count=0,combo=0,joy=0,record=false,tape=[],replay=-1,cursor=0,wait=0,target
+   // 건반이 넓게 보이도록 휴대폰에서는 옆으로 눕힌 화면으로 친다.
+   const arena=document.querySelector('#arena'),turn=()=>{
+    const w=innerWidth,h=innerHeight,lie=!api.over&&h>w&&w<=680
+    arena.classList.toggle('lie',lie);root.classList.toggle('pSide',lie||h<=480&&w>h)
+   }
+   turn();addEventListener('resize',turn,{signal:api.signal});api.signal.addEventListener('abort',()=>arena.classList.remove('lie'),{once:true})
+   if(arena.classList.contains('lie'))api.later(()=>{if(!api.over)api.pop('휴대폰을 옆으로 눕혀요!',.5,.4,true)},150)
    const help=button('도레미',()=>{help.setAttribute('aria-pressed',!root.classList.toggle('pPlain'))})
    help.setAttribute('aria-pressed',true)
-   pet.set('idle',Math.min(85,stage.clientHeight*.15));head.append(pet,say,help);root.append(head);stage.append(root)
+   pet.set('idle',root.classList.contains('pSide')?38:Math.min(85,stage.clientHeight*.15));head.append(pet,say,help);root.append(head);stage.append(root)
 
    const end=()=>{
-    root.remove();tape=[]
+    root.remove();tape=[];arena.classList.remove('lie')
     api.end({score:free?Math.min(200,count*4):score(sum,notes.length),line:free?'우리만의 멋진 노래가 됐어!':'함께 쳐서 참 즐거웠어!'})
    }
    const done=button('끝내기',end,'pGold'),rec=button('녹음',()=>{
@@ -163,6 +170,9 @@ Games.add('piano',{name:'숲속 피아노',age:'초등학생부터',icon:'cat',s
    else{
     let low=Math.min(...notes.map(p=>p.key)),high=Math.max(...notes.map(p=>p.key))
     if(black(low))low--;if(black(high))high++
+    // 짧은 노래도 흰건반 열 개는 놓는다.
+    const white=()=>{let n=0;for(let i=low;i<=high;i++)if(!black(i))n++;return n}
+    while(white()<10){high++;if(black(high))high++}
     keyboard(low,high)
    }
    const lead=[1800,1450,1050][level]
@@ -200,7 +210,7 @@ Games.add('piano',{name:'숲속 피아노',age:'초등학생부터',icon:'cat',s
     }
     while(level&&notes[pos]&&time>notes[pos].at+window){pos++;combo=0;say.textContent='다음 음을 쳐 봐요'}
     draw()
-    if(time>=73800||ms>=90000)end()
+    if(time>=notes.at(-1).at+1600||ms>=300000)end()
    })
   }
  }
