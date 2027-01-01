@@ -1,0 +1,28 @@
+#heart .heartStage{position:relative;max-width:520px;margin:0 auto;aspect-ratio:400/360;border-radius:28px;background:radial-gradient(ellipse at 50% 42%,#b6dc92,#8abb69 78%);box-shadow:inset 0 0 0 4px #ffffff55}
+.heartSteps{display:block;width:100%;height:100%;overflow:visible}
+.print{stroke:#40271966;stroke-width:.9;transition:opacity .35s,transform .45s cubic-bezier(.2,1.6,.4,1)}
+.print .line{stroke:currentColor}
+.print.wait{fill:#ffffff38;color:#ffffff60;stroke:none}
+.print.hide{opacity:0;transform:scale(.3)}
+.heartStage.whole .heartSteps{animation:heartbeat 1.1s ease-in-out 2;transform-origin:50% 50%}
+@keyframes heartbeat{30%{transform:scale(1.05)}60%{transform:scale(.99)}}
+.walker{position:absolute;width:0;height:0;transition:opacity .6s;pointer-events:none}
+.walker.bye{opacity:0}
+.walker :is(img,canvas){position:absolute;left:0;bottom:-8px;height:92px;width:auto;max-width:none;transform:translateX(-50%);filter:drop-shadow(0 5px 4px #40271955)}
+#heart .told{min-height:3.2em;margin:14px auto;max-width:520px;text-align:center;word-break:keep-all;font-size:19px;font-weight:600;line-height:1.55}
+#heart .under{max-width:620px;margin:0 auto}#heart .under h2{text-align:center;margin:14px 0 10px;font-size:20px}
+#heart .row{justify-content:center;flex-wrap:wrap}
+#heart .near{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:14px}#heart .near:empty{display:none}#heart .near span{flex-basis:100%;text-align:center;font-size:16px}
+#heart .colors{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+#heart .colors button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:78px;padding:10px 2px;font-size:15px;border-radius:20px}
+#heart .colors i{width:38px;height:38px;border-radius:50%;border:2px solid #40271940}
+#heart .colors button[aria-pressed=true]{outline:3px solid var(--warm);outline-offset:-3px}
+#heart .who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px}
+#heart .who span{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:16px;background:var(--light);font-size:16px}
+#heart .who i{width:16px;height:16px;border-radius:50%;border:1.5px solid #40271950;background:#fff8}
+#heart .quiet{text-align:center;margin:16px auto 0;max-width:520px}
+#heartGo{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border-radius:16px;background:var(--light);color:inherit;text-decoration:none;font-weight:600}
+#heartGo svg{width:24px;height:24px;fill:#ef6a5b;flex:none}#heartGo span{margin-left:auto;font-weight:400;font-size:15px;opacity:.8}
+.diary .heartCard{width:96px;height:86px;margin:8px 0 0;border-radius:16px;background:#9cca7b;padding:4px}
+@media(max-width:420px){#heart .colors{gap:7px}#heart .colors button{min-height:70px;padding:8px 0;font-size:14px}.walker :is(img,canvas){height:76px}}
+@media(max-height:480px) and (min-width:640px){#heart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:start}#heart[hidden]{display:none}#heart h1{grid-column:1/-1}#heart .heartStage{grid-row:2/5;width:100%;max-width:330px}#heart .told{min-height:0;margin:0 0 8px;font-size:17px}}

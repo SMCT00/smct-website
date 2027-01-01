@@ -168,8 +168,10 @@ function step(p,t){
 // 무엇이 불만인지: 자거나 이별을 준비할 때는 투정을 부리지 않는다. 기운이 없으면 놀아 달라고 하지 않는다.
 function mood(q){
  if(q.sleeping||q.passed||q.farewellAt!=null)return ''
- return q.food<=15?'feed':q.fun<25&&q.energy>=15?'play':q.love<30?'pet':q.hygiene<=15?'wash':''
+ return lacks(q)[0]||''
 }
+// 투정의 까닭 모두: 여러 가지가 모자라면 급한 것부터.
+function lacks(q){return [q.food<=15&&'feed',q.fun<25&&q.energy>=15&&'play',q.love<30&&'pet',q.hygiene<=15&&'wash'].filter(Boolean)}
 // 동물마다 다른 투정. 앞의 넷은 안 놀아 줄 때, 마지막은 풀렸을 때. 귀엽게만 하고 주인을 탓하지 않는다.
 const pouts={
  dog:['공 물고 서 있었는데. 공만 봐, 나 말고.','꼬리 안 흔들 거야. 앗, 조금 흔들렸다.','안 삐졌어. 바닥 보는 중이야.','산책 줄이 심심하대. 내가 아니고 줄이.','에헤헤, 꼬리가 먼저 풀렸어!'],
@@ -333,7 +335,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks,sickTalk}
+const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,lacks,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks,sickTalk}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

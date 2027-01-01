@@ -148,6 +148,7 @@ function art(k,stage,character=false){
 function show(id){
  if(session&&!['home','mini'].includes(id))endDialogue()
  page=id
+ if(id!=='heart')globalThis.Heart?.close()
  document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==id)
  $('nav').hidden=['gate','mini'].includes(id)||!P
  $('#brand').hidden=!$('nav').hidden&&innerWidth<440
@@ -518,7 +519,7 @@ async function save(path,data={}){
 // 화면이 바뀔 때마다 돌아다니는 아이에게 알려 준다.
 function route(){
  draw()
- globalThis.Roam?.set({species:P?lookOf(P):'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games','shop'].includes(page)})
+ globalThis.Roam?.set({species:P?lookOf(P):'',page,busy:!P||adopting||away===false&&innerWidth>1100||!!session||P.sleeping||!!P.rest||P.passed||['join','gate','mini','family','memorial','kids','games','shop','heart'].includes(page)})
 }
 function draw(){
  if(!P||adopting){show('join');return}
@@ -535,6 +536,7 @@ function draw(){
  if(['watch','glass'].includes(hash)){show('mini');mini(q);return}
  if(hash==='family'&&!resting){show(hash);family(q);return}
  if(hash==='games'&&!resting){show(hash);gameList();return}
+ if(hash==='heart'){show(hash);Heart.open($('#heart'),{api,run,look:()=>lookOf(P),after:sync,ding:()=>{if($('#sound').checked)globalThis.Games?.ding()}});return}
  if(hash==='shop'&&!resting){show(hash);shop();return}
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'&&!resting){show(hash);globalThis.Learn?.show();book();return}

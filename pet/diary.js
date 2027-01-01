@@ -20,6 +20,13 @@ globalThis.Diary=(()=>{
  const seasonOf=(day,c)=>globalThis.Engine?.season?.(Date.parse(day+'T03:00:00Z'),{tz:c.tz,area:c.area})||['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][+day.slice(5,7)-1]
  // 하루 치 일기. d가 없으면 오지 않은 날이다. c: {id,species,owner,stage,tz,area,games}
  function entry(day,d,c,today){
+  const e=write(day,d,c,today),who=d?.heart?.who
+  if(!(who?.length>1))return e
+  // 마음 발자국: 완성된 하트와 고른 색만 남긴다.
+  const names=who.map(w=>w.name),all=names.length>3?'우리 식구 '+names.length+'명':names.slice(0,-1).map(n=>n+josa(n,'과')).join(' ')+' '+names.at(-1)
+  return {...e,heart:who,text:[...(e.title==='오늘의 일기'&&today?[]:e.text),fill('{식구:이} 고른 색 발자국으로 하트를 만들었다.',{식구:all})],title:e.title==='오늘의 일기'&&today?'마음 발자국 하트':e.title}
+ }
+ function write(day,d,c,today){
   const B=globalThis.DiaryBank,seed=c.id+day,grown=c.stage&&c.stage!=='baby',still='img/'+c.species+'_'+(c.stage||'baby')+'.webp'
   const pose=p=>grown||NOPOSE.includes(c.species)?still:'img/pose/'+c.species+'_'+p+'.webp'
   if(!d)return {day,date:dateOf(day),alone:true,title:pick(B.titles.alone,seed),text:[pick(B.alone,seed)],img:pose('sleep'),still}
@@ -71,11 +78,12 @@ globalThis.Diary=(()=>{
   const a=el('article',null,'diary'+(e.alone?' alone':'')+(e.today?' today':'')),pic=el('div',null,'pic'),img=el('img'),side=el('div')
   img.alt='';img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src=e.still};img.src=e.img
   pic.append(img);side.append(el('time',e.date+(e.today?' · 오늘':'')),el('h3',e.title),el('p',e.text.join(' ')))
+  if(e.heart&&globalThis.Heart)side.append(Heart.draw(e.heart,'heartSteps heartCard'))
   a.append(pic,side);return a
  }
  // 상자에 일기를 그린다. 앞의 몇 장만 보이고 나머지는 접어 둔다. 내용이 같으면 다시 그리지 않는다(접힌 것이 닫히지 않게).
  function show(box,c,log,t,open=4){
-  const all=list(c,log,t),sign=c.id+c.owner+c.stage+JSON.stringify(all.map(e=>[e.day,e.date,e.text]))
+  const all=list(c,log,t),sign=c.id+c.owner+c.stage+JSON.stringify(all.map(e=>[e.day,e.date,e.text,e.heart]))
   if(box.dataset.sign===sign)return
   box.dataset.sign=sign
   if(!all.length)return box.replaceChildren(el('p','아직 쓴 일기가 없어요. 오늘 같이 놀면 첫 일기가 생겨요.'))

@@ -6,6 +6,7 @@ import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from '
 import {AGREE,agreed,catalog,customURL,encrypt,readBounded,requestAI,suggest} from './providers.js'
 import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
+import {steps} from './steps.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 import {dayKey,tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
 import {play,wants,wonder} from './play.js'
@@ -155,10 +156,10 @@ async function route(r,env){
   fn(x)
  })
  // 부모(주인과, 주인이 부모로 정한 어른)의 휴대폰에 알린다. 아이가 한 말은 싣지 않는다.
- const tellParents=(body,tag)=>{
+ const tellParents=(body,tag,url='#kids')=>{
   const work=(async()=>{
    const homes=new Set([await mainHome(store),...(await store.list('kin/')).map(([,k])=>k.adult===true&&k.parent===true&&k.owner)])
-   for(const id of homes)if(id&&id!==owner)await toHome({...env,now},id,{title:'천지창조',body,tag,url:'#kids'},{urgent:tag==='help',ttl:tag==='help'?86400:43200})
+   for(const id of homes)if(id&&id!==owner)await toHome({...env,now},id,{title:'천지창조',body,tag,url},{urgent:tag==='help',ttl:tag==='help'?86400:43200})
   })().catch(()=>{})
   env.later?.(work)
   return work
@@ -183,11 +184,12 @@ async function route(r,env){
    const p=E.tick(s.pet,t),last=s.chat.findLast(c=>c.role==='assistant')
    return send({species:p.species,name:p.name,age:Math.floor(E.ageOf(p,t)),stage:plain(E.stageOf(p,t)),myth:E.stageOf(p,t)==='myth'||undefined,
     // 약속한 잘 시간이면 앱을 열지 않아도 바탕화면 아이가 잠들고, 일어날 시각이 지나면 깬다.
-    asleep:napOf(s,t)?true:s.pet.napping?!!p.rest:p.sleeping||!!p.rest,poop:p.poop,mood:E.mood(p),want:E.want(p,t),say:last?.text||'',chatId:last?.id||'',
+    asleep:napOf(s,t)?true:s.pet.napping?!!p.rest:p.sleeping||!!p.rest,poop:p.poop,mood:E.mood(p),lacks:E.mood(p)?E.lacks(p):[],rest:p.rest?true:undefined,sitting:p.sitting||undefined,bars:Object.fromEntries(['food','energy','hygiene','fun','love'].map(k=>[k,Math.round(p[k])])),want:E.want(p,t),say:last?.text||'',chatId:last?.id||'',
     persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species,stage:plain(E.stageOf(m.pet,t))})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
   if(path==='match')return send(await match(store,update,seat(),null,t,E.species,check))
+  if(path==='steps')return send(await steps(store,update,{...seat(),home:owner},null,t,s.pet.tz??540,await mainHome(store),check))
   check(path==='state',404)
   if(t-s.devices.find(d=>d.id===session.id).last>=60000||E.ageOf(s.pet,t)>=1&&!s.pet.passed&&!s.memory.some(m=>m.id==='age'+Math.floor(E.ageOf(s.pet,t))))await change(x=>grow(x,t))
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
@@ -258,6 +260,11 @@ async function route(r,env){
   if(b.op==='deal'){const d=deal([...(s.family||[]).map(m=>m.pet),s.pet].reverse().map(p=>({species:p.species,pet:p.name})),E.species);return send({options:d.options,asks:d.asks.map(i=>ASK[i])})}
   check(['enter','leave','start','pick','next'].includes(b.op))
   return send(await match(store,update,seat(),b,t,E.species,check))
+ }
+ // 마음 발자국: 아이가 그날 처음 색을 고르면 밖에 있는 부모에게 한 번 알린다(색은 싣지 않는다).
+ if(path==='steps'){
+  const hour=new Date(t+(s.pet.tz??540)*60000).getUTCHours()
+  return send(await steps(store,update,{...seat(),home:owner},b,t,s.pet.tz??540,await mainHome(store),check,()=>{if(me&&!me.adult&&me.name&&hour>=8&&hour<21)tellParents(josa(me.name)+' 마음 발자국을 찍었어요. 색 하나 골라 하트를 완성해 주세요.','steps','#heart')}))
  }
  // 앱 기본 AI는 주인만 켜고 끈다.
  if(path==='base'){
