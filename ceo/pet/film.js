@@ -31,6 +31,9 @@ function picture(s,name){
  if(poses[s]?.[name])return {src:'img/pose/'+s+'_'+name+'.webp',ratio:poses[s][name]}
  return null
 }
+// 집에서는 처음 찍은 진짜 영상만 쓴다(2027-01-01 대표님: 표정·행동이 바뀔 때 옛날 것이 좋다).
+// 아기의 삐진 그림과 개인기는 사진 한 장을 움직인 것이라 다른 아이처럼 보여 집에서는 쓰지 않는다. 게임에서만 쓴다.
+const real=(s,n)=>s.includes('_')||!/^(sulk|show\d*)$/.test(n)
 const alias={doze:'sleep',snack:'eat',tickle:'love'}
 function posed(b,name){
  if(b.name===name)return
@@ -71,7 +74,7 @@ function tick(){
   if(!b.box.isConnected){if(b.lived)boxes.delete(b);continue}
   b.lived=true
   if(b.base){posed(b,acting&&poses[b.species][acting]?acting:sleeping&&poses[b.species].sleep?'sleep':'idle');continue}
-  const f=list[b.species],want=acting&&(f[acting]||acting==='stroll'&&f.roam)?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':sulking&&f.sulk?'sulk':'idle'
+  const f=list[b.species],want=acting&&(f[acting]||acting==='stroll'&&f.roam)?acting:sleeping?(f.sleep?'sleep':'idle'):globalThis.Face?.active&&f.talk?'talk':sulking&&f.sulk&&real(b.species,'sulk')?'sulk':'idle'
   if(b.name!==want){if(b.name==='stroll')b.box.closest('#scene')?.classList.remove('outing');put(b,want)}
  }
 }
@@ -85,6 +88,7 @@ function play(species,names){
   if(!n)return false
   acting=n;until=performance.now()+4200;tick();return true
  }
+ if(names[0]==='show'&&!real(species,'show'))names=Math.random()<.5?['love']:['ball','love']
  for(const n of names){
   if(n==='stroll'&&list[species]?.roam&&document.querySelector('#touch .art.live')){
    acting=n;until=performance.now()+OUT+3000
@@ -107,7 +111,7 @@ function turn(flip,next,swap){
  flip.turning=setTimeout(()=>{for(const x of flip.getAnimations())x.cancel();flip.style.transform=next;swap();flip.animate([at(b,-80),{...at(b,9),offset:.75},at(b,0)],{duration:300,easing:'ease-out'})},165)
 }
 const acts={feed:['eat'],간식:['snack','eat'],play:['ball','love'],간지럼:['tickle','love'],산책:['stroll','walk'],개인기:['show','love'],wash:['wash','love'],clean:['love'],pet:['love']}
-globalThis.Film={turn,ready,has,play,picture,length:(s,n)=>list[s]?.[n]?.[1],
+globalThis.Film={turn,ready,has,play,picture,real,length:(s,n)=>list[s]?.[n]?.[1],
  busy:()=>!!acting,sulky:()=>sulking&&!sleeping,
  sulk(on){sulking=!!on},
  care:(species,k,type)=>k==='sleep'||play(species,acts[type]||acts[k]||[]),

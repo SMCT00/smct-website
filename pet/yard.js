@@ -60,8 +60,8 @@ function tick(){
   if(k.asleep){if(k.doing!=='sleep')act(k,'sleep');continue}
   if(t<=k.until)continue
   if(k.doing){rest(k);continue}
-  if(k.sulking&&Film.picture(k.species,'sulk')&&Math.random()<.6){act(k,'sulk');continue}
-  const r=Math.random(),can=['eat','ball','wash','love','sleep','show1','show2','show3'].filter(n=>Film.picture(k.species,n))
+  if(k.sulking&&Film.real(k.species,'sulk')&&Film.picture(k.species,'sulk')&&Math.random()<.6){act(k,'sulk');continue}
+  const r=Math.random(),can=['eat','ball','wash','love','sleep','show1','show2','show3'].filter(n=>Film.real(k.species,n)&&Film.picture(k.species,n))
   if(r<.5||!can.length)walk(k)
   else{const n=one(can);act(k,n,n==='sleep'?45000:0)}
  }
