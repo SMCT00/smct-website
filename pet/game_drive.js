@@ -1,543 +1,788 @@
-﻿// 마을 드라이브: 왼쪽 아래가 (0,0), 북쪽부터 시계 방향으로 돈다.
+// 마을 드라이브: 왼쪽 아래가 (0,0), 북쪽부터 시계 방향으로 돈다. 길이는 모두 미터다.
 ;(()=>{
-const S=48,D=[[0,1],[1,0],[0,-1],[-1,0]],pi=Math.PI,{sin,cos,abs,min,max}=Math
+const S=120,HALF=10.6,TURN=17,STOP=S-18,GATE=S-26,lanes=[2,5.3,8.6],D=[[0,1],[1,0],[0,-1],[-1,0]],pi=Math.PI
+const {sin,cos,abs,min,max,hypot,floor,random}=Math
 const places=['우리 집','학교','아이템샵','공원','동물병원','놀이공원','주유소','경찰서','친구 집'].map((name,i)=>{
  const [x,y]=[[0,2],[2,6],[6,4],[4,0],[0,5],[6,6],[6,1],[0,0],[3,6]][i]
  return {x,y,name,i}
 })
-const houses=[]
-for(let x=0;x<6;x++)for(let y=0;y<6;y++)for(let j=0;j<9;j++){
- const i=houses.length
- houses.push({x:x*S+13+j%3*11,y:y*S+13+Math.floor(j/3)*11,family:i%12===0&&i<168?5:3})
-}
+const errands=['집에 데려다주세요!','학교에 늦을 것 같아요!','새 모자를 사러 가요!','공원에서 약속이 있어요!','건강 검진을 받으러 가요!','회전목마를 타고 싶어요!','기름 냄새… 아니, 간식 사러 가요!','경찰관님께 인사하러 가요!','친구가 기다려요!']
 const same=(a,b)=>a.x===b.x&&a.y===b.y
 const step=(a,d)=>({x:a.x+D[d][0],y:a.y+D[d][1]})
 const inside=({x,y})=>min(x,y)>=0&&max(x,y)<=6
 const direction=(a,b)=>D.findIndex((_,i)=>same(step(a,i),b))
-function route(a,b){
- const path=[a]
- while(!same(a,b)){
-  const d=a.x!==b.x?a.x<b.x?1:3:a.y<b.y?0:2
-  path.push(a=step(a,d))
+const smooth=(a,b,x)=>{const r=max(0,min(1,(x-a)/(b-a)));return r*r*(3-2*r)}
+const mix=(a,b,r)=>a+(b-a)*r
+// 가장 짧은 길. d 를 주면 첫걸음에 뒤로 돌지 않는다.
+function route(a,b,d=-1){
+ const todo=[[a]],seen=new Set([a.x+','+a.y])
+ for(const path of todo){
+  const last=path.at(-1)
+  if(same(last,b))return path
+  for(let i=0;i<4;i++){
+   const q=step(last,i),id=q.x+','+q.y
+   if(!inside(q)||seen.has(id)||path.length===1&&d>=0&&i===(d+2)%4)continue
+   seen.add(id);todo.push([...path,q])
+  }
  }
- return path
 }
-const offRoute=(path,next)=>!path[1]||!same(path[1],next)
 function light(x,y,t){
- const k=(t+x*3+y*5)%12
- const color=v=>v<5?'green':v<6?'yellow':'red'
+ const k=(t+x*3+y*5)%12,color=v=>v<5?'green':v<6?'yellow':'red'
  return [color(k),color((k+6)%12)]
 }
-const score=(total,arrive=false,clean=false,safe=0,bumps=0)=>max(0,total+(arrive?60+(clean?20:0):0)+5*(safe-bumps))
-const colors=['#ff7558','#ffbb39','#ea6398','#44b887','#ed5261','#9163dc','#16b5ae','#3989e0','#fa8442']
-const nodes=Array.from({length:49},(_,i)=>({x:i%7,y:Math.floor(i/7)}))
-const hole=(a,d)=>(a.x*5+a.y*7+d)%3===0
-// 한 장에 무늬를 모은다.
-function atlas(gl){
- const c=document.createElement('canvas');c.width=c.height=1024
- const g=c.getContext('2d')
- let seed=51
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let i=0;i<16;i++){
-  g.save();g.translate(i%4*256,Math.floor(i/4)*256)
-  const rect=(color,...p)=>{g.fillStyle=color;g.fillRect(...p)}
-  rect('white',0,0,256,256)
-  if(i===1||i===2){
-   const h=i===1?16:32
-   for(let y=0;y<256;y+=h)for(let x=-(y/h%2)*24;x<256;x+=48){
-    rect('rgba(90,46,39,'+(.04+rand()*.16)+')',x,y,47,h-2)
-    if(i===2)rect('#55223444',x,y+h-5,48,5)
-   }
-  }
-  if(i===3){
-   const q=g.createLinearGradient(0,0,30,256);q.addColorStop(0,'#366185');q.addColorStop(1,'#b7effc')
-   rect('#644a43',0,0,256,256);rect('#fff5dc',6,6,244,244);rect(q,19,19,218,218)
-   rect('#fff9eb',120,12,12,230);rect('#fff9eb',15,95,225,10);rect('#ffffff44',22,25,208,18)
-  }
-  if(i>=4&&i<=6)for(let j=0;j<6500;j++)rect(rand()<.5?'#29334328':'#6e66352b',rand()*256,rand()*256,i===6?10:2,i===4?2:6)
-  if(i>=7){
-   rect(colors[i-7],0,0,256,256);g.fillStyle='white';g.textAlign='center';g.font='bold 50px sans-serif';g.fillText(places[i-7].name,128,147,235)
-  }
-  g.restore()
+// 차선 위 자리. x 는 가운데 노란 선에서 오른쪽으로 잰다.
+const position=(n,d,m,x=lanes[1])=>({x:n.x*S+D[d][0]*m+D[d][1]*x,y:n.y*S+D[d][1]*m-D[d][0]*x,a:d*pi/2})
+// 교차로에서 도는 곡선
+function bend(n,d,x,out){
+ const a=position(n,d,S-TURN,x),b=position(step(n,d),out,TURN,x),c=D[d][0]?{x:b.x,y:a.y}:{x:a.x,y:b.y}
+ const at=r=>{
+  const q=1-r,X=q*(c.x-a.x)+r*(b.x-c.x),Y=q*(c.y-a.y)+r*(b.y-c.y)
+  return {x:q*q*a.x+2*q*r*c.x+r*r*b.x,y:q*q*a.y+2*q*r*c.y+r*r*b.y,a:Math.atan2(X,Y)}
  }
- const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D)
- return tex
+ return {at,out,x,s:0,long:.81*(hypot(c.x-a.x,c.y-a.y)+hypot(b.x-c.x,b.y-c.y))}
 }
-function world(gl){
+// 길마다 벌어지는 일은 늘 같다: 할머니 건널목은 두 방향이 함께 쓴다.
+function event(n,d){
+ if(((2*n.x+D[d][0])*3+(2*n.y+D[d][1])*5)%4===1)return 'walk'
+ return ['hole','work','bump','bus'][(n.x*5+n.y*7+d*3)%4]
+}
+// 건물: 앞모습 그림 여덟 가지. [너비, 높이, 식구 수]
+const fronts=[[11.5,15,6],[13,19,0],[10.5,15,12],[13,22,0],[14,37,48],[11,9.5,0],[10.5,13,4],[12,18,8]]
+const blocks=[]
+for(let x=-1;x<7;x++)for(let y=-1;y<7;y++){
+ const list=[]
+ for(let side=0;side<4;side++){
+  let u=-44.4,i=0
+  while(u<22){
+   const k=(x*7+y*11+side*5+i*3+i*i+40)%8,[w,h]=fronts[k]
+   list.push({side,u:u+w/2,k,w,h:h*(.92+((x+y*3+i*5+side+9)%5)*.05),first:!i});u+=w+.25;i++
+  }
+ }
+ blocks.push({x,y,list})
+}
+const people=blocks.reduce((n,b)=>n+b.list.reduce((m,h)=>m+fronts[h.k][2],0),0)
+// 그림 모음에서 칸을 얼마나 채웠는지 [너비, 높이]
+const fit=/*FIT*/[[0.978,0.81],[0.978,0.8],[0.978,0.94],[0.978,0.93],[0.978,0.841],[0.978,0.796],[0.854,0.981],[0.865,0.981],[0.899,0.981],[0.978,0.796],[0.978,0.8],[0.978,0.889],[0.978,0.837],[0.978,0.844],[0.978,0.81],[0.95,0.981],[0.957,0.981],[0.978,0.978],[0.978,0.342],[0.978,0.332],[0.978,0.461],[0.978,0.424],[0.978,0.393],[0.978,0.349],[0.978,0.376],[0.978,0.492],[0.978,0.468],[0.516,0.981],[0.574,0.981],[0.571,0.981],[0.591,0.981],[0.93,0.981],[0.656,0.981],[0.807,0.981],[0.978,0.974],[0.937,0.981],[0.978,0.981],[0.923,0.981],[0.967,0.981],[0.314,0.981],[0.978,0.735],[0.55,0.981],[0.978,0.605],[0.978,0.468],[0.978,0.581],[0.978,0.673],[0.625,0.981],[0.978,0.667],[0.954,0.981]]/*END*/,spotFit=/*SPOT*/[[0.988,0.932],[0.971,0.99],[0.988,0.914],[0.988,0.883],[0.988,0.891],[0.988,0.906],[0.988,0.711],[0.988,0.867],[0.988,0.928],[0.988,0.871],[0.988,0.729],[0.988,0.748],[0.988,0.93]]/*END*/
+const BACK=0,FRONT=9,SIDE=18,WALK=27,TREE=36,HOLE=45,CONE=46,GATEBAR=47,COIN=48
+const tall=[1.5,1.5,1.55,1.55,1.68,1.55,3.1,2.6,2.3]
+const SHEETS=['road_fronts','road_items','road_spots','road_asphalt','road_paving','road_grass']
+function load(name){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='img/'+name+'.webp'})}
+
+function world(gl,images,dusk){
  const program=gl.createProgram()
  function shader(type,src){
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s)
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
   gl.attachShader(program,s);gl.deleteShader(s)
  }
+ // off 는 늘 카메라를 보는 그림(나무·사람·차)의 옆 폭이다.
  shader(gl.VERTEX_SHADER,`
- attribute vec3 p,c;attribute vec2 uv;
- uniform vec3 eye;uniform vec4 lens;
- varying vec3 tint;varying vec2 st;varying float mist;
+ attribute vec3 p;attribute vec2 uv;attribute vec4 c;attribute float off;
+ uniform vec3 eye;uniform vec4 lens;uniform vec3 tilt;
+ varying vec4 tint;varying vec2 st;varying float far;
  void main(){
-  vec3 v=p-eye;
+  vec3 v=p-eye;v.xy+=vec2(lens.y,-lens.x)*off;
   float f=dot(v.xy,lens.xy),r=dot(v.xy,vec2(lens.y,-lens.x));
-  float z=f*.92106-v.z*.38942;
-  gl_Position=vec4(r*lens.z,(v.z*.92106+f*.38942)*lens.w,z*1.004-.401,z);
-  mist=smoothstep(27.,94.,z);st=uv;tint=c;
+  float z=f*tilt.x-v.z*tilt.y;
+  gl_Position=vec4(r*lens.z,(v.z*tilt.x+f*tilt.y)*lens.w+tilt.z*z,z*1.002-.9,z);
+  far=z;st=uv;tint=c;
  }`)
  shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
- varying vec3 tint;varying vec2 st;varying float mist;
- uniform sampler2D sheet;
- void main(){gl_FragColor=vec4(mix(texture2D(sheet,st).rgb*tint,vec3(.84,.94,.99),mist),1.);}`)
+ varying vec4 tint;varying vec2 st;varying float far;
+ uniform sampler2D sheet;uniform vec3 sun,haze;uniform float cut,close;
+ void main(){
+  vec4 q=mix(texture2D(sheet,st),vec4(1.),step(st.x,-4000.))*tint;
+  if(cut>0.)q.a*=smoothstep(close,close*1.6,far);
+  if(q.a<cut)discard;
+  float glow=step(1.02,max(tint.r,max(tint.g,tint.b)));
+  gl_FragColor=vec4(mix(q.rgb*mix(sun,vec3(1.),glow),haze,smoothstep(75.,330.,far)*(1.-.6*glow)),q.a);
+ }`)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
- gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
- const eye=gl.getUniformLocation(program,'eye'),lens=gl.getUniformLocation(program,'lens'),tex=atlas(gl)
- const attrs=['p','c','uv'].map(k=>gl.getAttribLocation(program,k))
- const fixed=gl.createBuffer(),live=gl.createBuffer(),chunks=[]
- let roll=0,data=[],offset=0,ox=0,oy=0,s=0,c=1
- function origin(x=0,y=0,a=0){ox=x;oy=y;s=sin(a);c=cos(a)}
- function face(a,b,d,e,color,t=0,l=1){
-  const n=parseInt(color.slice(1),16),r=(n>>16)*l/255,g=(n>>8&255)*l/255,h=(n&255)*l/255
-  function point([x,y,z],u,v){data.push(ox+c*x+s*y,oy-s*x+c*y,z+roll*x,r,g,h,(t%4+.025+.95*u)/4,(Math.floor(t/4)+.025+.95*v)/4)}
-  point(a,0,1);point(b,1,1);point(d,1,0)
-  if(e){point(a,0,1);point(d,1,0);point(e,0,0)}
+ gl.useProgram(program)
+ const U=Object.fromEntries(['eye','lens','tilt','sun','haze','cut','close'].map(k=>[k,gl.getUniformLocation(program,k)]))
+ const attrs=['p','uv','c','off'].map(k=>gl.getAttribLocation(program,k)),size=[3,2,4,1]
+ const sharp=gl.getExtension('EXT_texture_filter_anisotropic')
+ const tex=images.map((image,i)=>{
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  const wrap=i>2?gl.REPEAT:gl.CLAMP_TO_EDGE
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,i>5?gl.CLAMP_TO_EDGE:wrap)
+  if(sharp&&i!==1&&i<6)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(4,gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  return t
+ })
+ const FRONTS=0,ITEMS=1,SPOTS=2,ROAD=3,PAVE=4,GRASS=5
+ let ox=0,oy=0,s=0,c=1,out=[]
+ const origin=(x=0,y=0,a=0)=>{ox=x;oy=y;s=sin(a);c=cos(a)}
+ const vert=(x,y,z,u,v,k,off=0)=>out.push(ox+c*x+s*y,oy-s*x+c*y,z,u,v,k[0],k[1],k[2],k[3]??1,off)
+ const quad=(a,b,d,e,A,B,k)=>{ // A=[u0,v0] 왼쪽 아래, B=[u1,v1] 오른쪽 위
+  vert(...a,A[0],A[1],k);vert(...b,B[0],A[1],k);vert(...d,B[0],B[1],k)
+  vert(...a,A[0],A[1],k);vert(...d,B[0],B[1],k);vert(...e,A[0],B[1],k)
  }
- const white='#fff9e9',dark='#283853',road='#687688',wood='#966048'
- function flat(x,y,z,w,h,k,t=0){
-  const a=x-w/2,b=x+w/2,u=y-h/2,v=y+h/2
-  face([a,u,z],[b,u,z],[b,v,z],[a,v,z],k,t)
+ const NO=[-9999,0],grey=v=>[v,v,v]
+ const flat=(x,y,z,w,h,k)=>quad([x-w/2,y-h/2,z],[x+w/2,y-h/2,z],[x+w/2,y+h/2,z],[x-w/2,y+h/2,z],NO,NO,k)
+ // 바닥 무늬는 온 마을에서 이어진다.
+ const floor2=(x0,y0,x1,y1,z,size,k)=>quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],[x0/size,y0/size],[x1/size,y1/size],k)
+ function box(x,y,z,w,h,H,k){
+  const a=x-w/2,b=x+w/2,u=y-h/2,v=y+h/2,Z=z+H,f=q=>k.slice(0,3).map(n=>n*q)
+  flat(x,y,Z,w,h,k)
+  quad([a,u,z],[b,u,z],[b,u,Z],[a,u,Z],NO,NO,f(.9));quad([b,v,z],[a,v,z],[a,v,Z],[b,v,Z],NO,NO,f(.6))
+  quad([a,v,z],[a,u,z],[a,u,Z],[a,v,Z],NO,NO,f(.75));quad([b,u,z],[b,v,z],[b,v,Z],[b,u,Z],NO,NO,f(.7))
  }
- function box(x,y,z,w,h,H,k,t=0){
-  const a=x-w/2,b=x+w/2,u=y-h/2,v=y+h/2,Z=z+H
-  flat(x,y,Z,w,h,k,t)
-  for(const i of [-1,1]){
-   const X=x+i*w/2,Y=y+i*h/2
-   face([a,Y,z],[b,Y,z],[b,Y,Z],[a,Y,Z],k,t,.84-i*.12)
-   face([X,u,z],[X,v,z],[X,v,Z],[X,u,Z],k,t,.79+i*.13)
-  }
- }
- function round(x,y,z,r,R,H,k,t=0,N=8){
+ function disc(x,y,z,r,k,up=true,N=14,soft=up){
   for(let i=0;i<N;i++){
-   const a=i*2*pi/N,b=(i+1)*2*pi/N
-   const p=(u,v,h)=>[x+cos(u)*v,y+sin(u)*v,h]
-   face(p(a,r,z),p(b,r,z),p(b,R,z+H),R?p(a,R,z+H):null,k,t,.85+.16*cos(a+.8))
-   if(R)face(p(a,R,z+H),p(b,R,z+H),[x,y,z+H],null,k,t)
+   const a=i*2*pi/N,b=(i+1)*2*pi/N,edge=soft?[k[0],k[1],k[2],0]:k
+   const at=q=>up?[x+cos(q)*r,y+sin(q)*r,z]:[x+cos(q)*r,y,z+sin(q)*r]
+   vert(x,y,z,-9999,0,k);vert(...at(a),-9999,0,edge);vert(...at(b),-9999,0,edge)
   }
  }
- function tree(x,y,k='#62b567'){
-  round(x-.5,y+.3,.06,1.8,0,0,'#64995e')
-  box(x,y,0,.42,.42,2.7,wood)
-  round(x,y,1.4,1,1.85,1.3,k,6);round(x,y,2.7,1.85,.6,2.1,k,6)
+ // 카메라를 보는 그림 한 장. 밑변 가운데가 (x,y,z).
+ function stand(i,x,y,z,H,{cols=7,part=fit,flip=false,k=[1,1,1],wide=1}={}){
+  const [w,h]=part[i]||[1,1],W=H*w/h*wide/2,X=i%cols,Y=floor(i/cols),q=.0015
+  let l=(X+.5-w/2)/cols+q,r=(X+.5+w/2)/cols-q;const b=(Y+1)/cols-q,t=(Y+1-h)/cols+q
+  if(flip)[l,r]=[r,l]
+  vert(x,y,z,l,b,k,-W);vert(x,y,z,r,b,k,W);vert(x,y,z+H,r,t,k,W);vert(x,y,z,l,b,k,-W);vert(x,y,z+H,r,t,k,W);vert(x,y,z+H,l,t,k,-W)
  }
- function house({x,y,family}){
-  const n=x*7+y*3,H=family===5?10:4+n%2,k=colors[n%9]
-  flat(x-.7,y+.8,.03,9,9,'#699c68')
-  box(x,y,0,7,7,H,['#ffdeb3','#fff4dc','#fbbfa7','#b9e2e1'][n%4],1)
-  for(let j=0;j<4;j++){
-   origin(x,y,j*pi/2)
-   for(let z=1;z<H-1;z+=3)for(const u of [-2,2])face([u-.8,-3.52,z],[u+.8,-3.52,z],[u+.8,-3.52,z+1.9],[u-.8,-3.52,z+1.9],white,3,1-j*.055)
-   box(0,-3.54,0,1.3,.1,2.4,wood)
-   for(let i=-2;i<=2;i++)box(i*.48,-3.94,2.45,.48,1,.24,i%2?white:k)
-   if(!(j%2))face([-4,-4,H],[4,-4,H],[2,0,H+2.4],[-2,0,H+2.4],k,2,.99-j*.07)
-   if(j%2)face([-4,-4,H],[4,-4,H],[0,-2,H+2.4],null,k,2)
-  }
-  origin();box(x+2,y+1,H,.8,.85,2.6,wood)
+ // 건물 벽: 앞모습 그림을 붙인다. 높은 아파트는 위층을 한 번 더 쌓는다.
+ function wall(a,b,H,k,shade,top=false){
+  const X=k%4,Y=floor(k/4),q=.004,u=[X/4+q,(X+1)/4-q],v=r=>(Y+q*2+r*(1-q*4))/2,w=hypot(b[0]-a[0],b[1]-a[1])
+  const put=(z,Z,low,high)=>quad([...a,z],[...b,z],[...b,Z],[...a,Z],[u[0],v(low)],[u[1],v(high)],grey(shade))
+  const one=w*1.6
+  if(top)put(0,H,.72,.04)
+  else if(H>one*1.25){put(0,one,1,.02);put(one,H,.72,.72-.7*min(1,(H-one)/(one*.7)))}
+  else put(0,H,1,0)
  }
-
- function landmark(p){
-  const {x,y,i}=p,k=colors[i],X=x*S+(x===6?1:-1)*10,Y=y*S+(y===6?1:-1)*10
-  origin(X,Y)
-  round(0,0,0,4,3.7,.6,white)
-  if(i===3){tree(0,0);tree(2,1,'#98cb55');round(-1,-1,.6,1.6,1.5,.4,'#55ccea')}
-  else if(i===5){
-   box(0,0,0,.5,.5,6,dark)
-   for(let j=0;j<16;j++){
-    const a=j*pi/8,u=4*sin(a),z=6+4*cos(a)
-    face([0,0,6],[u,0,z],[4*sin(a+.05),0,6+4*cos(a+.05)],null,white)
-    box(u,0,z,.99,.9,.9,colors[j%9])
-   }
-  }else if(i===6){
-   for(const u of [-2,2]){box(u,0,0,.6,.6,5,white);box(u,0,.5,1.4,1.4,2,k)}
-   box(0,0,5,8,7,.65,k)
-  }else{
-   box(0,0,.5,6,6,5,white,1)
-   round(0,0,5.5,5,i===4?5:.6,i===1?5:2,k,2)
-   if(i===4){box(0,0,7.5,1,1,3,k);box(0,0,8.5,3,1,1,k)}
-   if(i===7)box(0,0,7,1,1,2,'#ff4747')
-   if(i===2)for(let j=-3;j<=3;j++)box(j,-3,4,1,2,.6,j%2?white:k)
-  }
-  for(let j=0;j<4;j++){origin(X,Y,j*pi/2);face([-3,-3.2,1],[3,-3.2,1],[3,-3.2,4],[-3,-3.2,4],white,7+i)}
+ // 한 장씩 모은 다음 그림마다 하나의 묶음으로 만든다.
+ const sheets=[[],[],[],[],[],[]],ranges=[[],[],[],[],[],[]],counts=[0,0,0,0,0,0]
+ const into=(t,fn)=>{out=sheets[t];fn()}
+ function chunk(x,y,fn){
+  fn()
+  sheets.forEach((list,t)=>{
+   if(!list.length)return
+   const n=list.length/10;ranges[t].push({x,y,start:counts[t],n,data:new Float32Array(list)});counts[t]+=n;list.length=0
+  })
   origin()
  }
- function chunk(x,y,fn){
-  fn();const count=data.length/8;chunks.push({x,y,start:offset,count,vertices:new Float32Array(data)});offset+=count;data.length=0
- }
- for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-  const x=i*S+24,y=j*S+24
+ const faceLight=[.97,.8,.86,1.05]
+ for(const {x:bx,y:by,list} of blocks){
+  const x=bx*S+S/2,y=by*S+S/2,B=S/2-HALF
   chunk(x,y,()=>{
-   box(x,y,-.2,39,39,.21,'#e8dccc')
-   flat(x,y,.02,36,36,'#9ccd74',5)
-   houses.slice((6*i+j)*9,(6*i+j+1)*9).forEach(house)
-   for(let d=0;d<4;d++){
-    origin(x,y,d*pi/2)
-    for(const u of [-16,-5,6,16])tree(u,-16,u>0?'#87be4e':'#47ae83')
-    for(let u=-15;u<=15;u+=3)box(u,-17,0,.23,.24,1.1,white)
-    for(const z of [.35,.85])box(0,-17,z,30,.14,.12,white)
-   }
    origin()
-  })
- }
- for(const a of nodes){
-  const x=a.x*S,y=a.y*S
-  chunk(x,y,()=>{
-   flat(x,y,-.1,S,S,'#99c976',5);flat(x,y,0,9,9,road,4)
-   for(let d=0;d<4;d++){
-    if(!inside(step(a,d)))continue
-    origin(x,y,d*pi/2)
-    flat(0,14.25,0,9,19.5,road,4)
-    flat(0,16,.01,.13,16,'#ffd066');flat(4.28,14,.01,.12,20,white)
-    flat(-2.2,8,.014,4,.28,white)
-    for(let i=-4;i<=4;i++)flat(i,6,.016,.55,1.7,white)
-    box(4.85,5,0,.18,.18,5,dark);box(4,5,4.9,2,.2,.18,dark);box(3,5,4.75,.8,.48,.2,white)
-    box(-4.8,7,0,.15,.15,4,dark);box(-4.8,7,3.9,.78,.48,2.2,dark)
-    if(hole(a,d)){
-     round(2.25,20,.03,.78,0,0,'#141e32',0,16)
-     for(const i of [-1,1]){
-      const u=2.25+i*.85
-      round(u,20,.04,.24,.04,.64,'#ff7426');round(u,20,.29,.18,.13,.14,white)
-     }
+   into(GRASS,()=>floor2(x-S/2,y-S/2,x+S/2,y+S/2,-.12,9,grey(.95)))
+   into(PAVE,()=>{
+    floor2(x-B,y-B,x+B,y+B,.16,3.4,grey(1))
+    for(let i=0;i<4;i++){origin(x,y,i*pi/2);quad([-B,-B,-.05],[B,-B,-.05],[B,-B,.16],[-B,-B,.16],NO,NO,grey(.78));flat(0,-B+.18,.17,2*B,.36,grey(.86))}
+   })
+   origin()
+   into(GRASS,()=>floor2(x-31,y-31,x+31,y+31,.2,9,grey(1)))
+   for(const h of list){
+    origin(x,y,h.side*pi/2)
+    const a=h.u-h.w/2,b=h.u+h.w/2,Y=-44.4,Z=Y+12.5,l=faceLight[h.side]
+    into(FRONTS,()=>{
+     wall([a,Y],[b,Y],h.h,h.k,l)
+     wall([a,Z],[a,Y],h.h,h.k,faceLight[(h.side+1)%4]*(h.first?1:.72),!h.first)
+     wall([b,Y],[b,Z],h.h,h.k,faceLight[(h.side+3)%4]*.72,true)
+     quad([a,Y,h.h],[b,Y,h.h],[b,Z,h.h],[a,Z,h.h],NO,NO,[.52,.52,.55])
+     box(h.u+1,Y+6,h.h,3,2.6,1.9,[.72,.71,.7])
+    })
+    into(PAVE,()=>quad([a,Y-1.7,.18],[b,Y-1.7,.18],[b,Y,.18],[a,Y,.18],[a/3.4,0],[b/3.4,.5],grey(.74)))
+   }
+   // 길가 나무와 물건, 사람
+   for(let i=0;i<4;i++){
+    origin(x,y,i*pi/2)
+    const kind=TREE+(bx+by*2+i+9)%3
+    for(let u=-40,j=0;u<42;u+=11.5,j++){
+     const X=u+(j%2)*.8,Y=-B+3.1
+     into(PAVE,()=>flat(X,Y,.18,1.1,1.1,[.3,.26,.2]))
+     into(ITEMS,()=>{
+      if(j%4===3)stand(TREE+3,X,-B+1,.16,8.2);else stand(kind,X,Y,.16,6.3+(j*7+i)%3*.5)
+      const extra=(bx*3+by+i*5+j*7+20)%11
+      if(extra<4)stand(TREE+4+extra,X+5,Y+[0,-.9,-.9,.2][extra],.16,[2.9,1.25,.85,1][extra])
+      if(extra>6)stand(WALK+[1,4,5,8][extra-7],X+4.6,-42.2,.16,1.7,{flip:j%2===1})
+     })
     }
    }
-   origin()
-   for(const p of places)if(same(a,p))landmark(p)
   })
  }
- function bind(buffer){
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===2?2:3,gl.FLOAT,false,32,i*12)})
- }
- bind(fixed);gl.bufferData(gl.ARRAY_BUFFER,offset*32,gl.STATIC_DRAW)
- for(const q of chunks){gl.bufferSubData(gl.ARRAY_BUFFER,q.start*32,q.vertices);delete q.vertices}
- data=[]
- function car(x,y,a,k,z=0,police=false,t=0,open=false){
-  origin(x,y,a);flat(0,0,.05,2.36,3.94,'#394759')
-  for(const i of [-1,1])for(const j of [-1,1])box(i*.97,j*1.1,z+.06,.36,.77,.79,dark)
-  box(0,0,.33+z,2.08,3.65,.58,k);box(0,0,.78+z,1.98,3.38,.27,k)
-  box(0,-1.71,1.03+z,1.84,.12,.07,white)
-  box(0,-1.84,.47+z,2.04,.13,.16,white);box(0,-1.84,.68+z,.68,.06,.23,'#ffedab')
-  for(const i of [-1,1]){
-   box(.76*i,-1.84,.73+z,.46,.09,.29,'#982d36')
-   box(.76*i,-1.9,.76+z,.36,.06,.17,'#ff5357')
-   box(.76*i,-1.94,.78+z,.27,.03,.06,'#ffcb87')
-   box(i*1.11,.52,1.12+z,.32,.23,.2,k)
-  }
-  if(open){
-   for(const i of [-1,1]){
-    box(i*.92,-.15,1.03+z,.16,1.93,.16,k)
-    box(i*.88,.72,1.08+z,.065,.12,.48,white)
+ const white=[.93,.93,.9],yellow=[.98,.72,.14],dark=[.17,.19,.22]
+ const paint=(x,y,w,h,k=white)=>flat(x,y,.03,w,h,k)
+ for(let i=0;i<49;i++){
+  const a={x:i%7,y:floor(i/7)},x=a.x*S,y=a.y*S
+  chunk(x,y,()=>into(ROAD,()=>{
+   origin();floor2(x-HALF,y-HALF,x+HALF,y+HALF,0,8,grey(1))
+   for(let d=0;d<4;d++){
+    const go=step(a,d);origin()
+    // 마을 끝: 길이 막힌 곳에는 작은 공원과 집이 보인다.
+    if(!inside(go)){
+     origin(x,y,d*pi/2)
+     into(PAVE,()=>quad([-HALF-5,HALF,.1],[HALF+5,HALF,.1],[HALF+5,HALF+6,.1],[-HALF-5,HALF+6,.1],[0,0],[9,1.8],grey(1)))
+     into(ITEMS,()=>{for(let q=-9,j=0;q<=9;q+=3,j++){stand(TREE+6,q,HALF+5.4,.1,.95);if(j%2)stand(TREE+(a.x+a.y)%3,q,HALF+15+j,-.1,7.5);stand(TREE+(a.x+a.y+1)%3,q,HALF+36,-.1,9)}})
+     into(SPOTS,()=>stand((a.x+a.y+d)%3?11:12,0,HALF+24,-.1,10,{cols:4,part:spotFit}))
+     out=sheets[ROAD];continue
+    }
+    const [u,v]=D[d],e=[x+u*HALF,y+v*HALF],f=[x+u*S/2,y+v*S/2],w=abs(v)*HALF,h=abs(u)*HALF
+    floor2(min(e[0],f[0])-w,min(e[1],f[1])-h,max(e[0],f[0])+w,max(e[1],f[1])+h,0,8,grey(1))
+    origin(x,y,d*pi/2)
+    for(const q of [-.14,.14])paint(q,18+(S/2-18)/2,.13,S/2-18,yellow)
+    for(const q of [-6.95,-3.65,3.65,6.95])for(let m=20;m<S/2;m+=8)paint(q,m+1.6,.14,3.4)
+    for(const q of [-10.1,10.1])paint(q,(17+S/2)/2,.14,S/2-17)
+    for(let q=-9.6;q<=9.6;q+=1.2)paint(q,14.2,.62,3.3)
+    paint(-HALF/2,17.6,HALF-.4,.42)
+    // 들어오는 차선의 화살표
+    for(const [q,turn] of [[-2,-1],[-5.3,0],[-8.6,1]])for(const m of [25,42]){
+     out=sheets[ROAD]
+     paint(q,m+1,.2,2.2)
+     const t=m-.1,z=.03
+     if(turn){const k=-turn;paint(q+k*.45,t,.9,.2);quad([q+k*.8,t-.5,z],[q+k*1.6,t,z],[q+k*1.6,t,z],[q+k*.8,t+.5,z],NO,NO,white)}
+     else quad([q-.5,t,z],[q+.5,t,z],[q,t-1.3,z],[q,t-1.3,z],NO,NO,white)
+    }
+    const kind=event(a,d)
+    if(kind==='walk')for(let q=-9.6;q<=9.6;q+=1.2)paint(q,S/2-1,.62,2)
+    if(event(go,(d+2)%4)==='walk'&&kind!=='walk')throw Error('건널목')
+    if(kind==='bump')for(let j=0;j<9;j++)quad([.5+j*1.1,S/2-1.4,.04],[1.6+j*1.1,S/2-1.4,.04],[1.6+j*1.1,S/2-.1,.13],[.5+j*1.1,S/2-.1,.13],NO,NO,j%2?yellow:dark)
+    // 신호등: 건너편에서 들어오는 차를 본다.
+    box(-HALF-1,-15,0,.28,.28,6.9,dark);box(-HALF/2-1.6,-15,6.5,HALF-2,.18,.18,dark);box(-4.4,-15,5.9,3.1,.4,1.05,[.08,.09,.1])
    }
-   box(0,.72,1.54+z,1.84,.12,.05,white)
-   box(0,-.2,1.05+z,1.71,1.66,.06,wood)
-   box(0,.72,1.05+z,1.86,.11,.44,'#8ed4e4')
-   for(const i of [-1,1])box(i*.44,-.83,1.05+z,.75,.22,.33,'#ffdc94')
-  }else{
-   box(0,-.1,1+z,1.82,2,.66,dark);box(0,-.1,1.66+z,1.86,2,.15,k)
-   if(police)for(const i of [-1,1])box(i*.37,0,1.82,.7,.4,.3,sin(t*26)*i>0?'#ff293d':'#429aff')
+  }))
+ }
+ const fixed=ranges.map((list,t)=>{
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,counts[t]*40,gl.STATIC_DRAW)
+  for(const q of list){gl.bufferSubData(gl.ARRAY_BUFFER,q.start*40,q.data);delete q.data}
+  return b
+ })
+ const live=gl.createBuffer(),pools=[new Float32Array(60000),new Float32Array(60000)]
+ function bind(b){
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);let at=0
+  attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size[i],gl.FLOAT,false,40,at*4);at+=size[i]})
+ }
+ function flush(t,list){
+  if(!list.length)return
+  const pool=pools[0].length>=list.length?pools[0]:(pools[0]=new Float32Array(list.length*2))
+  pool.set(list);bind(live);gl.bufferData(gl.ARRAY_BUFFER,pool.subarray(0,list.length),gl.STREAM_DRAW)
+  gl.bindTexture(gl.TEXTURE_2D,tex[t]);gl.drawArrays(gl.TRIANGLES,0,list.length/10)
+ }
+ const sky=6,haze=dusk?[.93,.68,.6]:[.79,.88,.95],sun=dusk?[.94,.77,.72]:[1.04,1.02,.98]
+ const FP=.975,SP=.2222,BACKWARD=8,HIGH=3.7
+ // 한 장면. v: 화면과 카메라, 물건 목록은 세계 좌표다.
+ function draw(v){
+  const {w,h,pos,cam,t,wide,drift,jump}=v,F=min(h*.9,w*1.28)*(1-.17*wide),u=sin(cam),g=cos(cam)
+  const cy=(w>h?h*.765:min(h*.765,h-178))-.215*F,ex=pos.x-u*BACKWARD-g*drift,ey=pos.y-g*BACKWARD+u*drift
+  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+  gl.uniform3f(U.eye,ex,ey,HIGH);gl.uniform4f(U.lens,u,g,2*F/w,2*F/h);gl.uniform3f(U.tilt,FP,SP,1-2*cy/h)
+  gl.uniform3fv(U.haze,haze);gl.uniform1f(U.cut,0)
+  // 하늘: 고개를 돌리면 함께 돈다.
+  gl.uniform3f(U.sun,1,1,1);const far=[]
+  {
+   const horizon=cy-F*SP/FP,lift=horizon/h,span=w/F/(2*pi)*1.6,mid=cam/(2*pi)*2,W=w/F
+   origin(ex,ey,cam);out=far
+   // 먼 벽 한 장에 하늘을 붙인다(안개가 덮지 않게 가까이 둔다).
+   const R=40,half=R*W/2*1.05,low=HIGH-R*.03,up=HIGH+R*(horizon/F)*1.25+4
+   quad([-half,R,low],[half,R,low],[half,R,up],[-half,R,up],[mid-span/2,1],[mid+span/2,max(.02,1-lift*1.5)],[1,1,1])
+   flat(0,R/2,HIGH-9,half*6,R*2,[.5,.55,.5])
+  }
+  flush(sky,far)
+  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform3fv(U.sun,sun)
+  const seen=q=>{const X=q.x-pos.x,Y=q.y-pos.y,f=X*u+Y*g;return f>-95&&f<400&&abs(X*g-Y*u)<95+max(0,f+30)*w/(2*F)}
+  const fixedSheet=i=>{bind(fixed[i]);gl.bindTexture(gl.TEXTURE_2D,tex[i]);for(const q of ranges[i])if(seen(q))gl.drawArrays(gl.TRIANGLES,q.start,q.n)}
+  for(const i of [FRONTS,ROAD,PAVE,GRASS])fixedSheet(i)
+  // 바닥에 비치는 것: 안내 길, 그림자, 신호 빛
+  const glow=[],items=[],spots=[]
+  out=glow;origin()
+  v.guide.forEach((p,i)=>{
+   const q=v.guide[i+1];if(!q)return
+   const r=1.15,fade=min(1,i/3)*min(1,(v.guide.length-i)/12),pulse=.5+.5*sin(i*.9-t*9),k=v.lost?[1.5,.35,.3,.5*fade]:[.1,.55+.35*pulse,1.35,(.42+.3*pulse)*fade]
+   const A=[cos(p.a)*r,-sin(p.a)*r],B=[cos(q.a)*r,-sin(q.a)*r]
+   quad([p.x-A[0],p.y-A[1],.06],[p.x+A[0],p.y+A[1],.06],[q.x+B[0],q.y+B[1],.06],[q.x-B[0],q.y-B[1],.06],NO,NO,k)
+  })
+  const shade=(x,y,r)=>disc(x,y,.07,r,[0,0,0,.55])
+  for(let i=0;i<49;i++){
+   const a={x:i%7,y:floor(i/7)},X=a.x*S,Y=a.y*S
+   if(abs(X-pos.x)+abs(Y-pos.y)>300)continue
+   const now=light(a.x,a.y,t)
+   for(let d=0;d<4;d++)if(inside(step(a,d))){
+    origin(X,Y,d*pi/2);out=glow
+    ;['red','yellow','green'].forEach((name,j)=>{
+     const on=now[d%2]===name,k=[[1.6,.12,.1],[1.6,1.1,.1],[.1,1.6,.55]][j],x=-3.4-j
+     disc(x,-15+.22,6.42,.36,on?k:[.2,.2,.2],false,18)
+     if(on)disc(x,-15+.25,6.42,1,[...k,.5],false,18,true)
+    })
+   }
   }
   origin()
+  const back=q=>{const A=sin(q.a)*u+cos(q.a)*g;return A>.55?0:A<-.55?1:2}
+  for(const q of v.cars){
+   const see=back(q),H=tall[q.k];out=glow
+   origin(q.x,q.y,q.a);const L=q.k===6?10:4.4;quad([-1.15,-L/2,.07],[1.15,-L/2,.07],[1.15,L/2,.07],[-1.15,L/2,.07],NO,NO,[0,0,0,.5]);origin()
+   out=items;stand([BACK,FRONT,SIDE][see]+q.k,q.x,q.y,.02,H,{flip:see===2&&sin(q.a)*g-cos(q.a)*u<0,k:q.stop&&!see?[1,.96,.96]:[1,1,1]})
+  }
+  for(const q of v.people){
+   out=glow;shade(q.x,q.y,.75);out=items
+   stand(WALK+q.k,q.x,q.y,.03+abs(sin(t*9+q.k))*.05,q.h,{flip:q.flip})
+  }
+  for(const q of v.things){
+   out=glow
+   if(q.k===HOLE){out=items;origin(q.x,q.y,q.a);const [w,h]=fit[HOLE]||[1,1],X=HOLE%7,Y=floor(HOLE/7);quad([-1.35,-1.35,.05],[1.35,-1.35,.05],[1.35,1.35,.05],[-1.35,1.35,.05],[(X+.5-w/2)/7,(Y+1)/7],[(X+.5+w/2)/7,(Y+1-h)/7],[1,1,1]);origin();continue}
+   shade(q.x,q.y,q.k===COIN?.5:.8);out=items
+   if(q.k===COIN)stand(COIN,q.x,q.y,q.z+sin(t*4+q.m)*.08,1.25,{wide:max(.12,abs(cos(t*3.4+q.m*.16))),k:[1.06,1.05,1.03]})
+   else stand(q.k,q.x,q.y,q.z||.02,q.h)
+  }
+  for(const q of v.spots){out=spots;stand(q.i,q.x,q.y,.1,q.h,{cols:4,part:spotFit,wide:q.wide||1})}
+  if(v.police){origin();out=spots;const a=pos.a;stand(9,pos.x-cos(a)*3.3-sin(a)*v.police,pos.y+sin(a)*3.3-cos(a)*v.police,.02,1.75,{cols:4,part:spotFit,k:sin(t*26)>0?[1.25,.95,.95]:[.95,.95,1.25]})}
+  out=glow;origin();disc(pos.x,pos.y,.08,1.7,[0,0,0,.55]);disc(pos.x,pos.y,.08,1.2,[0,0,0,.5])
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)
+  flush(ROAD,glow)
+  gl.depthMask(true);gl.disable(gl.BLEND)
+  gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.uniform1f(U.cut,.35)
+  gl.uniform1f(U.close,6.5);fixedSheet(SPOTS);fixedSheet(ITEMS);gl.uniform1f(U.close,2.6);flush(SPOTS,spots);flush(ITEMS,items)
+  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+  // 내 차는 그림으로 겹쳐 놓는다.
+  const Z=HIGH-jump,z=BACKWARD*FP+Z*SP
+  return [w/2+F*drift/z,cy+F*(Z*FP-BACKWARD*SP)/z,2.12*F/z]
  }
- function draw(w,h,pos,t,path,people,cars,bump,police,lean){
-  const {x,y,a}=pos,u=sin(a),v=cos(a),f=min(h*.87,w*1.25),back=8,high=5
-  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  gl.uniform3f(eye,x-u*back,y-v*back,high);gl.uniform4f(lens,u,v,2*f/w,2*f/h)
-  bind(fixed)
-  for(const q of chunks){
-   const X=q.x-x,Y=q.y-y,F=X*u+Y*v
-   if(F>=-42&&F<119&&abs(X*v-Y*u)<42+max(0,F+42)*w/(2*f))gl.drawArrays(gl.TRIANGLES,q.start,q.count)
-  }
-  data.length=0
-  for(const n of nodes){
-   const X=n.x*S,Y=n.y*S
-   if(abs(X-x)+abs(Y-y)>95)continue
-   const lights=light(n.x,n.y,t)
-   for(let d=0;d<4;d++)if(inside(step(n,d))){
-    origin(X,Y,d*pi/2)
-    const j=['red','yellow','green'].indexOf(lights[d%2])
-    box(-4.8,7.26,5.51-.68*j,.53,.12,.5,['#ff272b','#ffdb30','#3aff93'][j])
-   }
-  }
-  origin()
-  for(const p of places){
-   const X=p.x*S+(p.x===6?10:-10),Y=p.y*S+(p.y===6?10:-10)
-   const active=path.length&&same(p,path[path.length-1])
-   box(X,Y,7,.42,.42,22,active?'#fffa80':colors[p.i])
-   round(X,Y,13+sin(t*3),.05,1.7,2,active?'#ffff68':colors[p.i])
-  }
-  for(let i=1;i<path.length;i++){
-   const n=path[i-1],d=direction(n,path[i]);origin(n.x*S,n.y*S,d*pi/2)
-   for(let y=4;y<48;y+=8)if(y!==20||!hole(n,d))for(const r of [1,.68]){
-    const z=.065+(1-r)*.03,k=r===1?'#00eee9':'#edffff'
-    face([2-1*r,y,z],[2+1*r,y,z],[2,y+2*r,z],null,k,0,1.2+.25*sin(t*5))
-   }
-  }
-  origin()
-  for(const p of people){
-   const {x,y,kid}=p,H=kid?1.25:1.72
-   round(x,y,.04,.46,0,0,'#414856')
-   for(const i of [-1,1])box(x+i*.15,y+.13*i*sin(t*9),0,.16,.18,H*.4,dark)
-   round(x,y,H*.35,.37,.24,H*.41,kid?'#ffb42b':'#bb75cc')
-   round(x,y,H*.76,.23,.25,.32,'#ffca98');round(x,y,H*.76+.26,.29,.15,.2,kid?wood:white)
-   if(!kid)box(x+.38,y,0,.06,.06,.9,wood)
-  }
-  for(const b of cars)car(b.x,b.y,b.a,b.k)
-  if(police)car(x-2.7*v-u*police,y+2.7*u-v*police,a,white,0,true,t)
-  roll=lean*.07;car(x,y,a,'#ff683f',bump,false,t,true);roll=0
-  bind(live);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,data.length/8)
-  const Z=high-.77-bump+lean*.028,depth=back*.92106+Z*.38942
-  return [w/2-.4*f/depth,h/2+f*(Z*.92106-back*.38942)/depth,1.48*f/depth]
- }
- return {draw,close(){gl.deleteTexture(tex);gl.deleteBuffer(fixed);gl.deleteBuffer(live);gl.deleteProgram(program)}}
+ return {draw,close(){tex.forEach(t=>gl.deleteTexture(t));fixed.forEach(b=>gl.deleteBuffer(b));gl.deleteBuffer(live);gl.deleteProgram(program)}}
 }
-// 차선 중심을 따라가다 모퉁이에서 부드럽게 잇는다.
-function position(n,d,m,lane=2.15){
- const [u,v]=D[d]
- return {x:n.x*S+u*m+v*lane,y:n.y*S+v*m-u*lane,a:d*pi/2}
-}
+
 Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog',song:'wave',
- how:'손가락을 좌우로 끌어 운전해요. 빨간불에는 멈춤을 꾹 눌러요. 90초 동안 세 곳까지 가 볼까요?',
- logic:{route,light,offRoute,score,places,houses,position},
+ how:'손가락을 좌우로 끌어 차선을 바꾸고 별을 모아요. 파란 길을 따라가면 손님이 기뻐해요. 빨간불에는 멈춤을 꾹!',
+ logic:{route,light,places,people,event,position,bend,S},
  start(stage,api){
-  const {make,signal,me}=api,root=make('div','trip'),view=make('canvas','town')
-  let total=0,used=0,fines=0,over=false,scene
-  function finish(line='함께 달려서 즐거웠어!'){
-   if(over)return
-   over=true;scene?.close();root.remove()
-   api.end({score:total,line,more:{used:min(100,Math.ceil(used-1e-8)),fines}})
-  }
-  function button(label,fn,cls){
-   const b=api.button(label,fn,cls)
-   b.onpointerdown=()=>api.tone(620,85)
-   return b
-  }
-  stage.append(root)
-  try{
-   const gl=view.getContext('webgl',{antialias:true,alpha:true})
-   if(!gl)throw Error()
-   scene=world(gl)
-  }catch(e){
-   root.append(make('p','noGL','이 기기에서는 3D 마을을 열 수 없어요. WebGL을 켜 주세요.'),button('그만 운전하기',()=>finish('다음에 같이 달려요!')))
-   return
-  }
-  signal.addEventListener('abort',()=>{if(!over)scene.close()},{once:true})
-  view.onwebglcontextlost=()=>finish('마을 화면이 쉬고 있어요. 다음에 또 만나요!')
-  const pet=api.animal(me.species,'idle',60),seat=make('div','seat'),dash=make('div','dash'),nav=make('b','nav'),meter=make('span'),map=make('canvas','map'),msg=make('div','notice')
-  const brake=button('멈춤',()=>{},'stop'),fast=button('빠르게',()=>{},'fast'),quit=button('그만 운전하기',()=>finish(),'quit')
-  const menu=make('div','dest'),grid=make('div','spots'),gas=button('기름 넣기 (10 크레딧)',fill,'fill')
-  const friend=api.pets?.find(p=>p.name&&p.name!==me.name)
-  const name=p=>p.i===8&&friend?friend.name+'네 집':p.name
-  const pad=make('div','pad'),clock=make('b','seconds'),lamp=make('div','lamp')
-  seat.append(pet);dash.append(map,nav,meter);pad.append(fast,brake)
-  root.append(view,seat,dash,pad,quit,clock,lamp,msg,gas,menu)
-  map.width=map.height=144
-  const ctx=map.getContext('2d'),held=new Map(),keys=new Set(),visited=[]
-  let fuel=api.fuel??100,busy=false,t=0,n={x:3,y:3},d=0,m=0,lane=2.15,path=[],goal,clean=true,mode='pick'
-  let stop=0,slow=0,wrong=0,alert=0,speed=0,passed=false,waiting=false,turn=null,choice=0,steer=0,atPump=false
-  let pos=position(n,d,m),width=0,height=0,dirty=true
-  function say(line,seconds=2){msg.textContent=line;alert=seconds}
-  async function fill(){
-   if(busy||over)return
-   busy=true;gas.disabled=true
-   try{
-    const value=await api.refuel?.()
-    if(over||signal.aborted)return
-    if(Number.isFinite(value)){fuel=max(0,min(100,value));api.chime();say('기름이 '+fuel+'만큼 있어요!')}
-    else say('지금은 기름을 넣을 수 없어요')
-   }catch{say('잠시 뒤에 다시 눌러 봐요')}
-   finally{busy=false;gas.disabled=false;dirty=true;gas.hidden=mode==='pick'?fuel>=20&&(!same(n,places[6])||fuel>=100):!atPump}
-  }
-  function pick(){
-   mode='pick';menu.hidden=false;gas.hidden=fuel>=20&&(!same(n,places[6])||fuel>=100)
-   menu.replaceChildren(make('strong',null,visited.length?'다음엔 어디로 갈까요?':'어디로 갈까요?'),grid)
-   grid.replaceChildren()
-   for(const p of places){
-    if(visited.includes(p))continue
-    const b=button('',()=>go(p),'spot')
-    b.style.setProperty('--paint',colors[p.i])
-    b.append(make('i','mark m'+p.i,['♥','ABC','★','♣','✚','☸','P','◆','♥'][p.i]),make('span',null,name(p)))
-    grid.append(b)
+  const {make,signal,me}=api,root=make('div','trip'),view=make('canvas','view')
+  stage.append(root);root.append(view,make('p','wait','거리를 꾸미고 있어요…'))
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches
+  const button=(label,fn,cls)=>{const b=api.button(label,fn,cls);b.onpointerdown=()=>api.tone(620,85);return b}
+  function sorry(){if(signal.aborted)return;root.replaceChildren(make('p','wait','이 기기에서는 거리를 열 수 없어요. 다른 게임을 해 볼까요?'),button('돌아가기',()=>api.end({score:0,line:'다음에 같이 달려요!'})))}
+  const dusk=random()<.4
+  Promise.all([...SHEETS,dusk?'road_sky_dusk':'road_sky_day'].map(load)).then(images=>{
+   if(signal.aborted)return
+   const gl=view.getContext('webgl',{antialias:true,alpha:false})
+   if(!gl)return sorry()
+   const scene=world(gl,images,dusk)
+   play(scene)
+  }).catch(sorry)
+
+  function play(scene){
+   let over=false
+   signal.addEventListener('abort',()=>{if(!over)scene.close()},{once:true})
+   view.onwebglcontextlost=()=>finish('거리가 쉬고 있어요. 다음에 또 만나요!')
+   root.querySelector('.wait').remove()
+   // 화면 물건
+   const car=make('div','mine'),seats=[make('div','rider'),make('div','rider two')],pet=api.animal(me.species,'idle',100),talk=make('div','talk')
+   seats[0].append(pet);car.append(make('i','body'),...seats,make('i','trunk'),make('i','lamps'),talk)
+   const clock=make('b','left'),guide=make('div','guide'),arrow=make('i','arrow'),where=make('b'),far=make('span'),lamp=make('div','signal'),msg=make('div','notice')
+   guide.append(arrow,where,far)
+   for(const k of ['red','yellow','green'])lamp.append(make('i',k))
+   const dash=make('div','dash'),map=make('canvas','map'),speedo=make('b','speed'),fuelBar=make('div','fuel'),fuelIn=make('i')
+   fuelBar.append(fuelIn,make('span',null,'기름'));dash.append(map,speedo,fuelBar)
+   const brake=button('멈춤',()=>{},'stop'),turbo=button('',()=>{},'turbo'),horn=button('빵빵',()=>{},'horn')
+   turbo.append(make('b',null,'터보'),make('small',null,'별 12개'))
+   const menu=make('div','dest'),grid=make('div','spots'),gas=button('기름 넣기 (10 크레딧)',fill,'fill'),rush=make('div','rush')
+   root.append(rush,car,clock,guide,lamp,dash,horn,turbo,brake,msg,menu)
+   map.width=map.height=168
+   const ctx=map.getContext('2d'),held=new Map(),keys=new Set(),visited=[]
+   const friend=api.pets?.find(p=>p.name&&p.name!==me.name),name=p=>p.i===8&&friend?friend.name+'네 집':p.name
+   const LIMIT=100,BONUS=45
+   let total=0,used=0,fines=0,t=0,limit=LIMIT,mode='pick',fuel=api.fuel??100,busy=false
+   let n={x:3,y:3},d=2,m=22,lane=lanes[1],aim=lane,push=0,turn=null,path=[],goal,clean=true,passed=false
+   let speed=0,charge=0,boost=0,chain=0,stop=0,slow=0,lost=0,hit=0,jump=0,rise=0,alert=0,waiting=0,greenAt=-9,lastLight='',lastTick=99
+   let pos=position(n,d,m,lane),cam=pos.a,drift=0,wide=0,width=0,height=0,shown=0,rider
+   const edges=new Map()
+
+   // 길 하나에 놓인 별과 장애물
+   function edge(a,b){
+    const id=a.x+','+a.y+','+b
+    if(!edges.has(id)){
+     const kind=event(a,b),e={n:a,d:b,kind,stars:[],holes:[],cones:[]},add=(m,x,z=.5)=>e.stars.push({m,x,z})
+     let l=floor(random()*3),x=lanes[l]
+     const avoid=kind==='work'||kind==='bus'?2:-1,holes=[(a.x+a.y+b)%3,(a.x+a.y+b+1)%3]
+     if(kind==='hole')e.holes=[{m:48,x:lanes[holes[0]]},{m:74,x:lanes[holes[1]]}]
+     if(kind==='work')e.cones=[44,49,54,59,64].map((m,i)=>({m,x:8.5-(i?0:.1),k:i?CONE:GATEBAR,h:i?.85:1.25}))
+     if(kind==='bus')e.bus={m:62,x:8.9}
+     if(kind==='walk')e.gran={x:12.6,k:random()<.55?0:random()<.5?1:2,state:0}
+     for(let m=26,i=0;m<S-34;m+=4.2,i++){
+      if(i%5===0){
+       const ok=[0,1,2].filter(q=>abs(q-l)<2&&q!==avoid&&!e.holes.some(h=>abs(h.x-lanes[q])<1&&h.m>m-6&&h.m<m+24))
+       l=ok[floor(random()*ok.length)]??1
+      }
+      x+=(lanes[l]-x)*.55
+      const near=abs(m-S/2)
+      if(kind==='walk'&&near<9)continue
+      if(kind==='bump'&&m>S/2&&m<S/2+17){add(m,x,2.7-((m-S/2-8)/8)**2*1.5);continue}
+      add(m,x)
+     }
+     edges.set(id,e)
+    }
+    return edges.get(id)
    }
-   if(visited.length)menu.append(button('그만 운전하기',()=>finish()))
-   if(!gas.hidden)menu.append(gas)
-   root.classList.add('choosing')
-  }
-  function go(p){
-   if(busy||mode!=='pick')return
-   goal=p;path=route(n,p);d=direction(n,path[1]);pos=position(n,d,0);m=0;lane=2.15;choice=0;turn=null
-   clean=true;passed=waiting=false;mode='drive';menu.hidden=true;gas.hidden=true;root.append(gas)
-   root.classList.remove('choosing');pet.set('idle');say(name(p)+' 출발!');dirty=true
-  }
-  function points(...args){total=score(total,...args);api.points(total)}
-  function arrive(){
-   clear();visited.push(goal);points(true,clean);mode='rest';speed=0;pet.set('love');api.chime(5);api.confetti()
-   say(name(goal)+' 도착!  +'+(clean?80:60),1.6)
-   api.later(()=>{
+   const around=()=>{
+    const next=step(n,d),list=[edge(n,d)]
+    for(const k of [d,(d+1)%4,(d+3)%4])if(inside(step(next,k)))list.push(edge(next,k))
+    return list
+   }
+   // 다른 차들
+   const cars=[]
+   function place(q,first){
+    for(let tries=0;tries<6;tries++){
+     const i=min(path.length-2,floor(random()*4)),with_=random()<.6,a=with_?path[i]:path[i+1],b=with_?path[i+1]:path[i]
+     if(!a||!b)return false
+     const o={n:a,d:direction(a,b),m:14+random()*(S-45),x:lanes[floor(random()*3)]},p=position(o.n,o.d,o.m,o.x)
+     if(hypot(p.x-pos.x,p.y-pos.y)<(first?38:150))continue
+     if(event(o.n,o.d)==='bus'&&o.x>8||event(o.n,o.d)==='work'&&o.x>8)o.x=lanes[1]
+     if(cars.some(c=>c!==q&&c.at&&hypot(c.at.x-p.x,c.at.y-p.y)<11))continue
+     const pick=random()
+     Object.assign(q,o,{to:o.x,turn:null,at:p,k:pick<.08?6:floor(random()*9),base:7+random()*3.5,v:8,done:false,near:0});return true
+    }
+    q.at=null;return false
+   }
+   for(let i=0;i<20;i++)cars.push({at:null})
+   function traffic(dt){
+    const u=sin(pos.a),g=cos(pos.a)
+    for(const q of cars){
+     if(!q.at){place(q);continue}
+     const next=step(q.n,q.d),red=light(next.x,next.y,t)[q.d%2]!=='green'
+     let want=q.base
+     if(!q.turn&&q.m<STOP-2&&red)want=min(want,Math.sqrt(max(0,STOP-4-q.m)*7))
+     for(const o of cars)if(o!==q&&o.at&&!o.turn&&same(o.n,q.n)&&o.d===q.d&&abs(o.x-q.x)<1.6&&o.m>q.m&&o.m-q.m<14)want=min(want,max(0,(o.m-q.m-7)*1.2))
+     if(same(q.n,n)&&q.d===d&&abs(q.x-lane)<1.6&&m>q.m&&m-q.m<13)want=min(want,max(0,(m-q.m-6)*1.2))
+     const e=edges.get(q.n.x+','+q.n.y+','+q.d)
+     if(e?.gran?.state===1&&q.m<S/2-3)want=min(want,Math.sqrt(max(0,S/2-6-q.m)*7))
+     if((e?.bus||e?.cones.length)&&q.x>7&&q.m<66&&q.m>20)q.to=lanes[1]
+     q.v+=max(-14*dt,min(5*dt,want-q.v));q.stop=want<q.v-.3||q.v<.5
+     q.x+=max(-3*dt,min(3*dt,q.to-q.x))
+     if(q.turn){
+      q.turn.s+=q.v*dt;const r=q.turn.s/q.turn.long
+      q.at=q.turn.at(min(1,r))
+      if(r>=1){q.n=step(q.n,q.d);q.d=q.turn.out;q.m=TURN;q.turn=null}
+     }else{
+      q.m+=q.v*dt
+      if(q.m>=S-TURN&&q.m<S-TURN+3&&!inside(step(next,q.d)))q.turn=bend(q.n,q.d,q.x,[(q.d+1)%4,(q.d+3)%4].find(k=>inside(step(next,k))))
+      if(q.m>=S){q.m-=S;q.n=next}
+      q.at=position(q.n,q.d,q.m,q.x)
+     }
+     const X=q.at.x-pos.x,Y=q.at.y-pos.y,f=X*u+Y*g,r=X*g-Y*u
+     if(f<-30||hypot(X,Y)>330){place(q);continue}
+     q.f=f;q.r=r;q.way=sin(q.at.a)*u+cos(q.at.a)*g
+    }
+   }
+   function say(line,seconds=1.8){msg.textContent=line;msg.classList.remove('in');void msg.offsetWidth;msg.classList.add('in');alert=seconds}
+   function chat(line){talk.textContent=line;talk.classList.add('on');api.later(()=>{if(talk.textContent===line)talk.classList.remove('on')},2600)}
+   function points(v){total=max(0,total+v);api.points(total)}
+   const plus=(v,label,x=.5,y=.5)=>{points(v);api.pop(label?label+' +'+v:'+'+v,x,y,!!label)}
+
+   // 엔진 소리: 빠를수록 높다.
+   const sound=api.audio,engine=sound&&(()=>{
+    try{
+     const o=sound.createOscillator(),o2=sound.createOscillator(),f=sound.createBiquadFilter(),g=sound.createGain()
+     o.type='sawtooth';o2.type='triangle';f.type='lowpass';f.frequency.value=420;g.gain.value=0
+     o.connect(f);o2.connect(f);f.connect(g);g.connect(sound.destination);o.start();o2.start()
+     signal.addEventListener('abort',()=>{try{o.stop();o2.stop()}catch{}},{once:true})
+     return {run(){const on=mode==='drive'&&!over&&api.loud(),v=46+speed*3.6,T=sound.currentTime;o.frequency.setTargetAtTime(v,T,.08);o2.frequency.setTargetAtTime(v*1.5,T,.08);f.frequency.setTargetAtTime(300+speed*34,T,.1);g.gain.setTargetAtTime(on?.035+speed*.0011:0,T,.1)}}
+    }catch{}
+   })()
+   function finish(line='함께 달려서 즐거웠어!'){
     if(over)return
-    if(visited.length===3||t>=90)finish('오늘도 멋진 드라이브였어!')
-    else pick()
-   },1650)
-  }
-  function clear(){held.clear();keys.clear();steer=choice=0}
-  api.onpause=clear
-  window.addEventListener('blur',clear,{signal})
-  root.onpointerdown=e=>{
-   if(over||mode!=='drive'||e.button!==0)return
-   const b=e.target.closest('button')
-   if(b&&b!==fast&&b!==brake)return
-   if(!b)api.tone(350,60)
-   held.set(e.pointerId,{b,x:e.clientX,value:0});e.target.setPointerCapture(e.pointerId)
-  }
-  root.onpointermove=e=>{
-   const o=held.get(e.pointerId)
-   if(o&&!o.b)o.value=max(-1,min(1,(e.clientX-o.x)/42))
-  }
-  root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>held.delete(e.pointerId)
-  for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
-   if(over||mode!=='drive'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))return
-   e.preventDefault()
-   if(type==='keyup')keys.delete(e.code)
-   else if(!e.repeat){keys.add(e.code);api.tone(440,65)}
-  },{signal})
-  const traffic=[0,1,2,4,5,6].map((x,i)=>({n:{x,y:i%2?6:0},d:i%2?2:0,m:i*6,k:colors[i]}))
-  function others(dt,people){
-   return traffic.map(b=>{
-    const a=step(b.n,b.d),p=position(b.n,b.d,b.m),red=light(a.x,a.y,t)[0]!=='green'
-    const near=q=>Math.hypot(q.x-p.x,q.y-p.y)<5
-    if(!(red&&b.m>=37.8&&b.m<38.5)&&!people.some(near)&&!(near(pos)&&(pos.y-p.y)*D[b.d][1]>0))b.m+=dt*5
-    if(b.m>=S){b.m-=S;b.n=a;if(!inside(step(a,b.d)))b.d=(b.d+2)%4}
-    return {...p,k:b.k}
+    over=true;engine?.run();scene.close();root.remove()
+    api.end({score:total,line,more:{used:min(100,Math.ceil(used-1e-8)),fines}})
+   }
+   async function fill(){
+    if(busy||over)return
+    busy=true;gas.disabled=true
+    try{
+     const value=await api.refuel?.()
+     if(over||signal.aborted)return
+     if(Number.isFinite(value)){fuel=max(0,min(100,value));api.chime();say('기름이 '+Math.round(fuel)+'만큼 있어요!')}
+     else say('지금은 기름을 넣을 수 없어요')
+    }catch{say('잠시 뒤에 다시 눌러 봐요')}
+    finally{busy=false;gas.disabled=false;if(mode==='pick')pick()}
+   }
+   function pick(){
+    mode='pick';menu.hidden=false;root.classList.add('choosing')
+    grid.replaceChildren()
+    const here=step(n,d)
+    for(const p of places){
+     if(visited.includes(p)||same(p,here)&&m>40)continue
+     const b=button('',()=>go(p),'spot'),pic=make('i','pic');pic.style.backgroundPosition=(p.i%4)/3*100+'% '+floor(p.i/4)/3*100+'%'
+     b.append(pic,make('span',null,name(p)));grid.append(b)
+    }
+    menu.replaceChildren(make('strong',null,visited.length?'다음 손님은 어디로 갈까요?':'어디로 모셔다드릴까요?'),grid)
+    const station=visited.at(-1)?.i===6
+    if(fuel<20||station&&fuel<100)menu.append(gas)
+    if(visited.length)menu.append(button('오늘은 여기까지',()=>finish()))
+   }
+   function go(p){
+    if(busy||mode!=='pick')return
+    goal=p;const next=step(n,d);path=[n,...route(next,p,d)];if(path.length<3&&m>GATE-4)path=[n,...route(next,p,d)]
+    clean=true;mode='drive';menu.hidden=true;root.classList.remove('choosing')
+    // 손님: 식구의 동물이나 마을 친구가 옆자리에 탄다.
+    const others=(api.pets||[]).filter(q=>q.species&&q.name!==me.name),guest=others[visited.length]||{species:(api.species||[]).filter(s=>s!==me.species&&s!=='whale'&&s!==rider)[floor(random()*7)]||'rabbit'}
+    rider=guest.species;seats[1].replaceChildren(api.animal(rider,'idle',100));api.cry(rider);chat(errands[p.i])
+    if(!shown)cars.forEach(q=>place(q,true))
+    say(name(p)+' 출발!')
+   }
+   function clear(){held.clear();keys.clear();push=0;aim=lane}
+   api.onpause=clear
+   window.addEventListener('blur',clear,{signal})
+   function arrive(){
+    clear();visited.push(goal);mode='rest'
+    const v=60+(clean?20:0);points(v);api.chime(5);api.confetti(.5,.4,30);pet.set('love')
+    say(name(goal)+' 도착! +'+v,2);chat(clean?'길을 정말 잘 찾네요!':'고마워요!')
+    if(visited.length<3){limit+=BONUS;api.later(()=>api.pop('시간 +'+BONUS+'초',.5,.22,true),500)}
+    api.later(()=>{
+     if(over)return
+     pet.set('idle');if(visited.length===3)finish('손님 셋을 모두 모셔다드렸어! 최고의 운전사야!');else pick()
+    },2100)
+   }
+   root.onpointerdown=e=>{
+    if(over||mode!=='drive'||e.button)return
+    const b=e.target.closest('button')
+    if(b===turbo)fire()
+    else if(b===horn)honk()
+    else{held.set(e.pointerId,{b,x:e.clientX,from:aim});try{e.target.setPointerCapture(e.pointerId)}catch{}}
+   }
+   root.onpointermove=e=>{
+    const o=held.get(e.pointerId)
+    if(o&&!o.b){o.last=e.clientX;const want=o.from+(e.clientX-o.x)*17/max(320,min(width,620));aim=max(1.5,min(9.2,want));push=want-aim}
+   }
+   root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{const o=held.get(e.pointerId);held.delete(e.pointerId);if(o&&!o.b)push=0}
+   for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
+    if(over||mode!=='drive'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB'].includes(e.code))return
+    e.preventDefault()
+    if(type==='keyup')keys.delete(e.code)
+    else if(!e.repeat){keys.add(e.code);if(e.code==='ArrowUp')fire();if(e.code==='KeyB')honk()}
+   },{signal})
+   function fire(){
+    if(charge<1||boost>0||stop)return
+    charge=0;boost=3.2;[262,392,523,784].forEach((f,i)=>api.tone(f,220,{type:'sawtooth',gain:.07,at:api.audio&&api.audio.currentTime+i*.06}))
+    say('터보!',1);chat('우와아아!')
+   }
+   function honk(){
+    api.tone(392,260,{type:'square',gain:.07});api.tone(494,260,{type:'square',gain:.07})
+    for(const q of cars)if(q.at&&!q.turn&&q.way>.7&&q.f>0&&q.f<34&&abs(q.r)<2){
+     const list=lanes.filter(x=>abs(x-q.x)>2&&abs(x-q.x)<4&&!cars.some(o=>o!==q&&o.at&&same(o.n,q.n)&&o.d===q.d&&abs(o.x-x)<1.5&&abs(o.m-q.m)<9))
+     if(list.length){q.to=list[floor(random()*list.length)];q.base=7}
+    }
+   }
+   function trip(why){chain=0;hit=1.2;points(-3);api.thud();say(why,1.3);if(!calm)root.animate?.([{translate:'0 0'},{translate:'-5px 3px'},{translate:'5px -2px'},{translate:'0 0'}],{duration:220})}
+
+   const needed=i=>{const a=path[i],b=path[i+1],q=path[i+2];return q?(direction(b,q)-direction(a,b)+4)%4:0}
+   const laneFor=rel=>rel===1?lanes[2]:rel===3?lanes[0]:lanes[1]
+   // 바닥의 파란 안내 길
+   function carpet(){
+    const list=[];let i=0,at=m+5,from=null
+    if(turn){for(let s=turn.s+4;s<turn.long;s+=2.5)list.push(turn.at(s/turn.long));i=1;at=TURN;from=turn.x}
+    for(;i<path.length-1&&list.length<44;i++){
+     const a=path[i],b=direction(a,path[i+1]),last=i===path.length-2,rel=needed(i),x=laneFor(rel),start=from??lanes[1],kind=event(a,b)
+     const end=last?GATE+3:rel?S-TURN:S+TURN-1
+     for(;at<end&&list.length<44;at+=2.5){
+      let X=mix(mix(start,lanes[1],smooth(18,36,at)),x,smooth(S-52,S-32,at));if(!rel)X=mix(start,lanes[1],smooth(18,36,at))
+      list.push(position(a,b,at,X))
+     }
+     if(last)break
+     if(rel){const q=bend(a,b,x,(b+rel)%4);for(let s=0;s<q.long&&list.length<44;s+=2.5)list.push(q.at(s/q.long));at=TURN;from=x}
+     else{at=TURN;from=lanes[1]}
+    }
+    return list
+   }
+   function advance(dt){
+    const hands=[...held.values()],halt=hands.some(o=>o.b===brake)||keys.has('Space')||keys.has('ArrowDown')
+    brake.classList.toggle('on',halt);root.classList.toggle('braking',halt||speed<.3)
+    const key=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
+    if(key){const want=aim+key*dt*11;aim=max(1.5,min(9.2,want));push=want!==aim?key*2:0}else if(!hands.some(o=>!o.b))push=0
+    for(const k of ['stop','slow','lost','hit','boost'])({stop:()=>stop=max(0,stop-dt),slow:()=>slow=max(0,slow-dt),lost:()=>lost=max(0,lost-dt),hit:()=>hit=max(0,hit-dt),boost:()=>boost=max(0,boost-dt)})[k]()
+    const next=step(n,d),last=same(next,goal),color=last||passed?'':light(next.x,next.y,t)[d%2],line=STOP-m,rel=needed(0),e=edge(n,d)
+    const u=sin(pos.a),g=cos(pos.a),F=q=>{const X=q.x-pos.x,Y=q.y-pos.y;return [X*u+Y*g,X*g-Y*u]}
+    // 앞사람
+    const walkers=crowd(),ahead=walkers.map(q=>[q,...F(q)]).filter(([q,f,r])=>f>0&&f<40&&abs(r)<3.1+(q.gran?1.2:0))
+    const close=ahead.some(([,f])=>f<speed*speed/44+5.2)
+    let want=boost?28:16.5
+    if(slow)want=min(want,5)
+    if(rel&&m<S-TURN&&(rel===1?lane>6.5:lane<4.1))want=min(want,Math.sqrt(100+max(0,S-TURN-m)*16))
+    if(turn)want=min(want,11)
+    if(halt){
+     boost=0;let room=999
+     if(color==='red'||color==='yellow')if(line>0&&line<60)room=line-1.2
+     for(const q of cars)if(q.at&&q.way>.7&&q.f>0&&abs(q.r)<1.8)room=min(room,q.f-(q.k===6?9:6.5))
+     for(const [,f] of ahead)room=min(room,f-6)
+     want=room<46?min(want,10,Math.sqrt(max(0,room)*9)):0
+     if(want<.9)want=0
+    }
+    if(close){
+     want=0;boost=0
+     const q=ahead[0][0]
+     if(!halt&&speed>3&&!q.told){q.told=true;if(q.gran)q.gran.told=true;chain=0;points(-3);api.oops();say(q.k===0?'할머니가 먼저예요!':'사람이 먼저예요!')}
+    }else if(!alert&&speed>5&&ahead.some(([q,f])=>q.gran||color!=='red'&&f<28))say(ahead[0][0].k===0?'할머니가 건너셔요. 멈춤!':'사람이 건너요. 멈춤!',1)
+    if(stop||busy)want=0
+    if(!passed&&color==='red'&&fines>=5&&line<3&&line>=0)want=0
+    speed+=max(-(close||stop?46:halt?24:13)*dt,min((boost?24:9)*dt,want-speed));speed=max(0,speed)
+    // 신호를 기다리다 바로 출발하면 로켓 출발
+    if(color!==lastLight){if(color==='green'&&lastLight==='red'&&line>-1&&line<14&&speed<1){greenAt=t;api.tone(880,140);say('초록불! 출발!',1.2)}lastLight=color}
+    if(t-greenAt<.9&&!halt&&line<14&&line>-4&&!boost){greenAt=-9;boost=1.3;plus(5,'로켓 출발!',.5,.42);api.tone(660,200,{type:'sawtooth',gain:.07})}
+    // 나아가기
+    const before=m,dist=min(speed*dt,fuel*35)
+    used+=dist/35;fuel=max(0,fuel-dist/35)
+    const grip=min(1,speed/5)*(jump>.05?.4:1),move=max(-11*dt*grip,min(11*dt*grip,(aim-lane)*min(1,dt*9)))
+    if(turn){
+     turn.s+=dist;const r=turn.s/turn.long
+     if(r<1)pos=turn.at(r)
+     else{const over=turn.s-turn.long;n=next;d=turn.out;m=TURN+over;lane=turn.x;aim=max(1.5,min(9.2,lane));for(const o of held.values())if(!o.b){o.x=o.last??o.x;o.from=aim}path.shift();passed=false;lastLight='';turn=null;pos=position(n,d,m,lane);return drift_(dt,0)}
+     return drift_(dt,0)
+    }
+    m+=dist;lane+=move
+    // 튀어오르기
+    if(e.kind==='bump'&&before<S/2-1&&m>=S/2-1){api.thud();if(speed>11){rise=speed>20?8.4:6.6;plus(3,'폴짝!',.5,.45);chat('하늘을 날았어요!')}else rise=1.6}
+    if(rise||jump>0){jump+=rise*dt;rise-=15*dt;if(jump<=0){if(rise<-3)api.thud();jump=0;rise=0}}
+    // 별
+    for(const q of e.stars)if(!q.got&&abs(q.m-m-.6)<1.5+dist&&abs(q.x-lane)<1.55&&(q.z<1||jump>.25||q.z<1.7)){
+     q.got=true;chain++;const was=charge;charge=boost?charge:min(1,charge+1/12);points(chain>=20?3:chain>=10?2:1)
+     api.tone(523.25*2**([0,2,4,7,9,12,14,16,19,21,24][min(10,chain%11)]/12),110,{type:'triangle',gain:.13})
+     if(chain%10===0)api.pop('별 '+chain+'개 콤보!',.5,.36,true)
+     if(was<1&&charge===1){api.chime(3);say('터보가 가득 찼어요!',1.4)}
+    }
+    // 길 위의 것
+    if(!hit&&jump<.3){
+     for(const h of e.holes)if(before<h.m&&m>=h.m-.4&&abs(lane-h.x)<1.05){slow=1.1;trip('덜컹! 맨홀이에요')}
+     for(const h of e.cones)if(!h.out&&abs(m+1.2-h.m)<1.6&&abs(lane-h.x)<1.55){h.out=t;h.dir=random()<.5?-1:1;speed*=.6;trip('콩! 공사 중이에요');break}
+     if(e.bus&&e.bus.m-m>0&&e.bus.m-m<7.6&&abs(lane-e.bus.x)<2.1){speed=2;aim=min(aim,lanes[1]);lane-=dt*6;trip('버스가 서 있어요')}
+    }
+    for(const q of cars){
+     if(!q.at||q.way===undefined)continue
+     if(q.way>.7&&!hit&&q.f>0&&q.f<(q.k===6?7.4:4.9)&&abs(q.r)<1.75&&speed>q.v){speed=max(0,q.v-3);m-=.3;q.v+=3;trip('콩! 앞차를 피해요');q.done=true}
+     else if(q.way>.7&&q.f>0)q.was=true
+     else if(q.was&&q.f<-.5){q.was=false;if(!q.done&&speed>q.v+3&&abs(q.r)<4.6){q.done=true;plus(2,abs(q.r)<2.9?'아슬아슬 추월!':'추월!',q.r<0?.3:.7,.5)}}
+    }
+    // 할머니를 기다려 드리면 인사를 받는다.
+    if(e.gran){
+     const q=e.gran;if(q.state===0&&S/2-m<56&&m<S/2)q.state=1
+     if(q.state===1){if(speed<1.5&&S/2-m<22&&S/2-m>0)q.kind=true;if(q.x<-.8){q.state=2;if(q.kind&&!q.told){plus(10,'고마워요!',.5,.42);api.chime(2)}}}
+    }
+    // 신호
+    if(!passed&&m>=STOP&&!last){
+     passed=true
+     if(color==='red'){fines++;stop=2.2;boost=0;speed=0;chain=0;api.oops();say('신호 위반! 벌금 3 크레딧',2.2)}
+     else if(color==='green'){points(5)}
+    }
+    if(last&&m>=GATE){pos=position(n,d,m,lane);return arrive()}
+    // 모퉁이: 알맞은 차선에 있거나 바깥으로 더 끌면 돈다.
+    if(before<S-TURN&&m>=S-TURN&&!last){
+     const can=k=>inside(step(next,(d+k)%4))
+     let way=rel===1&&lane>6.5||rel===3&&lane<4.1?rel:push>.9&&can(1)?1:push<-.9&&can(3)?3:0
+     if(!can(way))way=rel||(can(1)?1:3)
+     if(way!==rel){
+      clean=false;lost=2.4;say('길을 다시 찾을게요',1.8);api.tone(300,200)
+      const out=(d+way)%4,q=step(next,out);path=[n,next,...route(q,goal,out)]
+     }else if(rel){points(3);api.tone(740,90)}
+     if(way){turn=bend(n,d,lane,(d+way)%4);turn.s=m-(S-TURN)}
+    }
+    pos=turn?turn.at(turn.s/turn.long):position(n,d,m,lane)
+    if(m>=S){n=next;path.shift();m-=S;passed=false;lastLight=''}
+    if(fuel<.00001){mode='tow';say('기름이 다 됐어요! 견인차가 와요',3);api.later(()=>finish('견인차와 함께 집으로 돌아왔어요!'),2400)}
+    drift_(dt,move/dt)
+   }
+   function drift_(dt,side){
+    const gap=((pos.a-cam+3*pi)%(2*pi)+2*pi)%(2*pi)-pi;cam+=gap*min(1,dt*5.5)
+    drift+=((turn?0:(lane-lanes[1])*(width>height?.38:.16))+(calm?0:side*.13+gap*1.5)-drift)*min(1,dt*7);wide+=((calm?0:boost?1:0)-wide)*min(1,dt*5)
+    const tilt=max(-9,min(9,side*.75+gap*16));car.style.setProperty('--tilt',tilt.toFixed(2)+'deg')
+   }
+   // 건널목 사람들: 차가 빨간불일 때만 건넌다.
+   const told=new Map()
+   function crowd(){
+    const list=[]
+    for(const e of around())if(e.gran&&e.gran.x>-12.6)list.push({...position(e.n,e.d,S/2-.1,e.gran.x),k:e.gran.k,h:[1.58,1.7,1.35][e.gran.k],gran:e.gran,told:e.gran.told,lane:e.gran.x})
+    const a=step(n,d)
+    for(let b=0;b<4;b++){
+     if(!inside(step(a,(b+2)%4)))continue
+     const k=(t+a.x*3+a.y*5)%12,late=b%2?k:k-6
+     // 내가 돌아 들어갈 길은 비워 둔다.
+     if(path[2]&&needed(0)&&b===(direction(path[1],path[2])+2)%4)continue
+     if(late<.3||late>5.9)continue
+     const id=a.x+','+a.y+','+b+','+floor((t+a.x*3+a.y*5)/12)
+     for(const [i,kind] of [[0,2],[1,3],[2,5]].slice(0,1+(a.x+a.y+b)%3)){
+      const q={...position(a,b,-14.2+i*.5,11.5-late*4+i*1.1),k:kind,h:kind===5?1.75:1.36}
+      if(abs(11.5-late*4+i*1.1)<11.5)list.push(Object.defineProperty(q,'told',{get:()=>told.has(id),set:()=>told.set(id,1)}))
+     }
+    }
+    for(const q of list){const X=q.x-pos.x,Y=q.y-pos.y;q.flip=cos(q.a)*cos(cam)+sin(q.a)*sin(cam)>0}
+    return list
+   }
+   function scenery(){
+    const list=[]
+    for(const e of around()){
+     const at=(q,x=q.x)=>position(e.n,e.d,q.m,x)
+     for(const q of e.holes)list.push({...at(q),k:HOLE})
+     for(const q of e.cones){const r=q.out?t-q.out:0;if(r<1.2)list.push({...at({m:q.m+r*9},q.x+r*6*(q.dir||0)),k:q.k,h:q.h,z:r?max(0,r*5-r*r*6):.02})}
+     for(const q of e.stars)if(!q.got)list.push({...at(q),k:COIN,z:q.z,m:q.m})
+    }
+    return list
+   }
+   function buildings(){
+    const list=[]
+    for(const p of places){
+     const last=goal===p&&path.length>1?direction(path.at(-2),path.at(-1)):-1
+     if(hypot(p.x*S-pos.x,p.y*S-pos.y)>380)continue
+     if(last>=0&&mode!=='pick'){const a=path.at(-2);list.push({...position(a,last,GATE+2,19.5),i:p.i,h:11},{...position(a,last,GATE+1,HALF/2),i:10,h:7.4,wide:1.05})}
+     else list.push({x:p.x*S+(p.x===6?-1:1)*19,y:p.y*S+(p.y===6?-1:1)*19,i:p.i,h:10})
+    }
+    return list
+   }
+   const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
+   function panel(){
+    const left=max(0,Math.ceil(limit-t));text(clock,left+'초');clock.classList.toggle('few',left<=10)
+    if(left<=10&&left<lastTick&&left>0){api.tone(700,70)}lastTick=left
+    const rel=needed(0),next=path[1],last=next&&same(next,goal),away=max(0,(path.length-2)*S+GATE-m)
+    const there=rel?S-TURN-m:0
+    arrow.className='arrow a'+(last?0:rel)+(rel&&there<60?' soon':'')
+    text(where,last?'거의 다 왔어요':rel===1?'앞에서 오른쪽':rel===3?'앞에서 왼쪽':'곧장 가요')
+    text(far,rel&&there<110?there<12?'지금 돌아요':Math.ceil(there/10)*10+' m 앞':name(goal)+' '+Math.ceil(away/10)*10+' m')
+    guide.classList.toggle('lost',lost>0)
+    const color=next&&!last&&!passed?light(next.x,next.y,t)[d%2]:'';lamp.className='signal '+color
+    lamp.classList.toggle('near',color==='red'&&STOP-m<48)
+    if(color==='red'&&STOP-m<42&&STOP-m>22&&!alert&&speed>6)say('빨간불! 멈춤을 꾹 눌러요',1)
+    text(speedo,String(Math.round(speed*3.6)));fuelIn.style.width=fuel+'%';fuelBar.classList.toggle('few',fuel<20)
+    turbo.style.setProperty('--full',Math.round(charge*100)+'%');turbo.classList.toggle('ready',charge>=1);turbo.classList.toggle('fire',boost>0)
+    rush.classList.toggle('on',boost>0&&!calm)
+    const M=168,K=(M-24)/6/S,px=x=>12+x*K,py=y=>M-12-y*K
+    ctx.fillStyle='#16283b';ctx.fillRect(0,0,M,M);ctx.lineCap=ctx.lineJoin='round'
+    ctx.beginPath();for(let i=0;i<7;i++){ctx.moveTo(px(i*S),py(0));ctx.lineTo(px(i*S),py(6*S));ctx.moveTo(px(0),py(i*S));ctx.lineTo(px(6*S),py(i*S))}
+    ctx.strokeStyle='#4b6076';ctx.lineWidth=5;ctx.stroke()
+    ctx.beginPath();ctx.moveTo(px(pos.x),py(pos.y));for(const p of path.slice(1))ctx.lineTo(px(p.x*S),py(p.y*S));ctx.strokeStyle='#36b7ff';ctx.lineWidth=8;ctx.stroke()
+    if(goal){ctx.fillStyle='#ffcf4a';ctx.beginPath();ctx.arc(px(goal.x*S),py(goal.y*S),9,0,7);ctx.fill()}
+    ctx.save();ctx.translate(px(pos.x),py(pos.y));ctx.rotate(pos.a);ctx.fillStyle='white';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,10);ctx.lineTo(0,5);ctx.lineTo(-9,10);ctx.fill();ctx.restore()
+   }
+   api.score('0점');path=[n,step(n,d)];goal=places[1];pick()
+   let chatAt=12
+   api.every(ms=>{
+    if(over)return
+    const w=root.clientWidth,h=root.clientHeight
+    if(!w||!h)return
+    if(width!==w||height!==h){
+     width=w;height=h;const ratio=min(devicePixelRatio||1,1.6,Math.sqrt(1100000/(w*h)))
+     view.width=Math.round(w*ratio);view.height=Math.round(h*ratio)
+    }
+    if(alert>0&&(alert-=ms/1000)<=0){msg.textContent='';alert=0}
+    let left=ms
+    while(left>0){
+     const dt=min(left,34)/1000;left-=dt*1000
+     if(mode==='drive'){
+      t+=dt;traffic(dt);advance(dt)
+      for(const e of around())if(e.gran?.state)e.gran.x-=dt*2.3
+      if(over)return
+      if(t>=limit&&mode==='drive')return finish('시간이 다 됐어! 다음엔 더 멀리 가 보자!')
+      if(t>chatAt&&speed>8){chatAt=t+11+random()*8;chat(['바람이 시원해요!','저기 별이 있어요!','운전 정말 잘하네요!','거리가 참 예뻐요!','조금만 더 가면 돼요!'][floor(random()*5)])}
+     }else if(mode==='rest'||mode==='tow'){
+      t+=0;speed=max(0,speed-dt*14);if(m+speed*dt<S-TURN-1&&!turn){m+=speed*dt;lane+=(lanes[1]-lane)*min(1,dt*2);aim=lane;pos=position(n,d,m,lane)}drift_(dt,0)
+     }
+    }
+    engine?.run()
+    if((shown+=ms)>90||mode!=='drive'){shown=1;if(goal)panel()}
+    const police=stop>.2?max(-.4,(stop-1.5)*14):0
+    const [x,y,size]=scene.draw({w,h,pos,cam,t:t+(mode==='drive'?0:performance.now()/1000%600),wide,drift,jump,guide:mode==='drive'?carpet():[],lost:lost>0,
+     cars:[...cars.filter(q=>q.at).map(q=>({...q.at,k:q.k,stop:q.stop})),...around().filter(e=>e.bus).map(e=>({...position(e.n,e.d,e.bus.m,e.bus.x),k:6,stop:true}))],
+     people:mode==='pick'?[]:crowd(),things:scenery(),spots:buildings(),police})
+    car.style.transform='translate('+x.toFixed(1)+'px,'+(y-(slow?abs(sin(t*30))*4:0)).toFixed(1)+'px) scale('+(size/200).toFixed(4)+')'
    })
   }
-  function walk(){
-   const people=[]
-   for(const a of nodes){
-    if(abs(a.x*S-pos.x)+abs(a.y*S-pos.y)>65)continue
-    const k=(t+a.x*3+a.y*5)%12,j=k<6?1:0
-    for(const dir of [j,j+2]){
-     if(!inside(step(a,(dir+2)%4)))continue
-     const kid=(a.x+a.y+dir)%3!==0
-     for(let i=0;i<(kid?2:1);i++){
-      const p=position(a,dir,-6,(k%6)*2-5.5-i*.8)
-      if(Math.hypot(pos.x-p.x,pos.y-p.y)>3.1)people.push({...p,kid})
-     }
-    }
-   }
-   return people
-  }
-  function advance(dt,people,cars){
-   const hands=[...held.values()],halt=hands.some(o=>o.b===brake)||keys.has('Space')||keys.has('ArrowDown')
-   const quick=hands.some(o=>o.b===fast)||keys.has('ArrowUp')
-   brake.classList.toggle('on',halt);fast.classList.toggle('on',quick)
-   steer=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))||hands.find(o=>o.value)?.value||0
-   const next=step(n,d),color=light(next.x,next.y,t)[d%2]
-   if(m>24&&abs(steer)>.55)choice=Math.sign(steer)
-   lane+=(2.15+(m<32?steer*1.14:0)-lane)*min(1,dt*7)
-   stop=max(0,stop-dt);slow=max(0,slow-dt);wrong=max(0,wrong-dt)
-   const ahead=(q,len)=>{
-    const X=q.x-pos.x,Y=q.y-pos.y,r=X*D[d][0]+Y*D[d][1]
-    return r>0&&r<len&&abs(X*D[d][1]-Y*D[d][0])<2.2
-   }
-   const walker=people.find(p=>ahead(p,14)),danger=people.some(p=>ahead(p,5.6)),blocked=cars.some(p=>ahead(p,5.5)&&p.a===d*pi/2)
-   if(walker&&!alert)say(walker.kid?'친구들이 건너요':'할머니가 건너셔요',.8)
-   if(danger&&!waiting&&!halt&&speed>0&&!stop){points(false,false,0,1);say('조심!');api.thud()}
-   waiting=danger
-   speed=halt||stop||danger||blocked||busy?0:slow?2:quick?9.6:4.8
-   if(!passed&&color==='red'&&fines>=5&&m+dt*speed>=38.2){speed=0;if(!alert)say('초록불을 기다려요',1)}
-   const before=m,dist=min(dt*speed,fuel*12)
-   m+=dist;used+=dist/12;fuel=max(0,fuel-dist/12)
-   if(hole(n,d)&&before<20&&m>=20&&abs(lane-2.25)<.92){slow=1.45;points(false,false,0,1);say('덜컹! 살짝 비켜 가요');api.thud()}
-   if(!passed&&m>=38.2){
-    passed=true
-    if(color==='red'){
-     fines++;stop=2.3;speed=0;say('신호 위반! 벌금 3 크레딧',2.3);api.oops()
-     
-    }else if(color==='green'){points(false,false,1);api.tone(825,100)}
-   }
-   if(!turn&&m>=43&&!same(next,goal)){
-    const want=direction(next,path[2]),tryDir=(d+choice+4)%4
-    const out=!choice&&want===(d+2)%4?want:inside(step(next,tryDir))?tryDir:want
-    const delta=(out-d+4)%4
-    turn={out,angle:(delta===3?-1:delta)*pi/2,from:position(n,d,43),to:position(next,out,0)}
-    if(offRoute(path.slice(1),step(next,out))){
-     clean=false;wrong=2;say('길을 다시 찾을게요');path=[n,next,...route(step(next,out),goal)]
-    }
-   }
-   pos=position(n,d,m,lane)
-   if(turn){
-    const {from,to,angle}=turn,r=min(1,(m-43)/5),q=r*r*(3-2*r)
-    pos={x:from.x+(to.x-from.x)*r,y:from.y+(to.y-from.y)*r,a:d*pi/2+angle*q}
-   }
-   if(m>=S){
-    n=next;path.shift();m-=S;passed=false;choice=0
-    if(fuel>.00001&&same(n,goal)){pos=position(n,d,0);return arrive()}
-    d=turn?.out??d;turn=null
-   }
-   atPump=!speed&&(same(n,places[6])&&m<12||same(next,places[6])&&m>34)
-   gas.hidden=!atPump
-   if(fuel<.00001){
-    mode='tow';speed=0;say('견인차예요! 기름이 다 됐네요. 같이 가요!',3)
-    api.later(()=>finish('견인차와 함께 집으로 돌아왔어요!'),2400)
-   }
-  }
-  function panel(){
-   const next=path[1],dir=path[2]?(direction(next,path[2])-d+4)%4:0
-   const line=(next?['↑ 곧장','↱ 앞에서 오른쪽','↶ 돌아가기','↰ 앞에서 왼쪽'][dir]:'도착')+'\n'+name(goal)
-   if(nav.textContent!==line)nav.textContent=line
-   nav.classList.toggle('lost',wrong>0)
-   const text=Math.round(speed*3.6)+' km/h · 기름 '+Math.ceil(fuel)+'\n신호 위반 '+fines+' · '+visited.length+'/3곳'
-   if(meter.textContent!==text)meter.textContent=text
-   clock.textContent=Math.ceil(max(0,90-t))+'초'
-   const color=next&&!passed?light(next.x,next.y,t)[d%2]:''
-   lamp.textContent=({red:'● 멈춰요',yellow:'● 천천히',green:'● 가요'})[color]||''
-   lamp.className='lamp '+color
-   ctx.fillStyle='#203856';ctx.fillRect(0,0,144,144)
-   ctx.beginPath()
-   for(let i=12;i<=132;i+=20){ctx.moveTo(i,12);ctx.lineTo(i,132);ctx.moveTo(12,i);ctx.lineTo(132,i)}
-   ctx.strokeStyle='#627890';ctx.lineWidth=4;ctx.stroke()
-   ctx.beginPath();ctx.moveTo(12+pos.x*20/S,132-pos.y*20/S)
-   for(const p of path.slice(1))ctx.lineTo(12+p.x*20,132-p.y*20)
-   ctx.lineWidth=7;ctx.strokeStyle='#43f6c1';ctx.stroke()
-   ctx.fillStyle='#ffd55b';ctx.fillRect(goal.x*20+5,125-goal.y*20,14,14)
-   ctx.fillStyle='white';ctx.beginPath();ctx.arc(12+pos.x*20/S,132-pos.y*20/S,8,0,2*pi);ctx.fill()
-  }
-  api.score('0점');pick()
-  let people=[],cars=[],refresh=0
-  api.every(ms=>{
-   if(over)return
-   const w=root.clientWidth,h=root.clientHeight
-   if(!w||!h)return
-   if(width!==w||height!==h){
-    width=w;height=h;dirty=true
-    const ratio=min(devicePixelRatio||1,1.5,Math.sqrt(850000/(w*h)))
-    view.width=Math.round(w*ratio);view.height=Math.round(h*ratio)
-   }
-   if(alert>0&&(alert-=ms/1000)<=0){msg.textContent='';alert=0}
-   if(mode!=='drive'&&!dirty)return
-   dirty=false
-   while(ms>0&&mode==='drive'){
-    const dt=min(ms,40)/1000;ms-=dt*1000;t=min(90,t+dt)
-    people=walk();cars=others(dt,people);advance(dt,people,cars)
-    if(t>=90&&mode==='drive')return finish('함께 마을을 누볐어! 다음에 또 가자!')
-   }
-   if(goal&&(t>=refresh||mode!=='drive')){panel();refresh=t+.09}
-   const bump=slow>1.05?abs(sin(slow*27))*.22:0
-   const lean=turn?Math.sign(turn.angle):steer
-   const [x,y,size]=scene.draw(w,h,pos,t,path,people,cars,bump,stop>.3?max(.2,(stop-1.35)*5):0,lean)
-   seat.style.transform='translate('+x+'px,'+y+'px) rotate('+(-lean*5)+'deg) scale('+size/60+')'
-  })
  }
 })
 })()
-
-
-
-
-
