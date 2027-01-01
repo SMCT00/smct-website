@@ -115,12 +115,12 @@ function open(id){
  const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
-  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,level:hooks.level?.(),speak,call:hooks.call,
+  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
   every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
   // 끝: 점수를 남기고 함께 기뻐한다. 점수가 없는 놀이는 score를 빼고 부른다.
-  end({score:n,unit='점',line='재미있었어! 고마워!',species=api.me.species}={}){
+  end({score:n,unit='점',line='재미있었어! 고마워!',species=api.me.species,more}={}){
    if(signal.aborted||api.over)return
    api.over=true;song.speed(1);song.low(true)
    const best=n!=null&&n>api.best,box=make('div','gameEnd'),pet=animal(species,'love',Math.min(190,stage.clientHeight*.3))
@@ -130,7 +130,7 @@ function open(id){
    const row=make('div','row');row.append(button('한 번 더',()=>open(id),'primary'),button('다른 게임',close));box.append(row)
    stage.append(box);confetti(stage,.5,.35,best?34:20);[523,659,784,1047].forEach((f,i)=>later(()=>tone(f,i<3?160:420,{type:'triangle',gain:.2}),i*120));later(()=>api.cry(species),420)
    // 받은 크레딧은 서버가 정해서 알려 준다.
-   Promise.resolve(hooks.done?.(id,n)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{})
+   Promise.resolve(hooks.done?.(id,n,more)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{})
   }}
  now={id,stop,api,song}
  if(g.song!==false)song.play(g.song||id)

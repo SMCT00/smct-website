@@ -824,7 +824,7 @@ function gameList(){
  }))
 }
 globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
- best:id=>lists.games?.[id]||0,names:E.species,call:api,level:()=>lists.learn?.level,done:async(id,score)=>{let c;await run(async()=>{await save('game',{id,score});c=lists.credit});return c},closed:()=>{if(P)route()}})
+ best:id=>lists.games?.[id]||0,names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
  for(let i=0;i<5;i++)box.append(icon('pet'))
