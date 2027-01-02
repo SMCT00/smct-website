@@ -9,6 +9,7 @@ import {day,status,roster,talk,study,lesson} from './team.js'
 import {match,deal,ASK} from './match.js'
 import {steps} from './steps.js'
 import {shop,clinic,gift,give,pay} from './shop.js'
+import {life,weigh,garage} from './life.js'
 import {park,MENU} from './park.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
 import {dayKey,tend,later,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
@@ -607,7 +608,7 @@ async function route(r,env){
  }
  const LOCKED='엄마 아빠의 허락이 필요해요.'
  const pass=(x,what)=>{check(x.allow?.[what]>t,403,LOCKED);delete x.allow[what]}
- let asked
+ let asked,out={}
  await change(x=>{
   const p=x.pet,q=E.tick(p,t),f=friend(x,b.id)
   switch(path){
@@ -661,6 +662,7 @@ async function route(r,env){
     x.pet=result.pet;grow(x,t)
     const did1={feed:b.type==='간식'?'snack':'feed',wash:'wash',clean:'clean',pet:'pet',play:{산책:'walk',공놀이:'ball',간지럼:'tickle',개인기:'trick'}[b.type||'공놀이']}[b.action]
     if(did1)mark(x,t,did1)
+    if(!q.rest)weigh(x,did1)
     if(b.action==='feed')did(x,t,'feed')
     if(b.action==='feed')moment(x,'feed','처음 '+(b.type||'밥')+' 먹은 날',t)
     if(b.action==='play')moment(x,'play','처음 같이 놀았던 날 · '+(b.type||'공놀이'),t)
@@ -698,7 +700,8 @@ async function route(r,env){
     for(const o of [q,...(x.family||[]).map(m=>m.pet)])Object.assign(o,{tz:b.tz,area:b.area})
     x.pet=q
     break
-   case 'shop':shop(x,b,t,check);if(b.op==='feed'){mark(x,t,'snack');grow(x,t)}break
+   case 'life':out=life(x,b,t,check);if(b.op==='stroll')mark(x,t,'walk');if(b.op==='brush'||b.op==='salon')mark(x,t,'wash');grow(x,t);break
+   case 'shop':shop(x,b,t,check);if(b.op==='feed'){weigh(x,'snack');mark(x,t,'snack');grow(x,t)}break
    case 'clinic':clinic(x,b,t,dayKey(t,p.tz),check);break
    // 게임 한 판: 함께 놀아서 즐겁다. 져도 나빠지는 것은 없다.
    case 'game':
@@ -708,7 +711,8 @@ async function route(r,env){
     if(b.score!==undefined)x.games={...x.games,[b.id]:Math.max(x.games?.[b.id]||0,b.score)}
     earn(x,b.id,b.score||0,t)
     // 운전 게임: 쓴 기름과 신호 위반 벌금(한 번에 3, 많아야 다섯 번).
-    if(b.id==='drive'){const n=(v,most)=>Number.isInteger(v)&&v>=0?Math.min(v,most):0,fine=n(b.fines,5)*3;x.fuel=Math.max(0,(x.fuel??100)-n(b.used,100));if(fine){give(x,-fine);x.credit.fine=fine}else delete x.credit.fine}
+    if(b.id==='drive'){const n=(v,most)=>Number.isInteger(v)&&v>=0?Math.min(v,most):0,fine=n(b.fines,5)*3;x.fuel=Math.max(0,(x.fuel??100)-n(b.used,100));if(fine){give(x,-fine);x.credit.fine=fine}else delete x.credit.fine;garage(x,b)}
+    weigh(x,b.id)
     if(!q.passed){q.fun=Math.min(100,q.fun+10);q.love=Math.min(100,q.love+4);x.pet=q;grow(x,t);moment(x,'game','처음 같이 게임한 날',t);mark(x,t,'game');mark(x,t,'g_'+b.id);did(x,t,'game')}
     break
    case 'persona':check(typeof b.persona==='string'&&Object.hasOwn(E.personas,b.persona)&&!(me&&!me.adult&&b.persona==='tease'));p.persona=b.persona;break
@@ -759,7 +763,8 @@ async function route(r,env){
    }
    case 'sound':
     check(['cry','human'].includes(b.talk)&&['','m','f'].includes(b.sex))
-    x.pet.talk=b.talk;if(b.sex)x.pet.sex=b.sex;else delete x.pet.sex
+    // 나와 동물의 성별은 늘 같다. 우리 집 아이들이 함께 바뀐다.
+    x.pet.talk=b.talk;for(const o of [x.pet,...(x.family||[]).map(m=>m.pet)])if(b.sex)o.sex=b.sex;else delete o.sex
     break
    case 'voiceSettings':
     check(voices.includes(b.voice)&&Number.isSafeInteger(b.limit)&&b.limit>=0)
@@ -781,7 +786,7 @@ async function route(r,env){
   }
  })
  if(asked)tellParents(josa(me.name)+' 허락을 기다려요: '+({fare:'이별 준비',young:'회춘약',link:'사이트 바로가기'})[asked.what],'ask')
- return send({})
+ return send(out)
 }
 // 게임 크레딧: 끝까지 하면 5, 잘할수록 15까지 더. 하루에 200까지만 모인다. 돈으로는 살 수 없고, 저절로 줄지도 않는다.
 const SONGS=['walk','star','joy','wave','bells','cancan']

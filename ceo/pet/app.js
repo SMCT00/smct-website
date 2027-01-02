@@ -150,6 +150,7 @@ function hush(){const m=ear;if(m){m.abort();m.onend?.()}}
 function show(id){
  if(page!==id&&id!=='home'){hush();if(page==='home')silence()}
  if(session&&!['home','mini'].includes(id))endDialogue()
+ if(page!==id)globalThis.scrollTo?.(0,0)
  page=id
  if(id!=='heart')globalThis.Heart?.close()
  if(!['town','park','clinic','shop'].includes(id))globalThis.Town?.close()
@@ -310,6 +311,7 @@ function home(q){
  $('#daily').textContent=E.farewellDay(q,t)+'일째 · '+E.farewellLine(q,records('memory'),t)
  // 함께 논 날(하루 빠져도 줄지 않는다)과 지난 7일
  const dn=lists.days?.n||0,tz=q.tz??540
+ globalThis.Rooms?.home($('#daycare'))
  $('#streak').hidden=!dn
  if(dn){
   const dots=el('span',null,'dots');let on=0
@@ -932,7 +934,10 @@ function gameList(){
  if(!young()){const b=button('',()=>location.assign(away?'party':'party.html'),'game grown');b.append(el('span'));b.firstChild.append(el('strong','🔒 어른 모임 놀이'),el('small','만 19세 이상 · 비밀번호로 열어요'));$('#gameList').append(b)}
 }
 globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
- best:id=>lists.games?.[id]||0,fuel:()=>lists.fuel??100,own:id=>lists.items?.[id],car:()=>lists.car,shop:tab=>{Town.tab(tab);location.hash='shop'},refuel:async()=>{await save('shop',{op:'fuel'});return lists.fuel},names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{if(P)route()}})
+ best:id=>lists.games?.[id]||0,fuel:()=>lists.fuel??100,own:id=>lists.items?.[id],car:()=>lists.car,gear:()=>lists.gear,shop:tab=>{Town.tab(tab);location.hash='shop'},refuel:async()=>{await save('shop',{op:'fuel'});return lists.fuel},names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{globalThis.scrollTo?.(0,0);if(P)route()}})
+// 게임 조각은 집이 뜬 뒤에 받으므로 다 오면 목록을 다시 그린다.
+window.addEventListener?.('load',()=>{if(P&&page==='games')route()})
+globalThis.Rooms?.connect({save,run,notice,say:tell,pet:()=>P,data:()=>lists,time:now,look:()=>lookOf(P),sound:()=>$('#sound').checked,calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,shop:tab=>{Town.tab(tab);location.hash='shop'},closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
  for(let i=0;i<5;i++)box.append(icon('pet'))

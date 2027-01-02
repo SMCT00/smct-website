@@ -1,6 +1,6 @@
 // 아이템샵 물건 목록. 서버와 화면이 같은 표를 읽는다. 크레딧으로만 사고, 진짜 돈은 받지 않는다.
 ;(()=>{
-const kinds={food:'간식',hat:'모자',neck:'목걸이·스카프',back:'망토·날개',bed:'침대·가구',deco:'방 꾸미기',theme:'집 고치기',car:'자동차',song:'피아노 악보',help:'도우미'}
+const kinds={food:'간식',hat:'모자',neck:'목걸이·스카프',back:'망토·날개',bed:'침대·가구',deco:'방 꾸미기',home:'살림',toy:'장난감',gear:'자동차 부품',theme:'집 고치기',car:'자동차',song:'피아노 악보',help:'도우미'}
 // slot: 몸이나 방에서 놓이는 자리. 한 자리에 하나만 놓인다.
 const all={}
 const add=(kind,rows)=>{for(const [id,name,price,slot,more] of rows)all[id]={id,kind,name,price,slot:slot||kind,...more}}
@@ -42,10 +42,14 @@ add('deco',[["d_sunflower","해바라기 화분",60,"left"],["d_cactus","선인�
  ["d_bow","무지개 벽걸이",80,"wall"],["d_wreath","꽃 벽걸이",80,"wall"],["d_seapic","바다 그림 액자",100,"wall"]])
 // 자동차: 진짜 차 값 10만 원을 1 크레딧으로 셈했다. r 높이/너비, seat 좌석을 가리는 선, lamp 뒷등 자리(가로·세로 %), eco 기름 쓰는 정도, zip 힘
 add('car',[['car_light','노란 경차',150,'car',{r:.865,seat:.29,lamp:[12,47],eco:.7,zip:.9}],['car_small','하늘색 소형차',210,'car',{r:.85,seat:.28,lamp:[13,46],eco:.8,zip:.95}],['car_truck','파란 짐차',230,'car',{r:.885,seat:.3,lamp:[7,50],eco:1.2,zip:.85}],['car_mid','하얀 승용차',330,'car',{r:.758,seat:.23,lamp:[19,42],eco:1,zip:1.05}],['car_suv','초록 사륜구동차',450,'car',{r:.981,seat:.28,lamp:[9,43],eco:1.35,zip:1.05}],['car_ev','은빛 전기차',550,'car',{r:.694,seat:.24,lamp:[14,39],eco:.45,zip:1.25}],['car_lux','검은 고급차',950,'car',{r:.738,seat:.24,lamp:[7,50],eco:1.3,zip:1.2}],['car_sport','주황 스포츠카',1500,'car',{r:.629,seat:.23,lamp:[20,45],eco:1.5,zip:1.45}],['car_super','청록 슈퍼카',4000,'car',{r:.554,seat:.27,lamp:[27,46],eco:1.8,zip:1.7}]])
+// 살림은 방을 둘러볼 때 놓는 자리에 들어간다. 부품은 어느 차에나 달린다(eco 기름, zip 힘, grip 차선 옮기는 힘).
+add('home',[['t_white','하얀 변기',90,'toilet'],['t_gold','금빛 변기',400,'toilet'],['k_white','거울 세면대',110,'sink'],['k_wood','나무 세면대',50,'sink'],['r_silver','은빛 냉장고',180,'fridge'],['r_sky','하늘색 냉장고',200,'fridge'],['p_rice','전기밥솥',70,'cook'],['p_gama','가마솥과 아궁이',150,'cook'],['u_tub','거품 욕조',190,'tub']])
+add('toy',[['y_house','이층 장난감 집',160,'toybox'],['y_disc','하늘색 원반',40,'toybox'],['y_feather','깃털 낚싯대',50,'toybox'],['y_bubble','비눗방울 막대',40,'toybox'],['y_rope','줄다리기 밧줄',40,'toybox'],['y_kite','노란 연',60,'toybox'],['y_jump','줄넘기',30,'toybox']])
+add('gear',[['w_strong','튼튼한 바퀴',80,'tire',{eco:.9,grip:1.1}],['w_snow','눈길 바퀴',120,'tire',{grip:1.25}],['w_race','경주용 바퀴',200,'tire',{grip:1.45}],['e_small','은빛 엔진',120,'engine',{zip:.1}],['e_blue','파란 엔진',220,'engine',{zip:.2}],['e_gold','금빛 엔진',380,'engine',{zip:.35}]])
 const redCar={id:'car_red',name:'빨간 지붕 열린 차',r:.783,seat:.295,lamp:[17,54],eco:1,zip:1}
 // 피아노 악보: 가락은 game_piano.js에 같은 이름표로 있다.
 add('song',[['s_birthday','생일 축하 노래 악보',30],['s_butter','나비야 악보',30],['s_jacques','자크 형제의 종소리 악보',30],['s_row','노를 저어라 악보',30],['s_yankee','양키 두들 악보',40],['s_saints','성자들의 행진 악보',40],['s_clementine','클레멘타인 악보',40],['s_susanna','오 수재너 악보',50],['s_oldlang','작별(올드 랭 사인) 악보',50],['s_silent','고요한 밤 악보',50],['s_home','즐거운 나의 집 악보',50],['s_cradle','브람스 자장가 악보',60],['s_green','그린슬리브즈 악보',60],['s_minuet','미뉴에트 사장조 악보',70],['s_spring','비발디 봄 악보',70],['s_largo','신세계 교향곡 라르고 악보',80],['s_swan','백조의 호수 악보',80]])
-const wears=['hat','neck','back'],spots=['bed','left','right','rug','hang','wall','theme']
+const wears=['hat','neck','back'],spots=['bed','left','right','rug','hang','wall','theme','toilet','sink','fridge','cook','tub','toybox']
 // 먹고 싶은 간식: 사는 곳 시각 아침 9시부터 저녁 9시까지 세 시간마다, 절반쯤은 하나를 떠올린다.
 // 서버와 화면이 같은 답을 내도록 아이와 날짜로만 정한다. 못 먹어도 나빠지는 것은 없다.
 const foods=Object.values(all).filter(i=>i.kind==='food')
@@ -57,6 +61,6 @@ function crave(p,t,had){
  let n=2166136261;for(const c of p.id+slot)n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^n>>>15,2246822519)>>>0
  return n%100<50?{id:foods[(n>>>8)%foods.length].id,slot,late:((h-9)%3*60+d.getUTCMinutes())>=40}:null
 }
-globalThis.Items={crave,kinds,all,wears,spots,GIFT:300,ADOPT:100,FUEL:10,redCar,car:id=>Object.hasOwn(all,id)&&all[id].kind==='car'?all[id]:redCar,of:id=>Object.hasOwn(all,id)?all[id]:null,
+globalThis.Items={crave,kinds,all,wears,spots,GIFT:300,ADOPT:100,FUEL:10,redCar,tune:(c,g={})=>{const a=all[g.tire]||{},b=all[g.engine]||{};return {...c,eco:c.eco*(a.eco||1),zip:c.zip+(b.zip||0),grip:a.grip||1}},car:id=>Object.hasOwn(all,id)&&all[id].kind==='car'?all[id]:redCar,of:id=>Object.hasOwn(all,id)?all[id]:null,
  img:id=>'img/'+(/^car_/.test(id)?id:/^s_/.test(id)?'sheet':'item_'+id)+'.webp'}
 })()

@@ -1,0 +1,19 @@
+/* 카드 찾기·양치·미용실·3D 방이 열리는 큰 화면 */
+#rooms{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--bg,#fff8ec)}#rooms[hidden]{display:none}body.inRoom{overflow:hidden}
+.roomTop{display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff8ec;color:#402719}.roomTop button{min-height:44px;padding:6px 18px}.roomTop strong{font-size:19px}
+.roomBox{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain}
+.giftCard{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%;padding:16px;text-align:center;box-sizing:border-box}.giftCard h2{margin:0;word-break:keep-all}
+#daycare{display:grid;gap:8px;margin:10px 0}#daycare .row{gap:8px}#daycare button{min-height:46px;padding:6px 15px;font-size:16px}#daycare .ill{background:#ffd9cf;color:#5b1e0e;border-color:#f08a6c}#daycare .due button{background:#e5f4ff;color:#17354d;border-color:#9ccbee}#daycare .plump{font-size:16px;align-self:center}
+.loo{position:absolute;z-index:4;left:50%;bottom:24%;width:min(42%,40cqh);transform:translateX(-50%);filter:drop-shadow(0 6px 5px #40271955);animation:looIn .35s ease-out}.loo.hut{width:min(58%,60cqh);bottom:25%}#scene.peeing #touch{transition:opacity .3s}#scene.peeing:has(.hut) #touch{opacity:0}
+@keyframes looIn{from{opacity:0;transform:translate(-50%,20px)}}
+#townMore{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}#townMore button{flex:1 1 150px;min-height:54px}
+@media(prefers-reduced-motion:reduce){.loo{animation:none}}
+
+/* 받은 조각들이 이 큰 화면 안에 꼭 맞게 */
+#rooms .hunt{min-height:100%}#rooms .hunt:has(.hunt-scroll){height:100%}#rooms .hunt-scroll{height:100%}#rooms .hunt-world{width:max(100%,150cqh)}.roomBox{container-type:size}
+#rooms .roomTop[hidden]{display:none}#rooms:has(.roomTop[hidden]){grid-template-rows:minmax(0,1fr)}#rooms .room3d{height:100%}
+#rooms section,#rooms footer,#rooms header{margin:0;max-width:none}#rooms .roomTop button{background:#f2dfc2;color:#402719;border-color:#d9bd94}
+#rooms .caring{min-height:100%;width:100%;max-width:none;margin:0;border:0;border-radius:0;background:#fbfdf6;color:#21382f;display:grid;align-content:center;justify-items:center}#rooms .caring>*{width:min(100%,670px)}#rooms .care-tray{background:none;color:inherit;border:0;text-align:center;padding:10px 0}#rooms .care-hint{font-size:17px;color:#21382f}#rooms .care-end{min-height:52px;min-width:160px;background:#f0a63a;color:#40240b;border:0;font-weight:700}
+.r-pet .pet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:150px}
+@media(max-height:480px){#rooms .hunt-scroll{width:calc(100% - 168px)}#rooms .hunt-note{left:auto;right:6px;margin:0;width:156px;top:6px;bottom:6px;overflow:auto}#rooms .hunt-list{grid-template-columns:1fr 1fr}#rooms .hunt-bar{grid-template-columns:1fr}#rooms .hunt-foot{left:8px;right:auto;margin:0;width:auto;max-width:calc(100% - 184px)}}
+#notice{z-index:80}

@@ -4,6 +4,24 @@
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
 
+/pet/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/pet/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/pet/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/pet/party.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/pet/party.css
+  ! Cache-Control
+  Cache-Control: no-cache
+
 /pet/cheonji.apk
   Content-Type: application/vnd.android.package-archive
   Cache-Control: no-cache

@@ -95,3 +95,11 @@
 @media(prefers-reduced-motion:reduce){.stage.drive :is(.left,.arrow,.signal,.turbo,.notice){animation:none!important}}
 /* 가로 화면: 손잡이 판이 차를 가리지 않게 왼쪽에 둔다 */
 @media(orientation:landscape) and (max-height:480px){.stage.drive .stick{left:27%;top:calc(100% - 56px)}}
+/* 마음대로 돌아다니기: 내리는 단추와 견인차 */
+.stage.drive .trip :is(.stopBtn,.towBtn){position:absolute;left:50%;transform:translateX(-50%);min-height:48px;padding:6px 20px;border-radius:24px;font-size:18px;white-space:nowrap;z-index:2;box-shadow:0 4px 12px #0a1c2c66}
+.stage.drive .trip .stopBtn{top:272px;background:#fff6d8;color:#402719;border:3px solid #f5a623}.stage.drive .trip .towBtn{top:332px;background:#ff7a59;color:#2a0f06}
+.stage.drive .trip [hidden]{display:none}.stage.drive .choosing :is(.stopBtn,.towBtn){visibility:hidden}
+.stage.drive .dest p{margin:0;font-size:18px;color:#fff;word-break:keep-all}.stage.drive .dest .roam{width:100%;min-height:56px;font-size:20px;background:#ffcf4a;color:#402719}
+@media(max-height:480px){.stage.drive .trip .stopBtn{top:60px}.stage.drive .trip .towBtn{top:118px}}
+
+.stage.drive .dest{background-size:cover;background-position:50% 35%}

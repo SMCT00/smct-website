@@ -17,7 +17,7 @@ export function shop(x,b,t,check){
  const it=I.of(b.id);check(it||b.op==='fuel',404,'그 물건을 찾지 못했어요.')
  const mine=x.items??={},bag=x.bag??={}
  if(b.op==='buy'){
-  if(it.kind==='food'){check((bag[it.id]||0)<20,409,'스무 개까지만 담을 수 있어요.');pay(x,it.price,check);bag[it.id]=(bag[it.id]||0)+1;return}
+  if(it.kind==='food'){const most=x.room?.fridge?40:20;check((bag[it.id]||0)<most,409,most===40?'냉장고에는 마흔 개까지 들어가요.':'스무 개까지만 담을 수 있어요. 냉장고가 있으면 마흔 개까지 담아요.');pay(x,it.price,check);bag[it.id]=(bag[it.id]||0)+1;return}
   if(it.kind==='help'){
    const q=E.tick(x.pet,t);check(!q.passed&&!q.rest&&q.farewellAt==null,409,'지금은 맡길 수 없어요.')
    check(Math.max(t,q.fed||0)+it.days*D<=t+14*D,409,'두 주까지만 맡길 수 있어요.');pay(x,it.price,check);feeder(x,t,it.days);return
@@ -41,6 +41,7 @@ export function shop(x,b,t,check){
 }
 function wear(x,it,on){
  if(it.kind==='song')return
+ if(it.kind==='gear'){const g={...x.gear};if(on)g[it.slot]=it.id;else if(g[it.slot]===it.id)delete g[it.slot];x.gear=g;return}
  if(it.kind==='car'){if(on)x.car=it.id;else if(x.car===it.id)delete x.car;return}
  if(I.wears.includes(it.slot)){
   const all=x.wear??={},w={...all[x.pet.id]};if(on)w[it.slot]=it.id;else if(w[it.slot]===it.id)delete w[it.slot]

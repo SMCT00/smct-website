@@ -106,7 +106,7 @@ function close(){
 }
 // 화면을 가리거나 앱을 바꾸면 쉬게 한다: 게임은 api.paused를 보거나 onpause를 쓴다.
 document.addEventListener('visibilitychange',()=>{if(now){now.api.onpause?.(document.hidden);now.song.sync()}})
-function open(id){
+function open(id,opt){
  const g=list.get(id);if(!g)return
  close();unlock()
  const arena=document.querySelector('#arena'),stop=new AbortController(),signal=stop.signal
@@ -117,7 +117,7 @@ function open(id){
  const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),audible:()=>!!audio&&!quiet(),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
-  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,own:id=>!!hooks.own?.(id),car:hooks.car?.(),shop:tab=>{close();hooks.shop?.(tab)},songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
+  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,own:id=>!!hooks.own?.(id),car:hooks.car?.(),gear:hooks.gear?.(),opt,shop:tab=>{close();hooks.shop?.(tab)},songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
   every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},

@@ -95,3 +95,5 @@
 .wears.wears.wears.wears.wears.wears :is(.w-dark,.w-shade){filter:brightness(.42) saturate(1.15);opacity:.62;transition:none}
 .wears.wears.wears.wears.wears.wears .w-head{transition:none}
 .wears.wears.wears.wears.wears.wears :is(.w-neck,.w-robe){filter:drop-shadow(0 2px 2px #0005)}
+
+.townBox .placing .fur .f-show{width:min(56cqw,40cqh);left:50%;right:auto;translate:-50% 0;bottom:max(38cqh,250px)}.townBox .placing .f-straw,.f-bed.i-straw{opacity:.98}
