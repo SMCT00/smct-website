@@ -1,10 +1,10 @@
 // 마을 공원: 초대받은 식구와 친구만 들어온다. 모르는 사람은 들어올 길이 없다.
 // 나눈 이야기는 사흘, 많아야 여든 마디만 남고 이 마을에 있는 사람은 누구나 함께 본다.
-const KEY='park/now',FRESH=25000,KEEP=3*86400000
+const FRESH=25000,KEEP=3*86400000
 export const MENU={coffee:['커피',3],cocoa:['코코아',3],juice:['과일 주스',3],cookie:['쿠키',4],lunch:['도시락',8],cake:['케이크',8]}
 const here=(r,t)=>(r.players||[]).filter(p=>t-p.seen<FRESH)
 export async function park(store,update,who,b,t,check){
- const op=b?.op,old=await store.get(KEY),in_=old?.players?.find(p=>p.id===who.id)
+ const KEY='park/'+(who.house||'now'),op=b?.op,old=await store.get(KEY),in_=old?.players?.find(p=>p.id===who.id)
  if(op)check(['enter','leave','say','menu'].includes(op))
  const text=op==='say'?String(b.text??'').trim():''
  if(op==='say')check(text&&text.length<=200,400,'200자까지 쓸 수 있어요.')

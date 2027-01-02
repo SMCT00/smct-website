@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조"><link rel="apple-touch-icon" href="img/icon-192.png"><title>천지창조</title>
-<link rel="stylesheet" href="style.css?v=29e35590"><link rel="stylesheet" href="heart.css?v=29e35590"><link rel="stylesheet" href="town.css?v=29e35590"><link rel="stylesheet" href="game_piano.css?v=29e35590"><link rel="stylesheet" href="game_talent.css?v=29e35590"><link rel="stylesheet" href="game_drive.css?v=29e35590"><link rel="stylesheet" href="game_quiz.css?v=29e35590"><link rel="stylesheet" href="game_hide.css?v=29e35590"><link rel="stylesheet" href="game_block.css?v=29e35590"><link rel="stylesheet" href="game_beat.css?v=29e35590"><link rel="stylesheet" href="game_charade.css?v=29e35590"><link rel="stylesheet" href="game_match.css?v=29e35590"><link rel="stylesheet" href="game_drops.css?v=29e35590"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
+<link rel="stylesheet" href="style.css?v=f2f12ebc"><link rel="stylesheet" href="heart.css?v=f2f12ebc"><link rel="stylesheet" href="town.css?v=f2f12ebc"><link rel="stylesheet" href="game_piano.css?v=f2f12ebc"><link rel="stylesheet" href="game_talent.css?v=f2f12ebc"><link rel="stylesheet" href="game_drive.css?v=f2f12ebc"><link rel="stylesheet" href="game_quiz.css?v=f2f12ebc"><link rel="stylesheet" href="game_hide.css?v=f2f12ebc"><link rel="stylesheet" href="game_block.css?v=f2f12ebc"><link rel="stylesheet" href="game_beat.css?v=f2f12ebc"><link rel="stylesheet" href="game_charade.css?v=f2f12ebc"><link rel="stylesheet" href="game_match.css?v=f2f12ebc"><link rel="stylesheet" href="game_drops.css?v=f2f12ebc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="천지창조">
 </head>
 <body>
 <header><span id="brand">천지창조</span><nav hidden><a href="#home">집</a><a href="#town">마을</a><a href="#family">아이들</a><a href="#games">게임</a><a href="#memory">공부</a><a href="#story">기억</a><a href="#friends">AI</a><a href="#kids" id="kidsTab" hidden>육아</a><a href="#setup">설정</a></nav></header>
@@ -21,6 +21,7 @@
 </div></div>
 <main id="gate"><h2>친구의 집을 열고 있어요.</h2></main>
 <main id="join" hidden>
+<section id="pact" hidden></section>
 <div><div id="reel"></div><div id="pager" class="row"></div></div>
 <form id="intro" style="display:block">
 <b class="accent" id="chosen"></b>
@@ -126,8 +127,9 @@
 <label id="helloPick" hidden>동물이 먼저 건네는 안부 <select id="hello"><option value="0">받지 않기</option><option value="1">하루 한 번 (오후)</option><option value="2">하루 두 번 (아침·오후)</option></select></label>
 <small>밤에는 보내지 않아요. 조르는 말은 하지 않고, 방금 앱을 썼으면 보내지 않아요.</small></section>
 <section id="kin" hidden><h2>가족 초대 (식구 휴대폰·태블릿)</h2><p>식구마다 자기 집에서 따로 키워요. 초대를 만들어 카메라로 비추거나 링크를 보내면 그 기기에서 바로 열려요.</p>
-<form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="2">만 14~17세</option><option value="0">만 14세 미만</option></select>
+<form id="kinForm"><input id="kinName" required maxlength="16" placeholder="이름" aria-label="식구 이름"><input id="kinHouse" maxlength="16" placeholder="다른 집이면 집 이름 (예: 민수네)" aria-label="다른 집 이름"><select id="kinAdult" aria-label="나이"><option value="1">어른</option><option value="2">만 14~17세</option><option value="0">만 14세 미만</option></select>
 <label><input type="checkbox" id="kinShare"> 내 제미나이 같이 쓰기 (하루 40번까지, 요금은 내 열쇠로 나와요)</label><small id="kinYoung" hidden></small>
+<label id="kinMineBox" hidden><input type="checkbox" id="kinMine"> <span>내가 이 아이의 보호자예요. <a href="https://www.smct00.co.kr/pet/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>을 읽었고, 아이의 자료를 모으고 쓰는 데 동의해요.</span></label><small id="kinHouseNote" hidden></small>
 <button class="primary">초대 만들기</button></form>
 <div id="kinLink" hidden><b></b><div id="kinQR"></div><small>카톡이 없으면 휴대폰이나 태블릿 카메라로 이 그림을 비추고, 뜨는 주소를 누르세요.</small><div class="row"><input readonly aria-label="초대 링크"><button id="kinCopy" class="primary">복사</button></div><small>7일 안에 열어야 해요. 다른 사람에게 보이지 않게 그 식구에게만 보내세요.</small></div>
 <div id="kinList"></div></section>
@@ -148,6 +150,7 @@
 <p>앱으로 설치하려면 브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택하세요.</p>
 <section id="where" hidden><h2>노트북 없이 쓰기</h2><p></p><button></button></section>
 <section class="mine"><h2>다른 화면으로 보기</h2><div class="row"><a href="#watch">시계 보기</a><a href="#glass">안경 보기</a><span id="install"></span></div><p>안경 화면을 누르면 집으로 돌아와요.</p></section>
+<section id="mineData"><h2>내 자료와 개인정보</h2><p><a href="https://www.smct00.co.kr/pet/privacy.html" target="_blank" rel="noopener">개인정보 처리방침 보기</a></p><div id="quitBox" hidden><p></p><button id="quit" class="danger"></button></div></section>
 <section><h2>성장 미리보기</h2><p>나이를 움직여 봐도 실제 나이는 그대로예요.</p>
 <input type="range" id="age" min="0" max="39" value="3" aria-label="미리 볼 나이"><div id="example"></div></section>
 <section id="mythBox"><h2>환상의 동물</h2><p></p><div class="row"></div></section>
@@ -158,7 +161,7 @@
 <dialog><h2></h2><p></p><div class="row"></div></dialog>
 <dialog id="photo"><img alt=""><b></b><small></small><form method="dialog" class="row"><a class="call" href="#">사진 저장</a><button class="primary">닫기</button></form></dialog>
 <div role="status" id="notice"></div>
-<script src="engine.js?v=29e35590"></script>
-<footer>AI가 만든 말이에요. 틀릴 수 있어요.</footer>
-<script src="items.js?v=29e35590"></script><script src="wear.js?v=29e35590"></script><script src="face.js?v=29e35590"></script><script src="world.js?v=29e35590"></script><script src="grow.js?v=29e35590"></script><script src="film.js?v=29e35590"></script><script src="yard.js?v=29e35590"></script><script src="roam.js?v=29e35590"></script><script src="qr.js?v=29e35590"></script><script src="ear.js?v=29e35590"></script><script src="learn.js?v=29e35590"></script><script src="music.js?v=29e35590"></script><script src="games.js?v=29e35590"></script><script src="game_words.js?v=29e35590"></script><script src="game_drops.js?v=29e35590"></script><script src="game_hide.js?v=29e35590"></script><script src="game_block.js?v=29e35590"></script><script src="game_beat.js?v=29e35590"></script><script src="game_piano.js?v=29e35590"></script><script src="game_talent.js?v=29e35590"></script><script src="game_drive.js?v=29e35590"></script><script src="game_quiz.js?v=29e35590"></script><script src="town.js?v=29e35590"></script><script src="game_charade.js?v=29e35590"></script><script src="game_match.js?v=29e35590"></script>
-<script src="heart.js?v=29e35590"></script><script src="diary_bank.js?v=29e35590"></script><script src="diary.js?v=29e35590"></script><script src="peek.js?v=29e35590"></script><script src="myth.js?v=29e35590"></script><script src="app.js?v=29e35590"></script></body></html>
+<script src="engine.js?v=f2f12ebc"></script>
+<footer>AI가 만든 말이에요. 틀릴 수 있어요. <a href="https://www.smct00.co.kr/pet/privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></footer>
+<script src="items.js?v=f2f12ebc"></script><script src="wear.js?v=f2f12ebc"></script><script src="face.js?v=f2f12ebc"></script><script src="world.js?v=f2f12ebc"></script><script src="grow.js?v=f2f12ebc"></script><script src="film.js?v=f2f12ebc"></script><script src="yard.js?v=f2f12ebc"></script><script src="roam.js?v=f2f12ebc"></script><script src="qr.js?v=f2f12ebc"></script><script src="ear.js?v=f2f12ebc"></script><script src="learn.js?v=f2f12ebc"></script><script src="music.js?v=f2f12ebc"></script><script src="games.js?v=f2f12ebc"></script><script src="game_words.js?v=f2f12ebc"></script><script src="game_drops.js?v=f2f12ebc"></script><script src="game_hide.js?v=f2f12ebc"></script><script src="game_block.js?v=f2f12ebc"></script><script src="game_beat.js?v=f2f12ebc"></script><script src="game_piano.js?v=f2f12ebc"></script><script src="game_talent.js?v=f2f12ebc"></script><script src="game_drive.js?v=f2f12ebc"></script><script src="game_quiz.js?v=f2f12ebc"></script><script src="town.js?v=f2f12ebc"></script><script src="game_charade.js?v=f2f12ebc"></script><script src="game_match.js?v=f2f12ebc"></script>
+<script src="heart.js?v=f2f12ebc"></script><script src="diary_bank.js?v=f2f12ebc"></script><script src="diary.js?v=f2f12ebc"></script><script src="peek.js?v=f2f12ebc"></script><script src="myth.js?v=f2f12ebc"></script><script src="app.js?v=f2f12ebc"></script></body></html>

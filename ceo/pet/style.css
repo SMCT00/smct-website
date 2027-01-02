@@ -437,3 +437,10 @@ dialog#myth{width:min(94vw,440px);max-height:96vh;max-height:96dvh;padding:14px;
 
 #bye{display:flex;margin:10px auto 4px;background:none;font-weight:500;text-decoration:underline;opacity:.85}
 .wallet strong{white-space:nowrap;flex:none}
+ 
+#join.pacting{display:block!important;max-width:560px;min-height:0!important}#join.pacting>:not(#pact){display:none!important}
+#pact h1{font-size:1.5rem}#pact .terms{display:block}#pact .tick{display:flex;gap:10px;align-items:flex-start;margin:14px 0}#pact .pactField{display:block;margin:12px 0;font-weight:600}#pact .pactField input,#pact .pactField select{display:block;width:100%;margin-top:6px}#pact form>.primary{width:100%;min-height:54px;font-size:18px}
+footer a{min-height:0;padding:0 4px;background:none;text-decoration:underline;font-weight:500;display:inline}
+#kinMineBox{display:flex;gap:10px;align-items:flex-start;margin:10px 0}#kinMineBox[hidden]{display:none}#kinMineBox input{width:22px;min-height:22px;height:22px;flex:none}#kinMineBox a{display:inline;padding:0;background:none;text-decoration:underline;min-height:0}
+#kinList .item p{flex-basis:100%;margin:4px 0}
+#kinList .item>span{flex-basis:100%}

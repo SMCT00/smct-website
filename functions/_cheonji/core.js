@@ -1,5 +1,5 @@
 import {smalltalk,needsHelp} from './smalltalk.js'
-import {kinOf} from './kin.js'
+import {kinOf,house} from './kin.js'
 import {voice,voices} from './voice.js'
 import {cry} from './cry.js'
 import {HARD,current,usable,friendOf,safe,guarded,since,setBase,showBase} from './base.js'
@@ -151,6 +151,7 @@ async function route(r,env){
  const pid=s.pet.id,me=env.kinId?await store.get('kin/'+env.kinId):await kinOf(store,owner)||(s.kinId?{id:s.kinId,name:'',adult:false}:undefined)
  // 식구의 휴대폰은 어떤 경우에도 주인으로 보지 않는다.
  if(env.kinId)check(me&&(me.owner?me.owner===owner:s.kinId===env.kinId),403,'초대가 끝났어요.')
+ const home_=house(me)
  const change=async fn=>s=await update(store,key,x=>{
   auth(x);check(x.pet.id===pid,409)
   x.devices.find(d=>d.id===session.id).last=now()
@@ -163,7 +164,10 @@ async function route(r,env){
  // 부모(주인과, 주인이 부모로 정한 어른)의 휴대폰에 알린다. 아이가 한 말은 싣지 않는다.
  const tellParents=(body,tag,url='#kids')=>{
   const work=(async()=>{
-   const homes=new Set([await mainHome(store),...(await store.list('kin/')).map(([,k])=>k.adult===true&&k.parent===true&&k.owner)])
+   const main=await mainHome(store),folk=(await store.list('kin/')).map(([,k])=>k).filter(k=>house(k)===home_&&k.adult===true&&k.parent===true&&k.owner)
+   const homes=new Set([...(home_?[]:[main]),...folk.map(k=>k.owner)])
+   // 다른 집 아이인데 그 집 부모가 앱에 없으면, 주인이 보호자에게 전화하도록 알린다.
+   if(home_&&!folk.length&&tag==='help'){homes.add(main);body+=' '+me.out.name+' 보호자께 바로 전화해 주세요.';url='#setup'}
    for(const id of homes)if(id&&id!==owner)await toHome({...env,now},id,{title:'천지창조',body,tag,url},{urgent:tag==='help',ttl:tag==='help'?86400:43200})
   })().catch(()=>{})
   env.later?.(work)
@@ -177,11 +181,11 @@ async function route(r,env){
  const crew=x=>({...(young?since(x,me.teenAt||0):x),friends:[...(young?[]:own(x).filter(f=>agreed(x,f))),...(usable(base,me)?[friendOf(base,me)]:[])]})
  // 부모: 주인, 또는 주인이 부모로 정한 어른. 어린이의 집만 볼 수 있다.
  const parent=!me||me.adult===true&&me.parent===true
- const children=async()=>parent?(await store.list('kin/')).map(([,k])=>k).filter(k=>!k.adult):[]
+ const children=async()=>parent?(await store.list('kin/')).map(([,k])=>k).filter(k=>!k.adult&&house(k)===home_):[]
  const fresh=x=>x.chat.filter(c=>c.role==='user'&&c.at>(x.guide?.seen||0)).length
  if(s.job?.active&&!busy(s,t))Object.assign(s.job,{active:false,stage:'멈춤'})
  // 식구끼리 하는 게임에서 쓰는 자리: 이름과 지금 같이 노는 아이만 보인다.
- const seat=()=>({id:me?.id||'main',name:me?.name||s.pet.owner,species:s.pet.species,pet:s.pet.name})
+ const seat=()=>({id:me?.id||'main',name:me?.name||s.pet.owner,species:s.pet.species,pet:s.pet.name,house:home_})
  // 공원에서는 자란 모습과 입은 옷도 보인다.
  const guest=()=>({...seat(),stage:E.stageOf(s.pet,t),wear:s.wear?.[s.pet.id]})
  if(!post){
@@ -203,7 +207,7 @@ async function route(r,env){
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
   if(h.get('if-none-match')===etag)return new Response(null,{status:304,headers:{...security,etag}})
   const lead=roster({...s,friends:own(s).filter(f=>agreed(s,f))},t)[0]
-  return send({...s,push:(s.push||[]).map(p=>p.id),play:undefined,playing:s.play&&t-s.play.at<1800000?s.play.kind:undefined,playMode:s.play&&t-s.play.at<1800000?s.play.mode:undefined,helloLog:undefined,useAt:undefined,alertAt:undefined,quiz:undefined,nudge:nudge(s,t),base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,ask,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,...(p.id==='custom'?{url:p.baseURL}:{}),name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t),...(agreed(s,p)?{}:{ask:true,state:'동의 필요'})})),agreed:undefined,consents:undefined,agree:AGREE},200,{etag})
+  return send({...s,push:(s.push||[]).map(p=>p.id),play:undefined,playing:s.play&&t-s.play.at<1800000?s.play.kind:undefined,playMode:s.play&&t-s.play.at<1800000?s.play.mode:undefined,helloLog:undefined,useAt:undefined,alertAt:undefined,quiz:undefined,nudge:nudge(s,t),base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,ask,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult,teen:!!me.teen},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,...(p.id==='custom'?{url:p.baseURL}:{}),name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t),...(agreed(s,p)?{}:{ask:true,state:'동의 필요'})})),agreed:undefined,consents:undefined,agree:AGREE},200,{etag})
  }
  // 컴퓨터에서 앱 화면을 보고 있는 동안 바탕화면 아이는 앱 안에 들어가 있는다.
  if(path==='seen'){
@@ -280,7 +284,7 @@ async function route(r,env){
    const hour=new Date(t+(s.pet.tz??540)*60000).getUTCHours();check(hour>=7&&hour<22,409,'밤에는 부르지 않아요. 아침에 다시 불러요.')
    check(['park','heart'].includes(b.to));check(!(t-(s.calledAt||0)<300000),429,'방금 불렀어요. 5분 뒤에 다시 부를 수 있어요.')
    await change(x=>{x.calledAt=t})
-   const kin=(await store.list('kin/')).map(([,k])=>k.owner),homes=new Set([await mainHome(store),...kin].filter(h=>h&&h!==owner)),name=josa(seat().name)
+   const kin=(await store.list('kin/')).filter(([,k])=>house(k)===home_).map(([,k])=>k.owner),homes=new Set([home_?'':await mainHome(store),...kin].filter(h=>h&&h!==owner)),name=josa(seat().name)
    const sent=await Promise.all([...homes].map(h=>toHome({...env,now},h,{title:'천지창조',body:b.to==='heart'?name+' 하트를 같이 밟재요. 색 하나만 골라 주세요.':name+' 공원에서 기다려요. 같이 차 마셔요!',tag:'call',url:'#'+b.to},{ttl:3600}).catch(()=>0)))
    return send({sent:sent.filter(Boolean).length})
   }
@@ -297,7 +301,7 @@ async function route(r,env){
   return send(await showBase({...env,now}))
  }
  // 가족 초대는 주인집에서만 한다.
- if(['kin','invite','uninvite','parent','share','teen'].includes(path)){
+ if(['kin','invite','uninvite','parent','share','teen','confirm','deny'].includes(path)){
   check(localEdition&&env.kin&&!me,404)
   try{
    const r=await env.kin.act(path,b),k=path==='share'&&await store.get('kin/'+b.id)

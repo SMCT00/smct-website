@@ -478,12 +478,50 @@ async function api(path,data){
  if(r.status===401){
   if(P){pip?.close();location.reload();fail('기기 연결이 끊겼어요.')}
   P=null;lists={};etag='';speech='';pip?.close();show('join')
-  if(path==='state'){const home=await r.json().catch(()=>({}));firstChoice((!guest||home.adult===true)&&!home.base,home.share===true);return}
+  if(path==='state'){const home=await r.json().catch(()=>({}));pact(home);firstChoice((!guest||home.adult===true)&&!home.base,home.share===true);return}
  }
  const value=await r.json()
  if(!r.ok)fail(value.error)
  if(path==='state')value.tag=r.headers.get('etag')
  return value
+}
+// 들어오기 전에 개인정보 안내를 읽고 동의한다. 만 14세 미만은 보호자가 적고, 전화로 확인해야 열린다.
+let agreed=0,pactOn='',pactTimer
+const PRIVACY='https://www.smct00.co.kr/pet/privacy.html'
+const PACT=child=>[
+ ['무엇을',(child?'아이 이름(초대한 분이 적은 것), 부르는 이름, 고른 성별, 동물과 나눈 말, 들려준 이야기, 게임·돌봄 기록, 시간대. 보호자 이름과 전화번호':'부르는 이름, 고른 성별, 동물과 나눈 말, 들려준 이야기, 게임·돌봄 기록, 시간대')],
+ ['왜','동물이 기억하고 대답하고, 여러 기기에서 이어서 키우려고'],
+ ['언제까지','그만둘 때까지. 그만두면 지워요.'],
+ ['누가 보나요',child?'이 집에서 부모로 정한 어른이 대화를 볼 수 있어요. 힘든 말을 하면 그 어른이나 초대한 분께 알려요.':'같은 집 사람은 공원에서 한 말을 봐요. 만 14~17세는 부모로 정한 어른이 대화도 볼 수 있어요.'],
+ ['어디에','미국 회사 클라우드플레어의 서버에 잠가서 보관해요.'],
+ ['동의하지 않으면','앱을 쓸 수 없어요. 다른 불이익은 없고, 시작한 뒤에도 언제든 거둘 수 있어요.']]
+function pact(home){
+ const k=home.need||'',box=$('#pact')
+ if(!guest||!k||k==='self'&&agreed===home.terms){box.hidden=true;$('#join').classList.remove('pacting');pactOn='';clearInterval(pactTimer);return}
+ if(pactOn===k)return
+ pactOn=k;box.hidden=false;$('#join').classList.add('pacting')
+ clearInterval(pactTimer)
+ if(k==='wait'){
+  box.replaceChildren(el('h1','보호자의 동의가 전해졌어요'),el('p','초대한 분이 보호자께 전화로 확인하면 저절로 열려요. 조금만 기다려 주세요.'),el('p','닷새 안에 확인하지 못하면 적은 이름과 전화번호는 지워요.'),button('다시 적기',()=>{pactOn='';pact({...home,need:'guardian'})}))
+  pactTimer=setInterval(()=>{if(!document.hidden&&pactOn==='wait')sync().catch(()=>{})},10000)
+  return
+ }
+ const child=k==='guardian',list=el('dl'),f=el('form',null,'terms')
+ for(const [a,b] of PACT(child))list.append(el('dt',a),el('dd',b))
+ const tick=text=>{const l=el('label',null,'tick'),i=el('input');i.type='checkbox';i.required=true;l.append(i,el('span',text));return l}
+ const field=(label,more)=>{const l=el('label',label,'pactField'),i=el('input');Object.assign(i,{required:true,...more});l.append(i);return [l,i]}
+ const full=el('a','개인정보 처리방침 모두 보기');full.href=PRIVACY;full.target='_blank';full.rel='noopener'
+ f.append(list,full)
+ const [n,name]=field('보호자 이름',{maxLength:20,autocomplete:'name'}),[p,phone]=field('보호자 휴대폰 번호',{type:'tel',inputMode:'tel',maxLength:14,placeholder:'010-0000-0000',autocomplete:'tel'})
+ const r=el('label','아이와의 관계','pactField'),rel=el('select');rel.append(...['부모','조부모','그 밖의 법정대리인'].map(v=>new Option(v,v)));r.append(rel)
+ if(child)f.append(n,p,r)
+ f.append(tick(child?'나는 이 아이의 법정대리인이고, 위와 같이 아이와 나의 개인정보를 모으고 쓰는 데 동의해요.':'나는 만 14세 이상이고, 위와 같이 개인정보를 모으고 쓰는 데 동의해요.'),tick('동물의 말과 영상은 AI가 만들었고, 사람이 아니며 틀릴 수 있다는 것을 알았어요.'),el('button',child?'동의하고 확인 전화 받기':'동의하고 시작하기','primary'))
+ f.onsubmit=e=>{e.preventDefault();run(async()=>{
+  if(child){await api('guard',{name:name.value,phone:phone.value,rel:rel.value,agree:home.terms});pactOn='';pact({...home,need:'wait'})}
+  else{agreed=home.terms;pact(home)}
+  scrollTo(0,0)
+ })}
+ box.replaceChildren(el('h1',child?'보호자께 보여 주세요':'시작하기 전에 읽어 주세요'),el('p',child?'이 앱은 엄마 아빠 같은 보호자가 허락해야 시작할 수 있어요. 여기부터는 보호자가 읽고 적어 주세요.':'천지창조가 무엇을 모으고 어떻게 쓰는지 알려 드려요.'),f)
 }
 // 처음 태어날 때 고르는 AI. 어린이의 집에는 띄우지 않는다.
 function firstChoice(adult,share){
@@ -544,6 +582,8 @@ function draw(){
  if(!P||adopting){show('join');return}
  if(guest){$('nav a[href="#friends"]').hidden=!lists.kin?.adult;if(!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()}
  globalThis.Wear?.set(Object.fromEntries([P,...(lists.family||[])].filter(Boolean).map(p=>[p.species,lists.wear?.[p.id]||{}])))
+ $('#quitBox').hidden=!lists.kin
+ if(lists.kin){const kid=!lists.kin.adult&&!lists.kin.teen;$('#quitBox p').textContent=kid?'그만두고 싶으면 알려 주세요. 보호자와 이야기한 다음에 자료를 지워요.':'동의를 거두고 그만두면 동물과 대화, 기억이 모두 지워져요.';$('#quit').textContent=kid?'그만두고 싶어요':'그만두고 모두 지우기'}
  $('#kidsTab').hidden=!lists.parent;$('#noAI').hidden=!lists.kin?.adult||lists.friends.length>0||!!lists.base?.on;$('#together').hidden=!lists.kin||lists.kin.adult;$('#appleTip').hidden=!apple||installed
  activity(Object.entries(lists.calling||{}).filter(([,end])=>end>now()).map(([id])=>id))
  $('#homePersona').value=$('#setupPersona').value=P.persona||'auto'
@@ -666,7 +706,7 @@ form('#command',async(text,url)=>{
 })
 // 식구 휴대폰에서는 기기 이름을 묻지 않고 바로 태어난다.
 async function born(name,owner){
- await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined})
+ await api('adopt',{name,owner,species:selected,sex:$('#ownerSex').value||undefined,agree:agreed||undefined})
  adopting=false;await sync();await linkFirst()
 }
 function qrPic(link,label){
@@ -696,10 +736,17 @@ async function kinfolk(path='kin',data={}){
  }
  $('#kinList').replaceChildren(...r.kin.map(k=>{
   const row=el('div',null,'item')
-  row.append(el('span',k.name+' · '+(k.adult?'어른':k.teen?'만 14~17세':'만 14세 미만')+' · '+(k.home?'키우는 중':'아직 안 들어옴')),button('새 초대',()=>kinfolk('invite',{id:k.id})),
+  const sign=k.adult||k.teen?'':k.ok==='phone'?' · 보호자 동의 확인함':k.ok==='owner'?' · 보호자로서 동의함':k.guard?' · 전화 확인을 기다려요':' · 보호자 동의 전'
+  row.append(el('span',(k.house?k.house+' ':'')+k.name+' · '+(k.adult?'어른':k.teen?'만 14~17세':'만 14세 미만')+' · '+(k.home?'키우는 중':'아직 안 들어옴')+sign),button('새 초대',()=>kinfolk('invite',{id:k.id})),
    ...(k.adult?[]:[button(k.teen?'만 14세 미만으로 바꾸기':'만 14세가 넘었어요',()=>k.teen?kinfolk('teen',{id:k.id,on:false}):ask(k.name+'이(가) 기본 AI와 이야기해도 될까요?','만 14~17세만 켜 주세요. 보호자로서 허락하는 거예요. 주고받는 말은 안전 검사를 하고, 부모가 볼 수 있어요.','허락하기',()=>kinfolk('teen',{id:k.id,on:true})))]),
    ...(k.adult?[...(baseSet?.on?[]:[1]).map(()=>button(k.share?'제미나이 같이 쓰기 끄기':'제미나이 같이 쓰기 켜기',()=>k.share?kinfolk('share',{id:k.id,on:false}):ask(k.name+'님과 내 제미나이를 같이 쓸까요?','하루 40번까지 쓰고, 요금은 내 열쇠로 나와요.','같이 쓰기',()=>kinfolk('share',{id:k.id,on:true})))),button(k.parent?'부모 해제':'부모로 정하기',()=>kinfolk('parent',{id:k.id,on:!k.parent}))]:[]),
-   button('초대 없애기',()=>ask(k.name+'의 초대를 없앨까요?','그 휴대폰에서 더는 열리지 않아요. 다시 초대하면 처음부터 키워야 해요.','없애기',()=>kinfolk('uninvite',{id:k.id})),'danger'))
+   button('초대 없애기',()=>ask(k.name+'의 초대를 없앨까요?','대화와 기억, 동물과 보호자 정보가 모두 지워지고 되돌릴 수 없어요. 다시 초대하면 처음부터 키워야 해요.','모두 지우기',()=>kinfolk('uninvite',{id:k.id})),'danger'))
+  if(k.guard){
+   const call=el('a',k.guard.phone+' 전화하기');call.href='tel:'+k.guard.phone
+   row.append(el('p','보호자 '+k.guard.name+' ('+k.guard.rel+')'),call)
+   if(!k.ok)row.append(button('전화로 확인했어요',()=>ask('보호자와 통화하셨나요?','전화로 '+k.guard.name+' 님이 '+k.name+'의 보호자가 맞는지, 개인정보 처리방침을 읽고 동의하는지 물어보고 "네"라고 답했을 때만 눌러 주세요.','통화로 동의 확인함',()=>kinfolk('confirm',{id:k.id,at:k.guard.at})),'primary'),button('동의하지 않는대요',()=>kinfolk('deny',{id:k.id})))
+  }else if(!k.adult&&!k.teen&&!k.ok&&!k.house)row.append(button('내가 보호자로서 동의하기',()=>ask(k.name+'의 보호자이신가요?','개인정보 처리방침을 읽었고, 아이의 자료를 모으고 쓰는 데 보호자로서 동의한다는 뜻이에요.','동의하기',()=>kinfolk('confirm',{id:k.id,mine:true}))))
+  if(k.quit)row.append(el('p','그만두고 자료를 지워 달라고 했어요. 보호자와 확인한 뒤 초대 없애기를 눌러 주세요.'))
   return row
  }))
 }
@@ -1412,12 +1459,26 @@ click('#dialogue',()=>{
  listen(session=++serial)
 })
 
+// 그만두기: 어른과 청소년은 바로 지우고, 어린이는 보호자에게 부탁이 간다.
+click('#quit',()=>{
+ const kid=young()&&!lists.kin?.teen
+ ask(kid?'그만두고 싶다고 알릴까요?':'그만두고 모두 지울까요?',kid?'보호자와 이야기한 다음에 지워요. 그때까지 동물은 그대로 있어요.':'동물과 대화, 기억이 모두 지워지고 되돌릴 수 없어요.',kid?'알리기':'모두 지우기',()=>run(async()=>{
+  await api('quit',{sure:true})
+  if(kid)return notice('알렸어요. 보호자와 이야기해 보세요.')
+  try{localStorage.clear()}catch{}
+  location.reload()
+ }))
+})
 let baseSet
 $('#kinAdult').onchange=()=>{
  const v=$('#kinAdult').value
  $('#kinShare').parentElement.hidden=v!=='1'||!!baseSet?.on
+ const other=!!$('#kinHouse').value.trim()
+ $('#kinMineBox').hidden=v!=='0'||other;$('#kinMine').required=v==='0'&&!other
+ $('#kinHouseNote').hidden=!other
+ $('#kinHouseNote').textContent=v==='0'?'그 집 보호자가 초대를 열어 동의하고, 전화로 확인한 뒤에 시작해요. 그 집의 대화와 공원은 우리 집과 나뉘어요.':'그 집의 대화와 공원은 우리 집과 나뉘어요. 집 이름이 같으면 한집이 돼요.'
  $('#kinYoung').hidden=v==='1'
- $('#kinYoung').textContent=v==='2'?'초대하면 보호자로서 AI와의 대화를 허락하는 거예요. 주고받는 말은 안전 검사를 하고, 부모가 볼 수 있어요.':'아직 AI와는 이야기하지 못해요. 간단한 말로 놀고, 부모가 동물이 되어 말해 줄 수 있어요.'
+ $('#kinYoung').textContent=v==='2'?'초대하면 AI와의 대화를 허락하는 거예요. 다른 집 아이는 그 집 보호자께 먼저 물어봐 주세요. 주고받는 말은 안전 검사를 하고, 부모가 볼 수 있어요.':'아직 AI와는 이야기하지 못해요. 간단한 말로 놀고, 부모가 동물이 되어 말해 줄 수 있어요.'
 }
 // 앱 기본 AI: 우리 서버의 무료 AI. 식구 모두 등록 없이 이야기한다.
 async function basics(change){
@@ -1431,9 +1492,10 @@ async function basics(change){
 }
 click('#baseSwitch',async()=>{await basics({on:!baseSet.on});await sync();if(!away)await kinfolk()})
 click('#baseLimit',()=>editFields('하루 대화 횟수',[['어른 한 사람',baseSet.adult],['청소년 한 사람',baseSet.teen]],(adult,teen)=>basics({adult:Number(adult),teen:Number(teen)})))
+$('#kinHouse').oninput=()=>$('#kinAdult').onchange()
 $('#kinForm').onsubmit=e=>{
  e.preventDefault()
  const adult=$('#kinAdult').value==='1'
- run(async()=>{await kinfolk('invite',{name:$('#kinName').value,adult,teen:$('#kinAdult').value==='2',share:adult&&!baseSet?.on&&$('#kinShare').checked});$('#kinName').value=''})
+ run(async()=>{await kinfolk('invite',{name:$('#kinName').value,house:$('#kinHouse').value,mine:$('#kinMine').checked,adult,teen:$('#kinAdult').value==='2',share:adult&&!baseSet?.on&&$('#kinShare').checked});$('#kinName').value='';$('#kinMine').checked=false})
 }
 click('#kinCopy',async()=>{await navigator.clipboard.writeText($('#kinLink input').value);notice('복사했어요. 카톡에 붙여 넣어 보내세요.')})

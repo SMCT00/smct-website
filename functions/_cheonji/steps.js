@@ -2,17 +2,18 @@
 // 색에는 뜻을 적지 않는다. 고른 색 이름만 그날 그림일기에 남고, 나눈 이야기는 어디에도 저장하지 않는다.
 import {dayKey,today} from './days.js'
 import {give} from './shop.js'
+import {house} from './kin.js'
 export const COLORS=['yellow','orange','pink','red','purple','blue','sky','green','white','gray']
-const KEY='steps/now'
 // 하트가 되면 받는 크레딧: 둘 이상이면 10, 집이 있는 식구가 모두 모이면 30. 하루에 하트 두 번까지.
 export const PAY={some:10,all:30},ROUNDS=2
 // 한 식구의 집 번호. 집이 없는 식구(초대만 만든 동생)는 옆에 있는 식구 기기에서 고를 수 있다.
-const people=async(store,main)=>{
- const kin=(await store.list('kin/')).map(([,k])=>k),home=main&&await store.get('owner/'+main)
+const people=async(store,main,at)=>{
+ if(at)main=''
+ const kin=(await store.list('kin/')).map(([,k])=>k).filter(k=>house(k)===(at||'')),home=main&&await store.get('owner/'+main)
  return [...(home?.pet?[{id:'main',name:home.pet.owner,home:main}]:[]),...kin.map(k=>({id:k.id,name:k.name,home:k.owner}))]
 }
 export async function steps(store,update,who,b,t,tz,main,check,tell){
- const all=await people(store,main),day=dayKey(t,tz)
+ const KEY='steps/'+(who.house||'now'),all=await people(store,main,who.house),day=dayKey(t,tz)
  if(b?.again===true){
   await update(store,KEY,r=>{check(r.day===day&&(r.round||1)<ROUNDS&&(r.picks||[]).length>1,409,'먼저 하트를 완성해 주세요. 하루에 두 번까지 만들 수 있어요.');r.round=(r.round||1)+1;r.picks=[]})
  }else if(b){

@@ -4,6 +4,7 @@ import './public/engine.js'
 import {push} from './push.js'
 import {LINES} from './bank.js'
 import {dayKey,hm,pick,napOf} from './days.js'
+import {house,tidy} from './kin.js'
 const E=globalThis.Engine
 async function update(store,key,fn){
  for(let i=0;i<20;i++){
@@ -45,7 +46,7 @@ async function weekly(env,t,homes){
  const kin=(await env.store.list('kin/')).map(([,k])=>k)
  if(!kin.some(k=>!k.adult&&k.owner))return 0
  // 부모: 처음 만든 집(식구 표가 없는 집)과, 주인이 부모로 정한 어른의 집
- const parents=new Set([...homes.filter(([,x])=>!x.kinId&&x.pet).map(([key])=>key.slice(6)),...kin.filter(k=>k.adult===true&&k.parent===true&&k.owner).map(k=>k.owner)])
+ const parents=new Set([...(kin.some(k=>!k.adult&&k.owner&&!house(k))?homes:[]).filter(([,x])=>!x.kinId&&x.pet).map(([key])=>key.slice(6)),...kin.filter(k=>k.adult===true&&k.parent===true&&k.owner&&kin.some(c=>!c.adult&&c.owner&&house(c)===house(k))).map(k=>k.owner)])
  let sent=0
  for(const id of parents){
   const x=homes.find(([key])=>key==='owner/'+id)?.[1]
@@ -66,6 +67,7 @@ export async function tick(env){
  const old=await store.get('base/tick')
  if(old&&t-old.at<300000)return 0
  if(!await store.compareAndSet('base/tick',old?.rev??0,{rev:(old?.rev??0)+1,at:t}))return 0
+ await tidy(store,t).catch(()=>{})
  const homes=await store.list('owner/')
  let sent=await weekly(env,t,homes).catch(()=>0)
  for(const [key,x] of homes){
