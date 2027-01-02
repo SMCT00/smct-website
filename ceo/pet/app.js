@@ -929,6 +929,7 @@ function gameList(){
   img.alt='';img.src='img/char_'+v.icon+'.png'
   text.append(el('strong',v.name),el('small',v.age+(best?' · 내 최고 기록 '+best:'')));b.append(img,text);return b
  }))
+ if(!young()){const b=button('',()=>location.assign(away?'party':'party.html'),'game grown');b.append(el('span'));b.firstChild.append(el('strong','🔒 어른 모임 놀이'),el('small','만 19세 이상 · 비밀번호로 열어요'));$('#gameList').append(b)}
 }
 globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
  best:id=>lists.games?.[id]||0,fuel:()=>lists.fuel??100,own:id=>lists.items?.[id],car:()=>lists.car,shop:tab=>{Town.tab(tab);location.hash='shop'},refuel:async()=>{await save('shop',{op:'fuel'});return lists.fuel},names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{if(P)route()}})

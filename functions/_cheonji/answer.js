@@ -6,8 +6,8 @@ import {mainHome} from './core.js'
 import {toHome} from './notify.js'
 const HOME='http://127.0.0.1:8960'
 // 기기 번호·초대처럼 중요한 일은 컴퓨터에서만 한다. AI 열쇠는 잠근 것만 받는다.
-export const reads=['state','mini','progress','match','steps','park']
-export const writes=['talk','study','lesson','learn','photo','zone','voice','care','game','match','steps','park','shop','clinic','remindDone','persona','rename','young','evolve','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','base','free','limit','agree','remove','push','rules','allow','ask','first']
+export const reads=['state','mini','progress','match','steps','park','partyGame']
+export const writes=['talk','study','lesson','learn','photo','zone','voice','care','game','match','steps','park','shop','clinic','remindDone','persona','rename','young','evolve','fare','memory','feedback','card','sound','voiceSettings','leader','letter','join','bring','house','switch','kids','speak','guide','models','connect','base','free','limit','agree','remove','push','rules','allow','ask','first','party']
 const pack=v=>new TextEncoder().encode(JSON.stringify(v))
 export const no=(status,error,more)=>({status,type:'application/json',bytes:pack({error,...more})})
 // 식구의 휴대폰: 입양은 할 수 있지만 다른 집으로 들어가거나 초대할 수는 없다.

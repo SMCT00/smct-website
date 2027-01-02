@@ -1,3 +1,4 @@
+import {party,game} from './party.js'
 import {smalltalk,needsHelp} from './smalltalk.js'
 import {kinOf,house} from './kin.js'
 import {voice,voices} from './voice.js'
@@ -199,6 +200,11 @@ async function route(r,env){
     persona:p.persona,talk:p.talk==='human'?'human':'cry',sex:p.sex||'',hasAI:crew(s).friends.length>0,remind:(r=>r&&{id:r.id,what:r.what})(due(s,t)),inApp:env.view?.until>t||undefined,kidsNew:kidsNew||undefined,kids:s.family?.length?s.family.map(m=>({id:m.pet.id,name:m.pet.name,species:m.pet.species,stage:plain(E.stageOf(m.pet,t))})):undefined,next:s.family?.[0]&&{id:s.family[0].pet.id,name:s.family[0].pet.name}})
   }
   if(path==='progress')return send({...s.job,sec:s.job?.active?Math.round((t-s.job.at)/1000):undefined,calling:Object.entries(s.calling||{}).filter(([,until])=>until>t).map(([id])=>id)})
+  if(path==='partyGame'){
+   check(!me||me.adult===true,403,'어른만 열 수 있어요.')
+   const code=game(s,session.id,t);check(code,403,'비밀번호를 먼저 맞혀 주세요.')
+   return new Response(code,{headers:{...security,'Content-Type':'text/javascript; charset=utf-8'}})
+  }
   if(path==='match')return send(await match(store,update,seat(),null,t,E.species,check))
   if(path==='steps')return send(await steps(store,update,{...seat(),home:owner},null,t,s.pet.tz??540,await mainHome(store),check))
   if(path==='park')return send(await park(store,update,guest(),null,t,check))
@@ -207,12 +213,21 @@ async function route(r,env){
   const etag='"'+pid+'-'+s.rev+(base?'-'+base.rev:'')+(me?.teen?'t':'')+'"'
   if(h.get('if-none-match')===etag)return new Response(null,{status:304,headers:{...security,etag}})
   const lead=roster({...s,friends:own(s).filter(f=>agreed(s,f))},t)[0]
-  return send({...s,push:(s.push||[]).map(p=>p.id),play:undefined,playing:s.play&&t-s.play.at<1800000?s.play.kind:undefined,playMode:s.play&&t-s.play.at<1800000?s.play.mode:undefined,helloLog:undefined,useAt:undefined,alertAt:undefined,quiz:undefined,nudge:nudge(s,t),base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,ask,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult,teen:!!me.teen},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,...(p.id==='custom'?{url:p.baseURL}:{}),name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t),...(agreed(s,p)?{}:{ask:true,state:'동의 필요'})})),agreed:undefined,consents:undefined,agree:AGREE},200,{etag})
+  return send({...s,party:undefined,push:(s.push||[]).map(p=>p.id),play:undefined,playing:s.play&&t-s.play.at<1800000?s.play.kind:undefined,playMode:s.play&&t-s.play.at<1800000?s.play.mode:undefined,helloLog:undefined,useAt:undefined,alertAt:undefined,quiz:undefined,nudge:nudge(s,t),base:{on:usable(base,me)},...(me?{guide:undefined,chat:s.chat.map(({from,help,ask,...c})=>from?{...c,live:true}:c)}:{}),kin:me&&{name:me.name,adult:me.adult,teen:!!me.teen},parent:(await children()).length>0,family:(s.family||[]).map(m=>({...hold(m.pet,t),...(m.home?{home:true}:{})})),pcKey:!!(localEdition&&!me&&await env.pcKey?.()),cloud:env.cloud,seal:me&&!me.adult?undefined:env.seal,device:session.id,catalog:catalog.filter(p=>localEdition&&!me&&!env.cloud||p.id!=='ollama').filter(p=>!base?.on||p.id!=='gemini'),friends:own(s).map(p=>({id:p.id,...(p.id==='custom'?{url:p.baseURL}:{}),name:p.name,limit:p.limit,model:p.model,score:p.score,leader:p===lead,...status(s,p,t),...(agreed(s,p)?{}:{ask:true,state:'동의 필요'})})),agreed:undefined,consents:undefined,agree:AGREE},200,{etag})
  }
  // 컴퓨터에서 앱 화면을 보고 있는 동안 바탕화면 아이는 앱 안에 들어가 있는다.
  if(path==='seen'){
   if(localEdition&&env.view)env.view.until=b.open===true?t+9000:0
   return send({})
+ }
+ // 어른 모임 놀이: 어린이와 청소년의 집에서는 열리지 않는다.
+ if(path==='party'){
+  check(!me||me.adult===true,403,'어른만 열 수 있어요.')
+  return send(await party(b,{s,change,device:session.id,t,check,tell:words=>{
+   const body=(me?.name||'우리 집')+' 기기에서 '+words
+   tellParents(body,'party','#games')
+   env.later?.(toHome({...env,now},owner,{title:'천지창조',body,tag:'party',url:'#games'},{ttl:86400}).catch(()=>{}))
+  }}))
  }
  // 휴대폰 알림: 이 기기를 알림 받을 곳으로 올리거나 내린다. 받는 주소는 화면에 돌려주지 않는다.
  if(path==='push'){

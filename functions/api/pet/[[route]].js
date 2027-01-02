@@ -164,7 +164,7 @@ export async function onRequest({request:r,env,waitUntil}){
    await wait(gap);if(i>4)gap=Math.min(3500,gap*1.12)
    const done=await q("DELETE FROM pet_jobs WHERE id=? AND state='done' RETURNING res",id).first()
    if(!done)continue
-   const o=JSON.parse(done.res),headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Type":o.type==="audio/wav"?"audio/wav":"application/json"}
+   const o=JSON.parse(done.res),headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Type":o.type==="audio/wav"?"audio/wav":/^text\/javascript/.test(o.type)?"text/javascript; charset=utf-8":"application/json"}
    if(o.etag)headers.ETag=o.etag
    if(o.cry)headers["X-Cry"]="1"
    if(o.status===304||o.status===204)return new Response(null,{status:o.status,headers})

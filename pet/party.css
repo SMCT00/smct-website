@@ -51,3 +51,4 @@ canvas{display:block;margin:auto;max-width:100%}
 @media(max-height:460px){main{padding-top:6px}section{gap:6px;padding:9px}h1{font-size:26px}.grid.people{grid-template-columns:repeat(5,1fr)}.photo{width:120px}.pad{height:150px}}
 [hidden]{display:none!important}
 body{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}main{width:100%;height:100%;overflow:auto;padding-bottom:20px}footer{position:static}.reward{display:grid;gap:10px}@media(min-width:560px){.names{grid-template-columns:repeat(4,1fr)}}
+form{display:grid;gap:12px;text-align:left}.pin{text-align:center;font-size:28px;letter-spacing:.5em;text-indent:.5em}.tick{display:flex;align-items:center;gap:10px;min-height:48px}.tick input{width:28px;min-height:28px;flex:none;accent-color:#f5a446}.told{text-align:center;color:#ffcd77}.told:empty{display:none}

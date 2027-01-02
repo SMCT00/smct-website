@@ -85,7 +85,7 @@ async function setup({db,master,assets,origin,push,later,tokyo,ai}){
   hear:species=>hear(assets,origin,species),sounds:(species,stage)=>stage==='baby'&&heard.get(species)||[]}
 }
 const answer=o=>{
- const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':/^audio\/wav/.test(o.type)?'audio/wav':'application/json'}
+ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':/^audio\/wav/.test(o.type)?'audio/wav':/^text\/javascript/.test(o.type)?'text/javascript; charset=utf-8':'application/json'}
  if(o.etag)headers.ETag=o.etag
  if(o.cry)headers['X-Cry']='1'
  return new Response([204,304].includes(o.status)?null:o.bytes,{status:o.status,headers})

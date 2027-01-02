@@ -456,3 +456,4 @@ footer a{min-height:0;padding:0 4px;background:none;text-decoration:underline;fo
 @media(prefers-reduced-motion:reduce){#wish.beg{animation:none}}
 dialog .snackPick{display:flex;align-items:center;gap:8px;text-align:left}dialog .snackPick img{width:44px;height:44px;object-fit:contain;flex:none}dialog .snackPick.wanted{outline:3px solid #ffc44d}
 .goods article.wished{outline:3px solid #ffc44d}.goods .wishTag{font-size:14px;font-weight:700;color:var(--gold)}
+#gameList .game.grown{background-image:url(img/party_back.webp);grid-column:1/-1}
