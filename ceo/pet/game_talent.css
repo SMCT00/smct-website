@@ -14,13 +14,13 @@
 .stage.talent .tDuo .pet{display:flex;justify-content:center;width:49%;max-height:100%;position:relative}
 .stage.talent :is(.tDuo,.tHero) :is(img,canvas){height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 3px #17223a55)}
 .stage.talent .tInfo{display:grid;gap:4px;text-align:left;min-width:0}
-.stage.talent .tInfo small{font-size:13px;color:#45567a;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.stage.talent .tChoice b{margin-left:auto;white-space:nowrap;font-size:13px;padding:7px 5px;background:linear-gradient(#fff398,#ffc24b);color:#713d09;border-radius:12px;box-shadow:0 2px #da872a}
+.stage.talent .tInfo small{font-size:16px;color:#45567a;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.stage.talent .tChoice b{margin-left:auto;white-space:nowrap;font-size:16px;padding:7px 5px;background:linear-gradient(#fff398,#ffc24b);color:#713d09;border-radius:12px;box-shadow:0 2px #da872a}
 .stage.talent .tMeet{grid-template-rows:32px minmax(0,1fr) auto auto;background:#142844}
 .stage.talent .tClock{position:relative;margin:4px 12px;border-radius:18px;overflow:hidden;background:#34496c;text-align:center}
 .stage.talent .tClock i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(#33b9ad,#06696d)}
 .stage.talent .tClock b{position:relative;line-height:24px;text-shadow:0 1px 3px #00253a}
-.stage.talent .tHint{text-align:center;padding:9px 6px;font-size:clamp(14px,4vw,19px);word-break:keep-all}
+.stage.talent .tHint{text-align:center;padding:9px 6px;font-size:clamp(16px,4vw,19px);word-break:keep-all}
 .stage.talent .tKeys{display:flex;justify-content:center;gap:8px;padding:3px 10px 15px}
 .stage.talent .tPad{flex:1;max-width:190px;height:clamp(54px,10vh,85px);justify-content:center;padding:0;border-radius:16px}
 .stage.talent .tNext{outline:3px solid #7bfce2}
@@ -56,16 +56,7 @@
 .stage.talent .tDusk,.stage.talent .tNight{inset:0;opacity:0}
 .stage.talent .tDusk{background:linear-gradient(#5a3f9e,#f0708c 55%,#ffc27a)}
 .stage.talent .tNight{background:radial-gradient(circle at 78% 18%,#fff8d8 0 26px,#fff8d833 27px 44px,transparent 45px),radial-gradient(circle,#fff 1.3px,transparent 2px) 0 0/61px 73px,radial-gradient(circle,#ffe9a8 1.5px,transparent 2.5px) 20px 31px/113px 97px,linear-gradient(#080b2c,#262a6e 70%,#5b3f95)}
-.stage.talent .swim .tField{background:repeating-linear-gradient(112deg,#ffffff12,transparent 7% 14%),linear-gradient(#80f1ef,#107dab 43%,#092857)}
-.stage.talent .tWater{inset:0;background:radial-gradient(circle at 22% 24%,transparent 5px,#cbffff80 6px,transparent 8px) 0 0/107px 157px,radial-gradient(ellipse at 50% 110%,#063355 14%,transparent 15%) 0 0/160px 100%}
-.stage.talent :is(.tPearl,.tJelly,.tBranch,.tFruit){transform:translate(-50%,-50%);filter:drop-shadow(0 4px 4px #021c4066)}
-.stage.talent .tPearl{width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 32% 25%,white 14%,#fff0d1 30%,#c4a7e1 65%,white);box-shadow:0 0 14px #fff}
-.stage.talent .tJelly{width:38px;height:30px;border-radius:55% 55% 20% 20%;background:radial-gradient(circle at 30% 25%,#fff,#fc83bf 24%,#ab2492);border-bottom:3px solid #ffbeec}
-.stage.talent .tJelly:after{content:"";position:absolute;inset:100% 4px -44%;background:repeating-linear-gradient(90deg,#ffabe3 0 4px,transparent 4px 9px)}
-.stage.talent .climb .tField{background:radial-gradient(ellipse at 50% 0,#fff9c2,transparent 65%),repeating-linear-gradient(97deg,#164d43,#38966a 13%,#145145 20%)}
 .stage.talent .tTree{inset:0 39%;background:radial-gradient(ellipse at 45% 55%,#5f311d 4%,#f5ad5944 6%,transparent 12%) 0 0/66px 152px,linear-gradient(90deg,#542e22,#c27a37 28%,#a25525 68%,#51291f);box-shadow:0 0 26px #062f29}
-.stage.talent .tBranch{width:24%;height:18px;border-radius:14px;background:linear-gradient(#e6ad61,#824221,#492b20)}
-.stage.talent .tFruit{width:35px;height:26px;border-radius:50%;border-bottom:11px solid #ffe453;box-shadow:0 3px #d88312;rotate:-28deg;transform-origin:0 0}
 .stage.talent .echo .tField{background:radial-gradient(ellipse at 50% 60%,#fff7a5 0 10%,#ffb855 11%,transparent 15%),conic-gradient(from 155deg at 50% -30%,#3d307d,#ae81ed,#412677 14%,#212454 70%,#3d307d)}
 .stage.talent .echo .tPad{background:linear-gradient(#fff6,transparent),var(--c);box-shadow:inset 0 -5px 6px #19245344,0 5px #070d26}
 .stage.talent .echo .tPad:nth-child(1){--c:#ff7286}
@@ -100,13 +91,7 @@
 .stage.talent .tSpring{aspect-ratio:1.5;background-image:url(img/game_spring.webp)}.stage.talent .tSpring:after{display:none}
 .stage.talent .tBolt{aspect-ratio:1.09;background-image:url(img/game_storm.webp);transform:translate(-50%,-40%);filter:drop-shadow(0 0 9px #b9d4ff)}.stage.talent .tBolt:after{display:none}
 .stage.talent .tThin:after{content:"";position:absolute;inset:18% 6%;border:2px dashed #fffc;border-radius:50%}
-.stage.talent .swim .tField{background:url(img/game_pool.webp) 50% 60%/cover}.stage.talent .tWater{opacity:.35}
-.stage.talent .tPearl{width:44px;height:45px;border-radius:0;background:url(img/game_shell.webp) 50%/contain no-repeat;box-shadow:none;filter:drop-shadow(0 0 8px #fffbe0)}
-.stage.talent .tJelly{width:52px;height:60px;border:0;border-radius:0;background:url(img/game_jelly.webp) 50%/contain no-repeat;filter:drop-shadow(0 0 10px #5fd0ff)}.stage.talent .tJelly:after{display:none}
-.stage.talent .climb .tField{background:url(img/game_jungle.webp) 50%/cover}
 .stage.talent .tTree{background:linear-gradient(90deg,#0006,transparent 25% 75%,#0006),url(img/game_trunk.webp) 50% 0/100% auto repeat-y;box-shadow:0 0 26px #06180a}
-.stage.talent .tBranch{width:30%;height:auto;aspect-ratio:1.62;border-radius:0;background:url(img/game_branch.webp) 50%/contain no-repeat}
-.stage.talent .tFruit{width:52px;height:44px;border:0;border-radius:0;rotate:0deg;background:url(img/game_banana.webp) 50%/contain no-repeat;box-shadow:none;filter:drop-shadow(0 4px 4px #021c0a88)}
 .stage.talent .echo .tField{background:url(img/game_stage.webp) 50% 78%/cover}
 @media(orientation:landscape){.stage.talent .jump .tField,.stage.talent :is(.tDusk,.tNight){background-size:cover}}
 @media(orientation:landscape){.stage.talent .jump .tField{width:min(100%,78dvh);justify-self:center;border-radius:14px}}
@@ -114,4 +99,85 @@
 /* 나무 타기 상·중·하 */
 .stage.talent .tRungs{grid-template:auto repeat(3,minmax(0,92px))/1fr;align-content:center;padding:10px 0 20px}
 .stage.talent .tRungs .tGrade{width:96px;flex:none;text-align:center;font-size:22px;letter-spacing:-3px}
-.stage.talent .tRungs strong{font-size:24px}.stage.talent .tRungs small{font-size:14px}
+.stage.talent .tRungs strong{font-size:24px}.stage.talent .tRungs small{font-size:16px}
+
+/* 종목 선택과 공통 조작 */
+.stage.talent{container-type:size;background-color:#153967}
+.stage.talent .tPick{grid-template:auto repeat(6,minmax(64px,1fr))/1fr;gap:8px;padding:6px 0 12px;overflow:auto;touch-action:pan-y}
+.stage.talent .tPick button{touch-action:pan-y}
+.stage.talent .tPick .tChoice{position:relative;padding:3px 7px;min-width:0}
+.stage.talent .tPick .tDuo{width:26%}
+.stage.talent .tInfo{gap:1px;flex:1}
+.stage.talent .tPick :is(small,b),.stage.talent .tMedal{font-size:16px}
+.stage.talent .tPick b{padding:3px}
+.stage.talent .tMedal{color:#066452}
+.stage.talent .tRungs{grid-template:48px auto repeat(3,minmax(58px,84px))/1fr;align-content:safe center}
+.stage.talent .tRungs .tGrade{width:76px}
+.stage.talent .tRungs small{white-space:normal}
+.stage.talent .tBar{display:flex;align-items:center;gap:5px;padding:0 5px}
+.stage.talent .tBack{justify-self:start;border:1px solid #78a6cb;border-radius:15px;background:#244366;color:white;font:800 16px system-ui;padding:0 7px}
+.stage.talent .tClock{flex:1;margin:0;height:26px}
+.stage.talent .tMeet{grid-template-rows:52px minmax(0,1fr) auto auto}
+.stage.talent .tHint{font-size:clamp(16px,3cqw,19px);padding:5px}
+.stage.talent :is(.gameHow,.gameEnd){overflow:auto;justify-content:safe center;font-size:16px}
+.stage.talent .gameEnd .row{flex-wrap:wrap;justify-content:center}
+.stage.talent :is(.gameHow,.gameEnd) button{font-size:16px}
+@container (min-width:620px){
+ .stage.talent .tPick:not(.tRungs){width:min(96%,930px);grid-template:auto repeat(3,minmax(64px,1fr))/repeat(2,minmax(0,1fr));padding:5px 0 12px}
+ .stage.talent .tPick h2{grid-column:1/-1}
+}
+@container (max-height:540px){
+ .stage.talent .tInfo:has(.tMedal) small{display:none}
+ @container (max-width:619px){.stage.talent .tPick:not(.tRungs){grid-template-rows:auto repeat(6,minmax(54px,1fr))}}
+ .stage.talent .tKeys{padding:0 6px 8px}
+ .stage.talent .tPad{height:48px}
+ .stage.talent .tHint{padding:2px}
+ .stage.talent .tRank{padding:4px;font-size:18px}
+}
+@container (max-width:360px){
+ .stage.talent .tChoice:has(b) .tDuo{display:none}
+ .stage.talent .tRungs .tGrade{width:60px;font-size:18px}
+}
+/* 바다와 나무 */
+.stage.talent :is(.swim,.climb,.type) .tField{container-type:size}
+.stage.talent .tTile{width:min(15cqw,21cqh,90px);aspect-ratio:1;display:grid;place-items:center;translate:-50% -50%;font:normal min(10cqw,15cqh,60px)/1 system-ui;filter:drop-shadow(0 3px 3px #11263c70);background-size:300% 300%}
+.stage.talent .tLoaded .tTile{color:transparent;font-size:0}
+.stage.talent .swim .tLoaded .tTile{background-image:url(img/sea_items.webp)}
+.stage.talent .climb .tLoaded .tTile{background-image:url(img/tree_items.webp)}
+.stage.talent .swim .tField{background:linear-gradient(#acffff 0 3%,#3fbfdb 10%,#0969a4 52%,#082653)}
+.stage.talent .tWater{opacity:1;background:url(img/sea_back.webp) 0 0/auto 100% repeat-x,radial-gradient(circle,transparent 3px,#dfffff77 4px,transparent 5px) 0 0/91px 137px;box-shadow:inset 0 5px #fff9}
+.stage.talent .swim .tHero{transform:translate(-50%,-50%)}
+.stage.talent .swim .tItem2{filter:brightness(1.7) hue-rotate(45deg) drop-shadow(0 0 5px #ffdb40)}
+.stage.talent .swim .tLoaded .tItem2,.stage.talent .tGlow,.stage.talent .climb .tItem7{filter:drop-shadow(0 0 7px gold)}
+.stage.talent .swim .tItem6{width:min(24cqw,32cqh,145px)}
+.stage.talent .tRide{scale:-1 1}
+.stage.talent .tAir{width:24%;accent-color:#48ede2}
+.stage.talent .low{accent-color:#ff786b}
+.stage.talent .climb .tField{background:#225942 url(img/game_jungle.webp) center bottom/cover}
+.stage.talent .climb .leaves{background:linear-gradient(#c1f95777,#49d56966),url(img/game_jungle.webp) center top/cover}
+.stage.talent .climb .sky{background:radial-gradient(ellipse at 20% 30%,white,transparent 20%),linear-gradient(#4dabed,#d5fff8)}
+.stage.talent .climb .summit{background:#97e3fb url(img/tree_top.webp) center/cover}
+.stage.talent .tHeight{position:absolute;right:3%;top:8%;height:84%;width:16px;writing-mode:vertical-lr;direction:rtl;accent-color:gold}
+.stage.talent .tDanger{background-color:#bb1c31aa;border-radius:50%;outline:2px solid #ffd4cc}
+.stage.talent .climb :is(.tItem2,.tItem6){width:min(19cqw,24cqh,108px)}
+.stage.talent .tDeck{inset:71% 16% auto;height:7%;border-radius:8px;background:repeating-linear-gradient(90deg,#ad562a 0 35px,#76331e 35px 39px);border-top:6px solid #ffcc74;box-shadow:0 7px #67311e}
+.stage.talent .summit .tTile.open{background-image:none;color:gold;font-size:min(12cqw,18cqh);filter:drop-shadow(0 0 15px gold)}
+.stage.talent .summit .tHero{animation:tHappy .48s ease-in-out infinite alternate}
+@keyframes tHappy{to{translate:0 -22%}}
+/* 글자 비 */
+.stage.talent .type .tField{background:linear-gradient(transparent 90%,#b6ee61 90% 92%,#52af59 92%),radial-gradient(ellipse at 75% 30%,#fff,transparent 25%),linear-gradient(#63c0fa,#ecfff8)}
+.stage.talent .tWord{position:absolute;translate:-50% -50%;background:white;color:#183962;font-size:clamp(16px,6cqw,26px);padding:3px 7px;border-radius:12px;box-shadow:0 3px 6px #21639455;white-space:nowrap}
+.stage.talent .tWord.target{outline:3px solid #2154ca}
+.stage.talent .tWord.gold{background:#ffdc55;color:#683700;box-shadow:0 0 14px gold}
+.stage.talent .type .tPad{font-size:25px;max-width:100px}
+.stage.talent .tPad:disabled{opacity:.35}
+.stage.talent .tInput{box-sizing:border-box;width:min(100%,440px);height:48px;border:3px solid #59dfcd;border-radius:14px;font:700 20px system-ui;text-align:center;user-select:text;touch-action:auto}
+@media(prefers-reduced-motion:reduce){
+ .stage.talent .tMeet *,.stage.talent .tPick *{animation:none!important;transition:none!important}
+ .stage.talent .tWater{background-position-x:0!important}
+}
+
+.stage.talent .type .tKeys{min-height:48px}
+/* 꼭대기 그림에는 마루가 이미 있다 */
+.stage.talent .summit .tDeck{display:none}.stage.talent .summit .tTile{scale:1.5}
+.stage.talent .type .tField{background:linear-gradient(transparent 88%,#b6ee61 88% 90%,#52af59 90%),url(img/game_sky1.webp) 50% 100%/cover}

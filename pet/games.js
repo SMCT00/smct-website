@@ -117,28 +117,41 @@ function open(id){
  const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),audible:()=>!!audio&&!quiet(),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
-  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
+  me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,own:id=>!!hooks.own?.(id),car:hooks.car?.(),shop:tab=>{close();hooks.shop?.(tab)},songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
   names:hooks.names||{},species:Object.keys(hooks.names||{}),
   score:t=>{score.textContent=t},
   every(fn){let last=performance.now(),id=0;const step=t=>{if(signal.aborted)return;const dt=Math.min(250,t-last);last=t;id=requestAnimationFrame(step);if(!document.hidden)fn(dt,t)};id=requestAnimationFrame(step);signal.addEventListener('abort',()=>cancelAnimationFrame(id),{once:true})},
   // 끝: 점수를 남기고 함께 기뻐한다. 점수가 없는 놀이는 score를 빼고 부른다.
-  end({score:n,unit='점',line='재미있었어! 고마워!',species=api.me.species,more}={}){
+  end(o={}){if(signal.aborted||api.over)return;api.over=true;result(o,[button('한 번 더',()=>open(id),'primary'),button('다른 게임',close)])},
+  // 한 종목의 끝: 결과와 크레딧을 보여 주고 게임 안에 그대로 머문다.
+  finish({back,again,...o}={}){
    if(signal.aborted||api.over)return
-   api.over=true;song.speed(1);song.low(true)
+   const leave=fn=>()=>{box.remove();song.low(false);api.record=false;fn()},box=result(o,[button('한 번 더',leave(()=>again()),'primary'),button('다른 종목',leave(()=>back())),button('올림픽 끝내기',close)])
+   if(o.score>api.best)api.best=o.score
+  }}
+ function result({score:n,unit='점',line='재미있었어! 고마워!',species=api.me.species,more},buttons){
+   song.speed(1);song.low(true)
    const best=n!=null&&n>api.best,box=make('div','gameEnd'),pet=animal(species,'love',Math.min(190,stage.clientHeight*.3))
    box.append(pet)
    if(n!=null)box.append(make('b',null,n+unit),make('small',null,best?(api.best?'내 최고 기록이에요!':'첫 기록이에요!'):'내 최고 기록 '+api.best+unit))
    const paid=make('p','paid');paid.setAttribute('role','status');box.append(make('p',null,line),paid)
-   const row=make('div','row');row.append(button('한 번 더',()=>open(id),'primary'),button('다른 게임',close));box.append(row)
+   const row=make('div','row');row.append(...buttons);box.append(row)
    stage.append(box);confetti(stage,.5,.35,best?34:20);[523,659,784,1047].forEach((f,i)=>later(()=>tone(f,i<3?160:420,{type:'triangle',gain:.2}),i*120));later(()=>api.cry(species),420)
    // 받은 크레딧은 서버가 정해서 알려 준다.
    Promise.resolve(hooks.done?.(id,n,more)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{if(!signal.aborted)paid.textContent='연결이 끊겨서 크레딧이 담겼는지 모르겠어요. 아이템샵에서 확인해 주세요.'})
-  }}
+   return box
+ }
  now={id,stop,api,song}
  if(g.song!==false)song.play(g.song||id)
  const how=make('div','gameHow'),pet=animal(api.me.species,'idle',150)
  how.append(pet,make('h2',null,g.name),make('p',null,g.how),button('시작',()=>{unlock();how.remove();g.start(stage,api)},'primary'))
  stage.append(how)
 }
-globalThis.Games={ding(){unlock();tone(660,120);if(audio&&!quiet())tone(880,180,{at:audio.currentTime+.11})},add:(id,g)=>list.set(id,g),list,open,close,get playing(){return !!now},connect:h=>{hooks=h}}
+// 악보 가게에서 미리 듣기: 앞 소절만 들려준다.
+let humming=[]
+function hum(tune,pace=.36){
+ unlock();for(const o of humming)clearTimeout(o);humming=[];let at=60
+ for(const [key,len] of tune.slice(0,20)){const f=440*2**((key-69)/12);humming.push(setTimeout(()=>{tone(f,Math.max(260,len*pace*1100),{type:'triangle',gain:.2});tone(f*2,180,{gain:.05})},at));at+=len*pace*1000}
+}
+globalThis.Games={hum,ding(){unlock();tone(660,120);if(audio&&!quiet())tone(880,180,{at:audio.currentTime+.11})},add:(id,g)=>list.set(id,g),list,open,close,get playing(){return !!now},connect:h=>{hooks=h}}
 })()

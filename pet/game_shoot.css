@@ -1,0 +1,191 @@
+.stage.shoot {
+  position: relative;
+  background: #101329;
+  color: #f0f5ff;
+  font: 600 16px/1.3 system-ui, sans-serif;
+}
+.stage.shoot .shootCabinet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr) 48px;
+  color: #f0f5ff;
+  background: #0a0d1e;
+  user-select: none;
+}
+.stage.shoot .shootHud {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 680px);
+  justify-self: center;
+  box-sizing: border-box;
+  border-bottom: 1px solid #3d507a;
+  background: #191f3a;
+}
+.stage.shoot .shootHud > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+.stage.shoot .shootHud > div + div {
+  border-inline-start: 1px solid #3d507a;
+}
+.stage.shoot .shootHud b {
+  color: #a6f2ff;
+  font-variant-numeric: tabular-nums;
+}
+.stage.shoot .shootHud > div:last-child b {
+  color: #ffde91;
+}
+.stage.shoot .shootField {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+  background: repeating-linear-gradient(0deg, #0e1227 0 2px, #10152b 2px 4px);
+}
+.stage.shoot .shootCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.stage.shoot .shootDrag {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  justify-self: center;
+  padding-inline: 4px;
+  touch-action: none;
+  cursor: ew-resize;
+  text-align: center;
+  color: #d8e9ff;
+  background: #191f3a;
+  border-top: 1px solid #3d507a;
+}
+.stage.shoot .shootNotice,
+.stage.shoot .shootBoss {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.stage.shoot .shootNotice {
+  top: var(--shoot-center, 49%);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: calc(100% - 18px);
+  padding: 7px 14px;
+  border: 1px solid #7389b9;
+  background: #10162df2;
+  text-align: center;
+}
+.stage.shoot .shootNotice strong {
+  color: #ffe395;
+  font-size: 18px;
+}
+.stage.shoot .shootJoy:empty {
+  display: none;
+}
+.stage.shoot .shootJoy .pet,
+.stage.shoot :is(.gameHow, .gameEnd) .pet {
+  display: flex;
+  justify-content: center;
+}
+.stage.shoot .shootJoy :is(img, canvas),
+.stage.shoot :is(.gameHow, .gameEnd) .pet :is(img, canvas) {
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+}
+.stage.shoot .shootBoss {
+  top: calc(var(--shoot-top, 0%) + 3px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(160px, 67%);
+  padding: 2px 7px;
+  color: #ffb5d1;
+  background: #191728;
+}
+.stage.shoot .shootBoss progress {
+  width: 100%;
+  min-width: 0;
+  height: 9px;
+  accent-color: #ff78aa;
+}
+.stage.shoot [hidden] {
+  display: none;
+}
+.stage.shoot :is(.gameHow, .gameEnd) {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 8px;
+  padding: 10px;
+  overflow: auto;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #242d54, #101329 70%);
+  color: #f0f5ff;
+}
+.stage.shoot :is(.gameHow, .gameEnd) :is(h2, p, small) {
+  max-width: 38ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.38;
+}
+.stage.shoot .gameHow h2,
+.stage.shoot .gameEnd > b {
+  color: #ffe395;
+  font-size: 26px;
+}
+.stage.shoot :is(.gameHow, .gameEnd) .pet {
+  flex: none;
+  max-height: clamp(40px, 15vh, 120px);
+}
+.stage.shoot :is(.gameHow, .gameEnd) button {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 1px solid #778cbe;
+  border-radius: 5px;
+  color: #f0f5ff;
+  background: #243458;
+  font: 700 16px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.stage.shoot :is(.gameHow, .gameEnd) button.primary {
+  color: #102039;
+  background: #a6f2ff;
+}
+.stage.shoot .gameEnd .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+@media (max-height: 440px) {
+  .stage.shoot :is(.gameHow, .gameEnd) {
+    gap: 5px;
+    padding: 6px;
+  }
+  .stage.shoot :is(.gameHow, .gameEnd) .pet {
+    max-height: 40px;
+  }
+}
+#gameList .game.shoot{background-image:url(img/cover_shoot.webp)}

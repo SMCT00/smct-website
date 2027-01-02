@@ -117,9 +117,10 @@ function step(b){
   let width=(hat?hw:nw)*k
   // 망토 자락은 발끝까지만 내려온다.
   if(!hat&&slot!=='neck'&&cut)width=Math.min(width,Math.max(0,H-ny)*1.04/(1-y)/tall)
-  const high=width*tall,x=hat?hx:nx,to=hat?hy+long*(brow[b.key]||.26)*h0[2]:ny
+  const high=width*tall,drape=slot==='robe'||slot==='back'&&cut;if(drape)width*=.86
+  const x=hat?hx:nx,to=hat?hy+long*(brow[b.key]||.26)*h0[2]:ny
   p.style.width=width+'px';p.style.height=high+'px'
-  p.style.transform='translate('+(x-width/2).toFixed(1)+'px,'+(to-high*y).toFixed(1)+'px) rotate('+v[4].toFixed(1)+'deg)'
+  p.style.transform='translate('+(x-width/2).toFixed(1)+'px,'+(to-high*y).toFixed(1)+'px) rotate('+(v[4]*(drape?.3:1)).toFixed(1)+'deg)'
   p.style.transformOrigin='50% '+y*100+'%'
  }
  if(b.head)veil(b.head,(hx+nx)/2,hy+long*.3,hw*1.15,long*.7,95)

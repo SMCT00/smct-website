@@ -9,14 +9,20 @@
 .stage.drive .mine{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
 .stage.drive .mine>i{position:absolute;left:-100px;bottom:-8px;width:200px;height:200px;background:url(img/road_mycar.webp) center bottom/100% auto no-repeat;transform:rotate(var(--tilt,0));transform-origin:50% 92%}
 .stage.drive .mine .trunk{clip-path:inset(var(--seat,46%) 0 0 0)}
-.stage.drive .mine .lamps{background:radial-gradient(circle at 17% 72%,#ff2a1acc,#ff2a1a00 13%),radial-gradient(circle at 83% 72%,#ff2a1acc,#ff2a1a00 13%);opacity:0}
+.stage.drive .mine .lamps{background:radial-gradient(circle at var(--lx,17%) var(--ly,64%),#ff2a1acc,#ff2a1a00 13%),radial-gradient(circle at calc(100% - var(--lx,17%)) var(--ly,64%),#ff2a1acc,#ff2a1a00 13%);opacity:0}
 .stage.drive .braking .mine .lamps{opacity:1}
-.stage.drive .rider{position:absolute;left:-43px;bottom:62px;transform:rotate(var(--tilt,0));transform-origin:43px 62px}
-.stage.drive .rider.two{left:43px;transform-origin:-43px 62px}
+.stage.drive .rider{position:absolute;left:-43px;bottom:var(--sit,62px);transform:rotate(var(--tilt,0));transform-origin:43px var(--sit,62px)}
+.stage.drive .rider.two{left:43px;transform-origin:-43px var(--sit,62px)}
 .stage.drive .rider .pet{position:absolute;left:0;bottom:0;display:block;transform:none}
 .stage.drive .rider :is(img,canvas){position:absolute;left:0;bottom:0;height:100%;width:auto;max-width:none;transform:translateX(-50%)}
 .stage.drive .talk{position:absolute;left:0;bottom:190px;width:max-content;max-width:300px;padding:9px 16px;border-radius:22px;background:#fffdf6;color:#3a2a1c;font-size:24px;transform:translateX(-50%) scale(.7);opacity:0;transition:opacity .2s,transform .2s;box-shadow:0 5px 14px #0004}
 .stage.drive .talk.on{opacity:1;transform:translateX(-50%)}
+/* 부딪힌 별 */
+.stage.drive .bang{position:absolute;left:0;bottom:120px;z-index:3}.stage.drive .bang :is(i,b){position:absolute;left:0;bottom:0;color:#ffd83d;text-shadow:0 0 3px #b33c00,0 2px 6px #b33c00;animation:driveBang 1s ease-out both}.stage.drive .bang i{font:normal 66px/1 sans-serif;margin-left:-33px}.stage.drive .bang b{font-size:58px;color:#fff;--x:0px;--y:-76px;margin-left:-46px;white-space:nowrap}
+@keyframes driveBang{0%{transform:scale(.2);opacity:0}25%{opacity:1}60%{transform:translate(var(--x),var(--y)) scale(1.15) rotate(25deg);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.7) rotate(60deg);opacity:0}}
+.stage.drive .bang b{animation-name:driveBoom}@keyframes driveBoom{0%{transform:scale(.3)}30%,70%{transform:translateY(-70px) scale(1.1)}100%{transform:translateY(-90px);opacity:0}}
+/* 앞차와의 거리 */
+.stage.drive .space{position:absolute;right:10px;top:76px;padding:8px 13px;border-radius:16px;font-size:18px;font-variant-numeric:tabular-nums;background:#168a52f0;color:#fff;pointer-events:none}.stage.drive .space.care{background:#d98a00f2}.stage.drive .space.bad{background:#d2332af5;animation:driveBeat .25s infinite alternate}.stage.drive .choosing .space{visibility:hidden}
 /* 위쪽: 남은 시간, 안내, 신호 */
 .stage.drive :is(.left,.guide,.signal,.dash,.notice){position:absolute;background:#10202fd9;border-radius:18px;box-shadow:0 4px 16px #06121d55;pointer-events:none}
 .stage.drive .left{left:10px;top:10px;height:56px;width:70px;display:grid;place-items:center;font-size:20px;font-variant-numeric:tabular-nums}

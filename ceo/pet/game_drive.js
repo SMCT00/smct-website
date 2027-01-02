@@ -26,9 +26,11 @@ function route(a,b,d=-1){
   }
  }
 }
+// 초록 5초, 노랑 2초, 빨강 7초
+const CYCLE=14
 function light(x,y,t){
- const k=(t+x*3+y*5)%12,color=v=>v<5?'green':v<6?'yellow':'red'
- return [color(k),color((k+6)%12)]
+ const k=(t+x*3+y*5)%CYCLE,color=v=>v<5?'green':v<7?'yellow':'red'
+ return [color(k),color((k+CYCLE/2)%CYCLE)]
 }
 // 차선 위 자리. x 는 가운데 노란 선에서 오른쪽으로 잰다.
 const position=(n,d,m,x=lanes[1])=>({x:n.x*S+D[d][0]*m+D[d][1]*x,y:n.y*S+D[d][1]*m-D[d][0]*x,a:d*pi/2})
@@ -356,7 +358,7 @@ function world(gl,images,dusk){
 }
 
 Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog',song:'wave',
- how:'화면에 손가락을 대고 앞으로 조금 밀면 달리고, 뒤로 당기면 멈춰요. 좌우로 밀면 차선을 옮겨요. 빨간불을 지나치거나 차와 부딪히면 벌금이에요!',
+ how:'화면에 손가락을 대고 앞으로 조금 밀면 달리고, 뒤로 당기면 멈춰요. 좌우로 밀면 차선을 옮겨요. 노란불이면 멈출 준비, 빨간불이면 멈춰요. 빨간불을 지나치거나 차와 부딪히면 벌금이에요!',
  logic:{route,light,places,people,event,position,bend,S,box,overlap,gap:ahead_},
  start(stage,api){
   const {make,signal,me}=api,root=make('div','trip'),view=make('canvas','view')
@@ -381,6 +383,13 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
    // 화면 물건
    const car=make('div','mine'),seats=[make('div','rider'),make('div','rider two')],pet=api.animal(me.species,'idle',100),talk=make('div','talk')
    seats[0].append(pet);car.append(make('i','body'),...seats,make('i','trunk'),make('i','lamps'),talk)
+   // 아이템샵에서 산 차: 그림과 앉는 자리, 기름과 힘이 차마다 다르다.
+   const ride=globalThis.Items?.car(api.car)||{r:.783,seat:.295,lamp:[17,54],eco:1,zip:1},deep=ride.r*(1-ride.seat),bang=make('div','bang'),space=make('b','space')
+   car.style.setProperty('--seat',(1-deep)*100+'%');car.style.setProperty('--sit',200*deep-48+'px');car.style.setProperty('--lx',ride.lamp[0]+'%');car.style.setProperty('--ly',(1-ride.r*(1-ride.lamp[1]/100))*100+'%')
+   if(ride.id&&ride.id!=='car_red')for(const q of car.querySelectorAll('.body,.trunk'))q.style.backgroundImage='url('+Items.img(ride.id)+')'
+   car.append(bang)
+   // 부딪히면 별이 튄다.
+   function burst(){talk.classList.remove('on');bang.replaceChildren(...Array.from({length:9},(_,i)=>{const s=make('i',null,i%3?'★':'✦');s.style.setProperty('--x',cos(i*.7)*(70+i%3*34)+'px');s.style.setProperty('--y',-sin(i*.7)*(54+i%2*40)-30+'px');s.style.animationDelay=i*.02+'s';return s}));bang.append(make('b',null,'쾅!'));api.later(()=>bang.replaceChildren(),1100)}
    const clock=make('b','left'),guide=make('div','guide'),arrow=make('i','arrow'),where=make('b'),far=make('span'),lamp=make('div','signal'),msg=make('div','notice')
    guide.append(arrow,where,far)
    for(const k of ['red','yellow','green'])lamp.append(make('i',k))
@@ -390,7 +399,7 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
    const turbo=button('',()=>{},'turbo'),horn=button('빵빵',()=>{},'horn')
    turbo.append(make('b',null,'터보'),make('small',null,'별 12개'))
    const menu=make('div','dest'),grid=make('div','spots'),gas=button('기름 넣기 (10 크레딧)',fill,'fill'),rush=make('div','rush')
-   root.append(rush,stick,car,clock,guide,lamp,dash,horn,turbo,msg,menu)
+   root.append(rush,stick,car,clock,guide,lamp,dash,space,horn,turbo,msg,menu)
    map.width=map.height=168
    const ctx=map.getContext('2d'),held=new Map(),keys=new Set(),visited=[]
    const friend=api.pets?.find(p=>p.name&&p.name!==me.name),name=p=>p.i===8&&friend?friend.name+'네 집':p.name
@@ -660,12 +669,12 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     // 미는 대로만 간다: 앞으로 달리기, 뒤로 멈춤, 서 있을 때 계속 당기면 뒤로.
     if(halt)boost=0
     back=halt&&speed<=.05?back+dt:0
-    let want=boost?28:gas_?16.5:0
+    let want=boost?28:gas_?15.5+ride.zip:0
     if(slow)want=min(want,5)
     if(turn)want=min(want,11)
     if(halt)want=back>.35&&!turn&&m>TURN+3?-2.6:0
     if(busy)want=0
-    speed+=max(-(halt?speed>0?24:4:gas_||boost?13:3.4)*dt,min((boost?24:speed<0?20:9)*dt,want-speed))
+    speed+=max(-(halt?speed>0?24:4:gas_||boost?13:3.4)*dt,min((boost?24:speed<0?20:9*ride.zip)*dt,want-speed))
     if(halt&&back<=.35)speed=max(0,speed)
     if(speed<0&&(turn||m<=TURN+3))speed=0
     idle=abs(speed)<.3&&color!=='red'&&!ahead.length&&!gas_?idle+dt:0
@@ -675,7 +684,7 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     if(t-greenAt<1.3&&gas_&&line<14&&line>-4&&!boost){greenAt=-9;boost=1.3;plus(5,'로켓 출발!',.5,.42);api.tone(660,200,{type:'sawtooth',gain:.07})}
     // 나아가기
     const before=m
-    let dist=min(speed*dt,fuel*35)
+    let dist=min(speed*dt,fuel*35/ride.eco)
     const grip=max(gas_&&!turn?.3:0,min(1,abs(speed)/5))*(jump>.05?.4:1)
     let move=max(-11*dt*grip,min(11*dt*grip,(aim-lane)*min(1,dt*9)))
     // 다른 차는 뚫고 지나갈 수 없다.
@@ -692,10 +701,10 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
       dist=0;boost=0;if(turn||touch(at(0,move)))move=0
       if(gas_&&!alert&&!hit)say('막혔어요! 옆으로 밀어요',1.4)
       speed=q&&was>0?max(0,min(was,q.v*(q.way??0)-.5)):0
-      if(!hit&&was>2.5){if(q)q.done=true;trip('');hit=2.5;fine('콩! 차와 부딪혔어요')}
+      if(!hit&&was>2.5){if(q)q.done=true;trip('');hit=2.5;burst();fine('콩! 차와 부딪혔어요')}
      }
     }
-    used+=abs(dist)/35;fuel=max(0,fuel-abs(dist)/35)
+    {const burn=abs(dist)/35*ride.eco;used+=burn;fuel=max(0,fuel-burn)}
     if(turn){
      turn.s+=dist;const r=turn.s/turn.long
      if(r<1)pos=turn.at(r)
@@ -716,7 +725,7 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     // 길 위의 것
     if(!hit&&jump<.3){
      for(const h of e.holes)if(before<h.m&&m>=h.m-.4&&abs(lane-h.x)<1.05){slow=1.1;trip('덜컹! 맨홀이에요')}
-     for(const h of e.cones)if(!h.out&&abs(m+1.2-h.m)<1.6&&abs(lane-h.x)<1.55){h.out=t;h.dir=random()<.5?-1:1;speed*=.6;trip('콩! 공사 중이에요');break}
+     for(const h of e.cones)if(!h.out&&abs(m+1.2-h.m)<1.6&&abs(lane-h.x)<1.55){h.out=t;h.dir=random()<.5?-1:1;speed*=.6;burst();trip('콩! 공사 중이에요');break}
     }
     for(const q of cars){
      if(!q.at||q.way===undefined)continue
@@ -764,11 +773,11 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     const a=step(n,d)
     for(let b=0;b<4;b++){
      if(!inside(step(a,(b+2)%4)))continue
-     const k=(t+a.x*3+a.y*5)%12,late=b%2?k:k-6
+     const k=(t+a.x*3+a.y*5)%CYCLE,late=b%2?k:k-CYCLE/2
      // 내가 돌아 들어갈 길은 비워 둔다.
      if(path[2]&&needed(0)&&b===(direction(path[1],path[2])+2)%4)continue
      if(late<.3||late>5.9)continue
-     const id=a.x+','+a.y+','+b+','+floor((t+a.x*3+a.y*5)/12)
+     const id=a.x+','+a.y+','+b+','+floor((t+a.x*3+a.y*5)/CYCLE)
      for(const [i,kind] of [[0,2],[1,3],[2,5]].slice(0,1+(a.x+a.y+b)%3)){
       const gone=told.get(id),x=11.5-late*4+i*1.1+(gone?gone.k*9*(t-gone.t):0)
       if(abs(x)<(gone?13:11.5))list.push({...position(a,b,-14.2+i*.5,x),k:kind,h:kind===5?1.75:1.36,told:!!gone,flee:k=>told.set(id,{k,t})})
@@ -810,6 +819,9 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     const color=next&&!last&&!passed?light(next.x,next.y,t)[d%2]:'';lamp.className='signal '+color
     lamp.classList.toggle('near',color==='red'&&STOP-m<48)
     if(color==='red'&&STOP-m<42&&STOP-m>22&&!alert&&speed>6)say('빨간불! 뒤로 당겨 멈춰요',1)
+    if(color==='yellow'&&STOP-m<46&&STOP-m>10&&!alert&&speed>4)say('노란불! 멈출 준비해요',1)
+    // 앞차와의 거리
+    {const near=mode==='drive'?min(999,...bodies().slice(1).map(o=>ahead_(mine(),o))):999;space.hidden=near>70;if(near<=70){text(space,'앞차 '+Math.max(0,Math.round(near))+' m');space.className='space '+(near<speed*.55+3?'bad':near<speed*1.1+6?'care':'')}}
     text(speedo,String(Math.round(speed*3.6)));fuelIn.style.width=fuel+'%';fuelBar.classList.toggle('few',fuel<20)
     turbo.style.setProperty('--full',Math.round(charge*100)+'%');turbo.classList.toggle('ready',charge>=1);turbo.classList.toggle('fire',boost>0)
     rush.classList.toggle('on',boost>0&&!calm)

@@ -931,7 +931,7 @@ function gameList(){
  }))
 }
 globalThis.Games?.connect({sound:()=>$('#sound').checked,me:()=>P&&{species:P.species,name:P.name},look:s=>{const p=[P,...(lists.family||[])].find(p=>p&&!p.passed&&p.species===s);return p?lookOf(p):s},pets:()=>[P,...(lists.family||[]).filter(p=>!p.passed)].map(p=>({species:p.species,name:p.name})),
- best:id=>lists.games?.[id]||0,fuel:()=>lists.fuel??100,refuel:async()=>{await save('shop',{op:'fuel'});return lists.fuel},names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{if(P)route()}})
+ best:id=>lists.games?.[id]||0,fuel:()=>lists.fuel??100,own:id=>lists.items?.[id],car:()=>lists.car,shop:tab=>{Town.tab(tab);location.hash='shop'},refuel:async()=>{await save('shop',{op:'fuel'});return lists.fuel},names:E.species,call:api,level:()=>lists.learn?.level,songs:()=>lists.songs,done:async(id,score,more)=>{let c;await run(async()=>{await save('game',{id,score,...more});c=lists.credit});return c},closed:()=>{if(P)route()}})
 function hearts(){
  const box=el('div',null,'hearts');box.setAttribute('aria-hidden','true')
  for(let i=0;i<5;i++)box.append(icon('pet'))
@@ -1229,7 +1229,23 @@ run(async()=>{
 })
 // 처음 여는데 인터넷이 끊겼으면 이어질 때까지 조용히 다시 해 본다.
 setInterval(()=>{if(document.hidden)return;if(P)run(sync);else if(lost)sync().then(()=>{lost=false;seen()}).catch(()=>{})},5000)
+// 새 판이 올라오면 스스로 바꿔 낀다: 켜 둔 앱이 옛 화면에 머물지 않게. 말하거나 쓰거나 노는 중에는 기다린다.
+const mine=document.querySelector('script[src*="app.js?v="]')?.src
+let looked=Date.now()
+async function fresh(){
+ if(!away||!mine||document.hidden||Date.now()-looked<120000)return
+ looked=Date.now()
+ try{
+  const page_=await (await fetch(location.pathname,{cache:'no-store'})).text(),next=page_.match(/app\.js\?v=[a-f0-9]+/)?.[0]
+  if(!next||mine.includes(next))return
+  const typing=[...document.querySelectorAll('input:not([type]),textarea')].some(i=>i===document.activeElement||i.id==='words'&&i.value)
+  if(Games.playing||session||busy||adopting||typing||document.querySelector('dialog[open]')||Town.trying){looked=Date.now()-90000;return}
+  location.reload()
+ }catch{}
+}
+setInterval(fresh,30000)
 document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)fresh()
  // 앱을 가리면 마이크와 말소리를 바로 끈다(작은 창을 띄워 둔 때는 그대로).
  if(document.hidden&&!(pip&&!pip.closed)){hush();if(session)endDialogue();else silence()}
  if(!document.hidden&&P)run(sync);seen()

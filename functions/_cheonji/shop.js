@@ -40,6 +40,8 @@ export function shop(x,b,t,check){
  check(false)
 }
 function wear(x,it,on){
+ if(it.kind==='song')return
+ if(it.kind==='car'){if(on)x.car=it.id;else if(x.car===it.id)delete x.car;return}
  if(I.wears.includes(it.slot)){
   const all=x.wear??={},w={...all[x.pet.id]};if(on)w[it.slot]=it.id;else if(w[it.slot]===it.id)delete w[it.slot]
   all[x.pet.id]=w;return

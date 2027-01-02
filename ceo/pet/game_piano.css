@@ -105,3 +105,7 @@
 .stage.piano .pSide:not(.pFree) .pBoard{height:37%}
 .stage.piano .pSide:not(.pFree) .pHead{min-height:40px}
 .stage.piano .pPlay:not(.pFree,.pSide) .pBoard{height:31%}
+
+/* 놓친 음표는 줄 아래로 떨어진다 */
+.stage.piano .pDrop.pMiss{filter:grayscale(1) brightness(.75);opacity:0;translate:0 70px;transition:translate .4s ease-in,opacity .4s}
+.stage.piano .pList .pShop{grid-column:1/-1;background:linear-gradient(#ffe39a,#f6b93b);color:#3c2404}

@@ -771,7 +771,7 @@ async function route(r,env){
 // 게임 크레딧: 끝까지 하면 5, 잘할수록 15까지 더. 하루에 200까지만 모인다. 돈으로는 살 수 없고, 저절로 줄지도 않는다.
 const SONGS=['walk','star','joy','wave','bells','cancan']
 export const DAILY=200
-const PAY=Object.assign(Object.create(null),{hide:n=>Math.sqrt(n),block:n=>Math.sqrt(n)/2,beat:n=>n/10,charade:n=>n,match:n=>n*3,drops:n=>n/20,quiz:n=>n/10,piano:n=>n/13,talent:n=>n/13,drive:n=>n/13})
+const PAY=Object.assign(Object.create(null),{hide:n=>Math.sqrt(n),block:n=>Math.sqrt(n)/2,beat:n=>n/10,charade:n=>n,match:n=>n*3,drops:n=>n/20,quiz:n=>n/10,piano:n=>n/13,talent:n=>n/13,drive:n=>n/13,shoot:n=>n/100})
 export function earn(x,id,score,t){
  const k=dayKey(t,x.pet.tz),was=x.credit?.day===k?x.credit.got:0,last=Math.min(DAILY-was,5+Math.min(15,Math.ceil(PAY[id](score))))
  x.credit={...x.credit,n:(x.credit?.n||0)+last,day:k,got:was+last,last,max:DAILY}
