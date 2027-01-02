@@ -311,7 +311,7 @@ function fRecv() {
   $("#pg").innerHTML = `<div class="card">${fHead()}<div class="muted" style="margin:8px 0">현장에 들어온 자재를 받았으면 적어 주세요. 거래명세표에 사인하는 것과 같습니다.</div>${fOpenOrd()}
   <label>거래처</label><input id="rv" placeholder="예: SY철강"><label>들어온 것</label><input id="ri" placeholder="예: 각파이프 50×50"><label>수량</label><input id="rq" placeholder="예: 120본, 3파레트">
   <label>상태</label><div class="kind" id="rs">${["맞음", "부족", "다름·불량"].map((x, i) => `<button class="${i ? "" : "on"}" onclick="[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on')">${x}</button>`).join("")}</div>
-  <label>메모 <span class="muted" style="font-weight:400">(부족·불량이면 무엇이 얼마나)</span></label><input id="rm">
+  <label>메모 <span class="muted" style="font-weight:400">(부족·불량이면 꼭 적기)</span></label><input id="rm" placeholder="예: 120본 중 20본 안 옴, 3장 깨짐">
   <label>사진 <span class="muted" style="font-weight:400">(거래명세표·자재 — 있으면)</span></label><input type="file" id="rf" accept="image/*">
   <button class="btn gold" onclick="fSend()">입고 확인 저장</button></div>${fMine()}`;
   fBind(false);
@@ -554,7 +554,7 @@ async function fSend() {
   if (F.t === "crew") { fKeep(); data = { direct: Object.entries(F.direct).map(([name, g]) => ({ name, g })), sub: F.sub.filter((x) => x.vendor && +x.n), equip: F.equip.filter((x) => x.name && +x.n), nowork: F.nowork }; }
   else if (F.t === "order" || F.t === "rfq") { fKeep(); data = { cat: $("#oc").value, vendor: $("#ov").value, items: F.items.filter((x) => x.name), need: $("#on").value }; memo = $("#om").value; file = $("#of").files[0] || F.pic; if (!data.cat) return toast("품목 분류를 골라 주세요"); }
   else if (F.t === "ilbo") { const w = F.d && F.d.wx; data = { wx: on("iw"), temp: $("#it").value.trim(), rain: $("#ir").value.trim(), wsrc: w ? `기상청 ${w.src} ${w.obs}` : "", work: $("#iwk").value, next: $("#inx").value, note: $("#int").value, mgr: $("#ig").value.trim() }; if (!data.work.trim()) return toast("오늘 한 작업을 적어 주세요"); localStorage.setItem("js_mgr_" + s.no, data.mgr); }
-  else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs"), ref: F.ref ? F.ref.id : "", ri: F.ref ? F.ref.i : null }; memo = $("#rm").value; file = $("#rf").files[0]; }
+  else if (F.t === "recv") { data = { vendor: $("#rv").value, item: $("#ri").value, qty: $("#rq").value, state: on("rs"), ref: F.ref ? F.ref.id : "", ri: F.ref ? F.ref.i : null }; memo = $("#rm").value.trim(); file = $("#rf").files[0]; if (data.state !== "맞음" && !memo) { $("#rm").focus(); $("#rm").scrollIntoView({ block: "center" }); return toast(data.state === "부족" ? "무엇이 얼마나 모자란지 메모에 적어 주세요" : "무엇이 어떻게 다르거나 불량인지 메모에 적어 주세요", 4000); } }
   else { const to = on("lt"), o = $("#lto").selectedOptions[0]; const ts = S.sites.find((x) => x.no === $("#lto").value); data = { item: $("#li").value, qty: $("#lq").value, amt: $("#la").value, to, toNo: ts ? ts.no : "", toSite: ts ? ts.name : "" }; memo = $("#lm").value; file = $("#lf").files[0]; if (ts && ts.no === s.no) return toast("같은 현장으로는 보낼 수 없습니다"); }
   fd.append("type", F.t); fd.append("date", $("#fdate").value); fd.append("site", s.name); fd.append("site_no", s.no); fd.append("data", JSON.stringify(data)); fd.append("memo", memo);
   fd.append("rid", fRid(JSON.stringify([F.t, $("#fdate").value, s.no, data, memo, file ? [file.name, file.size] : 0]))); F.busy = 1; toast("보내는 중…", 60000);
