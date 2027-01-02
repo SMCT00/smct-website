@@ -13,6 +13,33 @@ add('bed',[['cloud','구름 침대',180,'bed'],['princess','지붕 달린 침대
 add('deco',[['plant','키 큰 화분',60,'left'],['lamp','별 스탠드',80,'right'],['rug','무지개 러그',90,'rug'],['fish','어항',120,'right'],['piano','작은 피아노',240,'left'],['books','책장',110,'left'],['balloon','풍선 묶음',50,'right'],['light','크리스털 등',200,'hang'],['clock','벽시계',70,'wall']])
 add('theme',[['castle','성 안의 방',400],['cabin','숲속 통나무집',350],['space_room','우주선 방',450],['sea','바닷속 유리집',450],['tree','나무 위의 집',380]])
 add('help',[['day1','밥 주는 점원 하루',40,'',{days:1}],['day3','밥 주는 점원 사흘',100,'',{days:3}]])
+// 2027-01-02에 들어온 물건 143개. 이름표는 종류 머리글자로 시작한다.
+add('hat',[["h_chef","요리사 모자",70],["h_beret","하늘색 베레모",80],["h_pirate","발바닥 해적 모자",130],["h_santa","산타 모자",90],["h_bunny","토끼 귀 머리띠",60],["h_kitty","고양이 귀 머리띠",60],
+ ["h_astro","우주 헬멧",220],["h_fire","소방관 모자",120],["h_rose","분홍 꽃 챙 모자",90],["h_tiara","은빛 티아라",180],["h_ice","눈송이 얼음 왕관",240],["h_top","신사 모자",110],
+ ["h_chick","병아리 모자",90],["h_frog","개구리 모자",90],["h_berry","딸기 모자",80],["h_pumpkin","호박 모자",80],["h_mush","버섯 모자",80],["h_lion","사자 갈기 모자",140],
+ ["h_gat","검은 갓",150],["h_jokduri","비단 족두리",160],["h_laurel","월계관",130],["h_grad","졸업 모자",100],["h_phones","커다란 헤드폰",140],
+ ["h_unicorn","유니콘 뿔 머리띠",170],["h_deer","사슴뿔 머리띠",100],["h_galaxy","은하수 머리띠",250]])
+add('neck',[["n_dot","물방울 나비넥타이",50],["n_tux","정장 나비넥타이",60],["n_tie","줄무늬 넥타이",50],["n_heart","하트 목걸이",80],["n_shell","조개 목걸이",70],["n_silver","은방울 목걸이",60],
+ ["n_blue","파란 보석 목걸이",180],["n_green","초록 보석 목걸이",180],["n_tag","뼈다귀 이름표",40],["n_snow","눈꽃 목도리",80],["n_rain","무지개 목도리",90],["n_red","빨간 반다나",50],
+ ["n_yellow","노란 반다나",50],["n_lace","레이스 깃",90],["n_sun","해바라기 목걸이",70],["n_acorn","도토리 목걸이",50],["n_silverm","은메달",120],["n_moon","달 목걸이",90],
+ ["n_hanbok","색동 깃과 고름",120],["n_norigae","노리개 목걸이",130],["n_gold","금빛 태양 목걸이",190],["n_wreath","솔방울 화환",80],["n_maple","단풍잎 목걸이",60],["n_pinkbow","커다란 분홍 리본",60],
+ ["n_bluebow","커다란 파란 리본",60],["n_note","음표 목걸이",70],["n_compass","나침반 목걸이",100]])
+add('back',[["c_starhero","별 영웅 망토",160],["c_mage","보라 마법사 망토",180],["c_knight","은빛 기사 망토",200],["c_santa","산타 망토",170],["c_snow","눈꽃 얼음 망토",210],["c_cherry","벚꽃 망토",180],
+ ["c_sea","바다 물결 망토",180],["c_maple","단풍 망토",160],["c_phoenix","금빛 봉황 망토",290],["c_gdragon","초록 용 날개",290],["c_rdragon","빨간 용 날개",290],["c_fairy","투명한 요정 날개",260],
+ ["c_omoth","주황 나비 날개",230],["c_pmoth","보라 나비 날개",230],["c_ladybug","무당벌레 날개",180],["c_dragonfly","잠자리 날개",200],["c_goldwing","금빛 천사 날개",300],["c_galaxy","은하수 날개",300],
+ ["c_durumagi","색동 두루마기",220],["c_royal","푸른 왕의 옷",270],["c_blanket","체크 담요 망토",100],["c_turtle","거북 등딱지 가방",130],["c_rocket","로켓 가방",240],["c_peacock","공작 깃털 날개",280],
+ ["c_owl","부엉이 날개",230],["c_seed","민들레 홀씨 날개",210],["c_rainbowcoat","무지개 비옷",140]])
+add('food',[["f_bibimbap","비빔밥",14,"",{"food":48,"love":4}],["f_tteok","떡볶이",10,"",{"food":28,"fun":14}],["f_japchae","잡채",12,"",{"food":36,"love":6}],["f_bulgogi","불고기",16,"",{"food":52,"love":6}],["f_mandu","군만두",9,"",{"food":28,"fun":8}],["f_roll","계란말이",8,"",{"food":26,"love":4}],
+ ["f_juk","호박죽",9,"",{"food":30,"love":6}],["f_tteokguk","떡국",13,"",{"food":42,"love":8}],["f_songpyeon","송편",9,"",{"food":18,"fun":12,"love":6}],["f_pizza","피자 한 조각",11,"",{"food":30,"fun":14}],["f_burger","햄버거",13,"",{"food":42,"fun":10}],["f_pasta","토마토 스파게티",13,"",{"food":42,"fun":8}],
+ ["f_corn","옥수수 구이",7,"",{"food":22,"fun":6}],["f_goguma","군고구마",6,"",{"food":20,"love":5}],["f_bingsu","팥빙수",11,"",{"food":14,"fun":22}],["f_macaron","마카롱 탑",12,"",{"food":12,"fun":24}],["f_donut","도넛 접시",9,"",{"food":16,"fun":16}],["f_milk","딸기 우유",6,"",{"food":14,"fun":8}]])
+add('bed',[["b_petal","꽃잎 침대",200,"bed"],["b_shell","조개껍데기 침대",240,"bed"],["b_car","자동차 침대",230,"bed"],["b_boat","배 침대",210,"bed"],["b_rocket","로켓 침대",250,"bed"],["b_hammock","해먹",170,"bed"],
+ ["b_mush","버섯 집",190,"left"],["b_gsofa","초록 소파",140,"bed"],["b_igloo","이글루 집",200,"left"],["b_hanok","한옥 평상",260,"bed"],["b_horse","흔들 목마",150,"left"],["b_slide","미끄럼틀",170,"right"],
+ ["b_swing","작은 그네",160,"left"],["b_balls","공 놀이장",180,"right"],["b_kitchen","부엌 놀이대",170,"right"],["b_rabbit","커다란 토끼 인형",100,"left"],["b_dino","커다란 공룡 인형",110,"right"],["b_whale","커다란 고래 인형",110,"left"]])
+add('deco',[["d_sunflower","해바라기 화분",60,"left"],["d_cactus","선인장 화분",50,"right"],["d_cherry","벚꽃 나무 화분",130,"left"],["d_xmas","크리스마스 나무",180,"left"],["d_snowman","눈사람 장식",90,"right"],["d_globe","지구본",90,"right"],
+ ["d_scope","망원경",140,"left"],["d_fire","벽난로",230,"left"],["d_fountain","작은 분수",200,"right"],["d_drum","북 세트",170,"right"],["d_guitar","기타",120,"left"],["d_phono","축음기",150,"right"],
+ ["d_mlamp","버섯 조명",90,"right"],["d_moonlamp","달 조명",110,"left"],["d_robot","로봇 장난감",100,"right"],["d_castle","블록 성",120,"left"],["d_train","기차 장난감",110,"right"],["d_easel","이젤과 그림",100,"left"],
+ ["d_cloudrug","구름 깔개",90,"rug"],["d_flowerug","꽃 깔개",90,"rug"],["d_starug","별 깔개",90,"rug"],["d_paper","종이 등",100,"hang"],["d_starmob","별 모빌",120,"hang"],["d_airmob","열기구 모빌",120,"hang"],
+ ["d_bow","무지개 벽걸이",80,"wall"],["d_wreath","꽃 벽걸이",80,"wall"],["d_seapic","바다 그림 액자",100,"wall"]])
 const wears=['hat','neck','back'],spots=['bed','left','right','rug','hang','wall','theme']
 globalThis.Items={kinds,all,wears,spots,GIFT:300,ADOPT:100,FUEL:10,of:id=>Object.hasOwn(all,id)?all[id]:null,
  img:id=>'img/item_'+id+'.webp'}

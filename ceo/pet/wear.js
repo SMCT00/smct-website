@@ -5,9 +5,13 @@ const V=globalThis.document?.currentScript?.src?.split('?v=')[1]||'',tag=V?'?v='
 // 물건마다 크기와 자리: w=머리(목) 너비의 몇 배, y=그림의 어느 높이가 정수리(목)에 오는지
 const fit={straw:[1.75,.78],party:[.72,.93],crown:[.9,.86],beanie:[1.16,.74],wizard:[1.5,.84],cap:[1.22,.72],flower:[1.3,.62],ranger:[1.7,.76],ribbon:[.72,.72],
  bell:[1.02,.3],bowtie:[.95,.36],pearl:[1.05,.3],scarf:[1.16,.28],medal:[.72,.14],lei:[1.2,.34],star:[.78,.2],muffler:[1.16,.26],sailor:[1.3,.3],
- hero:[2.9,.1],night:[2.95,.1],king:[2.9,.13],leaf:[2.95,.1],rainbow:[3.3,.42],angel:[3.3,.46],butterfly:[3,.44],rain:[2.8,.34],space:[2.95,.1]}
+ hero:[2.9,.1],night:[2.95,.1],king:[2.9,.13],leaf:[2.95,.1],rainbow:[3.3,.42],angel:[3.3,.46],butterfly:[3,.44],rain:[2.8,.34],space:[2.95,.1],
+ h_chef:[1.15,.86],h_beret:[1.35,.72],h_pirate:[1.6,.6],h_santa:[1.4,.72],h_bunny:[1.15,.64],h_kitty:[1.25,.36],h_astro:[1.55,.16],h_fire:[1.35,.66],h_rose:[1.75,.72],h_tiara:[.95,.7],h_ice:[1.05,.74],h_top:[1.15,.84],h_chick:[1.25,.5],h_frog:[1.25,.52],h_berry:[1.2,.42],h_pumpkin:[1.2,.42],h_mush:[1.35,.55],h_lion:[1.75,.26],h_gat:[1.7,.86],h_jokduri:[1,.72],h_laurel:[1.2,.74],h_grad:[1.6,.6],h_phones:[1.5,.2],h_unicorn:[1.2,.62],h_deer:[1.4,.72],h_galaxy:[1.15,.42],
+ n_dot:[.95,.36],n_tux:[.95,.36],n_tie:[.8,.14],n_heart:[.85,.18],n_shell:[1,.25],n_silver:[.85,.18],n_blue:[.95,.25],n_green:[.95,.25],n_tag:[.9,.18],n_snow:[1.16,.26],n_rain:[1.16,.26],n_red:[1.05,.22],n_yellow:[1.05,.22],n_lace:[1.25,.26],n_sun:[1.1,.28],n_acorn:[.95,.22],n_silverm:[.72,.14],n_moon:[.78,.18],n_hanbok:[1,.22],n_norigae:[.62,.14],n_gold:[.72,.16],n_wreath:[1.05,.3],n_maple:[1.05,.25],n_pinkbow:[.9,.35],n_bluebow:[.9,.35],n_note:[.72,.16],n_compass:[.68,.16],
+ c_starhero:[2.95,.1],c_mage:[2.95,.1],c_knight:[2.95,.1],c_santa:[2.95,.12],c_snow:[2.95,.1],c_cherry:[2.95,.1],c_sea:[2.95,.1],c_maple:[2.95,.1],c_phoenix:[2.95,.1],c_gdragon:[3.3,.35],c_rdragon:[3.3,.35],c_fairy:[3.1,.42],c_omoth:[3,.44],c_pmoth:[3,.42],c_ladybug:[2.6,.25],c_dragonfly:[3.3,.42],c_goldwing:[2.8,.22],c_galaxy:[2.8,.22],c_durumagi:[2.95,.1],c_royal:[2.95,.1],c_blanket:[2.95,.1],c_turtle:[2,.2],c_rocket:[2.2,.25],c_peacock:[3.2,.3],c_owl:[3.2,.3],c_seed:[3.2,.35],c_rainbowcoat:[2.8,.3]}
 // 망토는 깃과 리본이 가슴 앞에도 보여야 입은 티가 난다: [자르는 높이, 크기(목 너비의 몇 배)]
 const clasp={hero:[.36,1.5],night:[.36,1.5],king:[.34,1.5],leaf:[.36,1.5],space:[.36,1.5]}
+for(const k of ['starhero','mage','knight','santa','snow','cherry','sea','maple','phoenix','durumagi','royal','blanket'])clasp['c_'+k]=[.34,1.5]
 // 앞에 보일 깃만 오려 둔다.
 const front=new Map()
 function collar(id){

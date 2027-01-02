@@ -63,3 +63,10 @@
 @media(min-width:760px){.townBox .face.placing{background-position:50% 64%}}
 @media(max-width:360px){.goods .row button{font-size:13px;min-width:0;letter-spacing:-.5px}}
 @media(prefers-reduced-motion:reduce){.fitting .spotPet{animation:none}}
+/* 입어 보는 동안 거울이 위에 붙어 있어 아래 물건을 보면서 바로 갈아입힌다. */
+@media(min-height:560px){.townBox .face.fitting,.townBox .face.placing{position:sticky;top:0;z-index:6;height:clamp(270px,42dvh,430px);box-shadow:0 10px 22px #0005}}
+.picks{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}.picks button{padding:6px 13px;font-size:15px}.tryBar .turn{min-width:48px;padding:0;font-size:26px;line-height:1}
+/* 큰 가구는 크게, 기타·선인장은 작게 */
+.i-b_slide,.i-b_swing,.i-b_horse,.i-b_balls,.i-b_kitchen,.i-b_mush,.i-b_igloo,.i-d_fire,.i-d_drum,.i-d_fountain,.i-d_castle{width:min(34%,41cqh)}.i-d_xmas,.i-d_cherry,.i-d_easel,.i-d_scope{width:min(28%,34cqh)}
+.i-d_guitar{width:min(14%,17cqh)}.i-d_cactus{width:min(17%,20cqh)}.i-b_rocket{width:min(33%,34cqh)}.i-d_bow,.i-d_wreath,.i-d_seapic{width:min(20%,24cqh);left:9%;top:9%}
+.placing .f-left,.placing .f-right{bottom:23%}
