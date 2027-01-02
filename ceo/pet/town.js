@@ -5,7 +5,7 @@ const el=(t,text,cls)=>{const n=document.createElement(t);if(text!=null)n.textCo
 const pic=(src,cls,alt='')=>{const i=el('img',null,cls);i.alt=alt;i.src=src+tag;return i}
 const num=n=>(n||0).toLocaleString('ko-KR')
 let t,timer,last=''
-const btn=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=()=>t.run(fn);return b}
+const btn=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await t.run(fn)}finally{b.disabled=false}};return b}
 const look=()=>t.look(t.pet())
 // 지도 위 자리(그림의 비율)와 여는 곳
 const spots={home:['우리 집',.165,.79,'#home'],school:['학교',.143,.27,'#memory'],park:['공원',.5,.6,'#park'],clinic:['동물병원',.83,.29,'#clinic'],shop:['아이템샵',.828,.515,'#shop'],play:['놀이공원',.8,.795,'#games'],gas:['주유소 · 운전',.39,.84,'drive'],station:['기차역',.553,.135,'']}
@@ -55,7 +55,7 @@ function shop(box){
  }else for(const it of Object.values(I.all).filter(i=>i.kind===tab)){
   const card=el('article',null,it.id===trying?'trying':''),has=own[it.id],on=worn[it.slot]===it.id||room0[it.slot]===it.id,n=bag[it.id]||0,isWear=I.wears.includes(it.slot)
   card.append(pic(it.kind==='help'?'img/spot_clerk.webp':it.kind==='theme'?'img/room_'+it.id+'.webp':I.img(it.id),it.kind==='theme'||it.kind==='help'?'wideGood':''),el('strong',it.name))
-  card.append(el('span',it.kind==='food'&&n?it.price+' · 가방에 '+n+'개':has?on?isWear?'입고 있어요':'놓아두었어요':'가지고 있어요':num(it.price),'price'+(has?' has':'')))
+  card.append(el('span',it.kind==='food'&&n?it.price+' 크레딧 · 가방에 '+n+'개':has?on?isWear?'입고 있어요':'놓아두었어요':'가지고 있어요':num(it.price)+' 크레딧','price'+(has?' has':'')))
   const row=el('div',null,'row')
   if(it.kind==='food'){row.append(btn('사기',buy({op:'buy',id:it.id}),n?'':'primary'));if(n)row.append(btn('먹이기',async()=>{await t.save('shop',{op:'feed',id:it.id});t.ate(it)},'primary'))}
   else if(it.kind==='help')row.append(btn('맡기기',()=>t.ask(it.name,'점원이 '+(it.days===1?'하루':'사흘')+' 동안 우리 집 아이들 밥을 챙겨 줘요. '+it.price+' 크레딧이에요. 놀아 주고 씻기는 일은 직접 해 주세요.','맡기기',buy({op:'buy',id:it.id},'점원이 밥을 챙겨 줄 거예요.')),'primary'))
@@ -76,7 +76,7 @@ function talkBox(d,after){
  const box=el('div',null,'talkbox parkTalk')
  box.append(...(d.talk.length?d.talk.map(m=>{const p=el('p',m.treat?'':m.text,(m.me?'mine':'')+(m.treat?' gift':''));p.prepend(el('small',m.me?'나':m.name+(m.pet?' · '+m.pet:'')));if(m.treat)p.append(treat(m.treat),el('span',' '+d.menu[m.treat][0]+' 한턱!'));return p}):[el('p','아직 나눈 이야기가 없어요. 먼저 인사해 볼까요?','none')]))
  const f=el('form'),i=el('input'),b=el('button','보내기','primary');i.maxLength=200;i.required=true;i.placeholder='하고 싶은 말';i.setAttribute('aria-label','하고 싶은 말')
- f.append(i,b);f.onsubmit=e=>{e.preventDefault();const text=i.value.trim();if(!text)return;t.run(async()=>{const r=await t.api('park',{op:'say',text});i.value='';after(r)})}
+ f.append(i,b);f.onsubmit=e=>{e.preventDefault();const text=i.value.trim();if(!text||b.disabled)return;b.disabled=true;t.run(async()=>{try{const r=await t.api('park',{op:'say',text});i.value='';after(r)}finally{b.disabled=false}})}
  const wrap=el('div',null,'parkSay');wrap.append(box,f);setTimeout(()=>{box.scrollTop=box.scrollHeight});return {wrap,input:i}
 }
 const calling=(to,label)=>btn(label,async()=>{const r=await t.api('park',{op:'call',to});t.notice(r.sent?'식구들 휴대폰으로 불렀어요.':'알림을 켠 식구가 아직 없어요. 직접 불러 주세요.')})
@@ -91,7 +91,7 @@ function park(box,d){
   Wear.with(p.wear||{},()=>{const q=Film.picture(lookP,'idle')||{src:'img/char_'+p.species+'.png'},im=q.node?q.node():pic(q.src),hold=el('span',null,'pet');im.alt='';hold.append(im);Wear.cover(im,hold,lookP,'idle');seat.append(hold)})
   if(p.cup)seat.append(treat(p.cup));seat.append(el('b',p.pet+(p.me?' (나)':' · '+p.name)));face.append(seat)
  })
- const menu=el('div',null,'menu');for(const [k,[name,price]] of Object.entries(d.menu)){const b=btn('',async()=>{const r=await t.save('park',{op:'menu',item:k});park(box,r)});b.append(treat(k),el('span',name),el('small',num(price)));menu.append(b)}
+ const menu=el('div',null,'menu');for(const [k,[name,price]] of Object.entries(d.menu)){const b=btn('',async()=>{const r=await t.save('park',{op:'menu',item:k});park(box,r)});b.append(treat(k),el('span',name),el('small',num(price)+' 크레딧'));menu.append(b)}
  const talk=talkBox(d,r=>park(box,r)),row=el('div',null,'row');row.append(calling('park','식구 부르기'),walkBack())
  box.replaceChildren(face,el('p',n>1?'모두 '+n+'명이 공원에 있어요.':'지금은 혼자예요. 식구를 불러 볼까요?','told'),talk.wrap,el('h2','모두에게 한턱내기'),menu,row,el('p','초대한 식구와 친구만 들어올 수 있어요. 이야기는 사흘 뒤 지워지고, 공원에 오는 사람은 모두 볼 수 있어요.','quiet'))
  talk.input.value=typed;if(focus)talk.input.focus()

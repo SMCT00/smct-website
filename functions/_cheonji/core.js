@@ -10,7 +10,7 @@ import {steps} from './steps.js'
 import {shop,clinic,gift,give,pay} from './shop.js'
 import {park,MENU} from './park.js'
 import {parse as plan,apply as secretary,due,hhmm} from './secretary.js'
-import {dayKey,tend,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
+import {dayKey,tend,later,rouse,mark,today,did,nudge,hm,pick,clock,napOf,ask as askParent,allow as allowAsk} from './days.js'
 import {play,wants,wonder} from './play.js'
 import {publicKey,subscription} from './push.js'
 import {toHome} from './notify.js'
@@ -18,12 +18,13 @@ import {LINES} from './bank.js'
 // 돌봄 맡기기: 바쁠 때 맡기면 돌보미가 챙기고, 다녀왔다고 하면 바로 데려온다.
 function sitter(x,job,t){
  const was=E.tick(x.pet,t).sitting
- if(job.kind==='unsit'&&!was)return '어서 와! 보고 싶었어.'
+ if(job.kind==='unsit'&&!was)return '어서 와! 반가워.'
  x.pet=E.sit(x.pet,t,job.kind==='sit'?job.days:0)
  return job.kind==='sit'?(x.pet.sitting?'알았어! '+hhmm(x.pet.sit)+'까지 돌보미 선생님이랑 잘 지내고 있을게. 잘 다녀와!':'지금은 맡길 수 없어.'):'어서 와! 돌보미 선생님이랑 잘 놀았어. 이제 다시 같이 지내자!'
 }
 // 아이가 많이 힘든 말을 하면 놀자고 넘기지 않고 어른과 상담 전화로 잇는다.
 const HELP={test:needsHelp}
+const LEAK=s=>/\d{6}\s*-\s*\d{7}|(?:\d[\s-]?){10,}/.test(s)||/비밀\s*번호|비번|패스워드|password|계좌|카드\s*번호|통장\s*번호/i.test(s)&&/\d{3,}|(?:는|은|이|:)\s*[A-Za-z0-9!@#$%^&*]{4,}/.test(s)
 const helpSay='많이 힘들었겠다. 말해 줘서 정말 고마워. 네 잘못이 아니야. 지금 엄마 아빠나 선생님께 꼭 말해 줘. 청소년전화 1388은 밤에도 받아 줘. 지금 위험하면 112나 119에 바로 전화해.'
 // 붐비는 모델은 5분 동안 뒤로 미룬다.
 const down=new Map(),LITE='models/gemini-flash-lite-latest'
@@ -517,6 +518,12 @@ async function route(r,env){
     return send({say,act:'nod'})
    }
   }
+  // 비밀번호·카드·전화·주민번호처럼 보이는 말은 어디에도 보내지도 적지도 않는다.
+  if(LEAK(text)){
+   const say='그런 번호나 비밀번호는 나한테도 말하지 않는 게 안전해. 방금 것은 적어 두지 않았어!'
+   await change(x=>{x.chat=[...x.chat.slice(-58),{role:'user',text:'(지켜야 할 번호라서 지웠어요)',at:t,canned:true},{id:uuid(),role:'assistant',text:say,at:t,canned:true}]})
+   return send({say,act:'nod'})
+  }
   // 왜 병원에 갔는지, 언제 오는지 물으면 까닭을 말해 준다.
   const sick=E.sickTalk(s.pet,t,text)
   if(sick){
@@ -572,7 +579,7 @@ async function route(r,env){
    const full=v=>v>=90?v:Math.min(90,v+6)
    x.pet=E.tick(x.pet,t);x.pet.food=full(x.pet.food);x.pet.fun=full(x.pet.fun);x.pet.love=full(x.pet.love)
    grow(x,t)
-   mark(x,t,'talk');did(x,t,'talk')
+   mark(x,t,'talk');did(x,t,'talk');later(x,text,t,uuid)
    x.chat=[...x.chat.slice(-58),{role:'user',text,...(me?{at:t}:{}),...(reply.ask?{ask:true}:{})},item]
    for(const fact of (reply.remember||[]).slice(0,3))if(!x.memory.some(m=>m.text===fact))x.memory.unshift({id:uuid(),kind:'fact',text:fact.slice(0,500),at:t})
   })
@@ -708,7 +715,8 @@ async function route(r,env){
     if(!b.cancel)moment(x,'fare','함께한 날들을 돌아보기 시작한 날',t)
     break
    case 'memory':
-    if(b.tale)x.tales=(x.tales||[]).filter(m=>m.id!==b.tale)
+    if(b.later)x.later=(x.later||[]).filter(m=>m.id!==b.later)
+    else if(b.tale)x.tales=(x.tales||[]).filter(m=>m.id!==b.tale)
     else if(b.id)x.memory=x.memory.filter(m=>m.id!==b.id)
     else{
      if(b.url)check(!young,403,LOCKED)

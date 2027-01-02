@@ -8,7 +8,7 @@ globalThis.Diary=(()=>{
  const tail=w=>{const c=String(w).charCodeAt(String(w).length-1)-44032;return c>=0&&c<11172?c%28:0}
  const JOSA={이:['이','가'],은:['은','는'],을:['을','를'],과:['과','와'],이랑:['이랑','랑']}
  const josa=(w,j)=>j==='으로'?(tail(w)&&tail(w)!==8?'으로':'로'):(JOSA[j]||['',''])[tail(w)?0:1]
- // {호칭:이} → 엄마가 · 유찬이 / {곳:으로} → 바닷가로. 채울 값이 없으면 그대로 둔다(그런 글은 고르지 않는다).
+ // {호칭:이} → 엄마가 · 아이가 / {곳:으로} → 바닷가로. 채울 값이 없으면 그대로 둔다(그런 글은 고르지 않는다).
  const fill=(line,v)=>line.replace(/\{([^}:]+)(?::([^}]+))?\}/g,(m,k,j)=>v[k]==null||v[k]===''?m:j?v[k]+josa(v[k],j):String(v[k]))
  const line=(list,seed,v)=>{const ok=list.map(l=>fill(l,v)).filter(l=>!l.includes('{'));return ok.length?pick(ok,seed):''}
  const SPECIAL=['story','riddle','chainWin','chainLose','learn','game','walk','trick'],CARE=['ball','tickle','feed','snack','wash','clean','pet','talk']

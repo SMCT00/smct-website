@@ -28,8 +28,10 @@ Games.add('match',{name:'한마음 마당',age:'온 가족',icon:'parrot',logic:
   const choose=()=>page('mReady',make('h2',null,'어떻게 할까요?'),button('각자 휴대폰으로',far,'primary'),make('p',null,'식구들도 자기 휴대폰에서 한마음 마당을 열면 만나요.'),button('이 휴대폰 하나로',count),make('p',null,'돌려 가며 한 명씩 몰래 골라요.'))
   // 한 대로 하기
   const count=()=>{const box=page('mReady',make('h2',null,'몇 명이 할까요?')),row=make('div','row');for(const n of [2,3,4,5])row.append(button(n+'명',()=>near(n),'primary'));box.append(row)}
+  let dealing=false
   const near=async n=>{
-   let d;try{d=await api.call('match',{op:'deal'})}catch{page('mReady',make('h2',null,'연결을 확인해 주세요.'),button('다시',()=>near(n),'primary'));return}
+   if(dealing)return
+   dealing=true;let d;try{d=await api.call('match',{op:'deal'})}catch{page('mReady',make('h2',null,'연결을 확인해 주세요.'),button('다시',()=>near(n),'primary'));return}finally{dealing=false}
    if(api.signal.aborted)return
    const v={options:d.options,rounds:d.asks.length,q:0,hearts:0}
    const ask=()=>{
@@ -43,15 +45,19 @@ Games.add('match',{name:'한마음 마당',age:'온 가족',icon:'parrot',logic:
    ask()
   }
   // 각자 휴대폰으로 하기
+  let joined=false
   const far=()=>{
-   let seen='',busy=false,ended=false
+   if(joined)return
+   joined=true
+   let seen='',busy=false,ended=false,again=-9999
    const send=async(op,more)=>{busy=true;try{draw(await api.call('match',{op,...more}))}catch(e){if(!api.signal.aborted)api.score(e?.userMessage||'연결을 확인해 주세요')}finally{busy=false}}
    const names=v=>{const l=make('div','people');for(const p of v.players){const s=make('span',p.done?'done':'',p.name+(p.me?' (나)':'')+(v.phase==='pick'&&p.done?' 골랐어요':''));l.append(s)}return l}
    const draw=v=>{
     if(api.signal.aborted||ended)return
+    // 잠깐 끊겼다 돌아왔으면 다시 들어간다(못 들어갔으면 다음 차례에 또 해 본다).
+    if(v.phase==='out'){seen='';if(performance.now()-again>1500){again=performance.now();send('enter')}return}
     const key=JSON.stringify(v);if(key===seen)return
     seen=key
-    if(v.phase==='out'){send('enter');return}
     if(v.phase==='wait'){
      const b=button('시작하기',()=>send('start'),'primary');b.disabled=v.players.length<2
      page('mReady',make('h2',null,'식구들을 기다려요'),names(v),make('p',null,v.players.length<2?'다른 휴대폰에서도 게임 → 한마음 마당 → 각자 휴대폰으로를 눌러 주세요.':'모두 모였으면 시작해요!'),b)

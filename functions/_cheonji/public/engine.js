@@ -2,7 +2,7 @@
 'use strict'
 const H=3600000,D=24*H
 const species={dog:'강아지',cat:'고양이',turtle:'거북이',monkey:'원숭이',rabbit:'토끼',parrot:'앵무새',lizard:'도마뱀',chameleon:'카멜레온',snake:'뱀',whale:'고래'}
-const habits={dog:'멍!',cat:'냥~',turtle:'느긋하게…',monkey:'우끼끼!',rabbit:'깡총!',parrot:'짹짹!',lizard:'끄덕끄덕!',chameleon:'알록달록!',snake:'스르륵~',whale:'뿌우~'}
+const habits={dog:'멍!',cat:'냥~',turtle:'느긋하게…',monkey:'우끼끼!',rabbit:'깡충!',parrot:'짹짹!',lizard:'끄덕끄덕!',chameleon:'알록달록!',snake:'스르륵~',whale:'뿌우~'}
 const voices=['옹알이','왜냐고 묻는 아이','자랑과 재롱','투정과 반항, 아는 척','가르쳐 주고 싶은 청년','든든한 동반자','추억을 되새기는 노년']
 function ageOf(p,t){
  const d=Math.max(0,(t-p.bornAt-(p.youth||0))/D)
@@ -123,7 +123,7 @@ function tick(p,t){
    const now=Math.max(p.lastAt,t),until=Math.min(now,p.sit),fill=(v,m)=>Math.max(v,m)
    p={...p,lastAt:until,food:fill(p.food,70),energy:fill(p.energy,70),hygiene:fill(p.hygiene,80),fun:fill(p.fun,60),love:fill(p.love,60),poop:0,low:null,sleeping:false}
    if(now<p.sit)return {...p,lastAt:now,sulking:false,sitting:true}
-   p={...p,sit:null}
+   p={...p,sit:null,sitting:false}
    continue
   }
   // 가게 점원이 밥을 챙겨 주는 동안(fed까지)에는 먹이가 예순 아래로 내려가지 않는다.
@@ -320,10 +320,10 @@ const MUST=Object.freeze([
 const SECRET=/비밀번호|패스워드|password|카드\s*번호|계좌|통장\s*번호|주민\s*번호|\d{6}\s*-\s*\d{7}|(?:\d[\s-]?){10,}/i
 function buildPrompt(p,memories,chats,text,t){
  const q=tick(p,t),nick=nicks(p.tally)[0]?.name,way=myth(q,t)
- return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 내용에 맞장구치고 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 별명이 있으면 그 별명다운 모습을 가끔만 살짝 내비쳐. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
+ return '[바뀌지 않는 MUST 규칙] '+MUST.join(' ')+'\n'+personality(p,t)+'지식은 어른 수준으로 정확하게, 말투만 나이에 맞게. 무엇보다 할말에 먼저 제대로 대답해. 대화에서 이미 한 인사와 질문, 말머리는 되풀이하지 마. 물으면 답을 알려 주고, 이야기하면 그 속의 구체적인 한 가지를 먼저 콕 집어 알아준 뒤(들은 것을 바꾸거나 지어내지 말고) 궁금한 것을 하나 되물어 대화를 이어 가. 어려도 맞춤법에 맞는 또렷한 말로 해. 혀 짧은 소리와 뭉갠 발음(무떠운데, 그더케, 지굼 같은 것)은 금지. 아기다움은 짧은 문장과 호기심으로만 보여 줘. 말버릇은 다섯 번에 한 번쯤만, 한 답에 한 번만 써. 별명이 있으면 그 별명다운 모습을 가끔만 살짝 내비쳐. 졸리다, 배고프다, 놀아 달라는 말은 주인이 물었거나 그 상태가 25보다 낮을 때만 해. 지난 대화와 같은 말을 되풀이하지 말고, 지난 답의 말투가 이 규칙과 다르면 따라 하지 마. 할말은 소리를 받아 적은 것이라 틀릴 수 있어. 뜻이 통하지 않으면 지어내지 말고 무슨 말이었는지 짧게 되물어. JSON 하나만 답해. act는 none|dance|jump|spin|sulk|bow|nod 중 하나. {"say":"1~3문장","act":"none","remember":["앞으로 기억할 사실"]} 기억할 게 없으면 빈 배열.\n'+JSON.stringify({
  종:species[p.species],말버릇:habits[p.species],이름:p.name,호칭:p.owner,지금:{spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'}[season(t,p)]+' '+{morning:'아침',day:'낮',evening:'저녁',night:'밤'}[part(t,p)]+(xmas(t,p)&&new Date(t+(p.tz??540)*60000).getUTCDate()<26?', 크리스마스 무렵':''),나이:Math.floor(ageOf(p,t)),말투:voiceOf(p,t),...(nick?{별명:nick}:{}),...(way.state==='on'?{모습:'환상의 동물 '+way.name+'(으)로 변한 모습. 이름과 기억은 그대로'}:way.state==='dream'?{꿈:'스무 살이 되면 '+way.name+' 모습이 되고 싶어 함. 묻지 않으면 먼저 꺼내지 말고 조르지 않기'}:{}),
  상태:{먹이:q.food,체력:q.energy,청결:q.hygiene,재미:q.fun,사랑:q.love,삐짐:q.sulking,잠:q.sleeping,병원에서쉬는중:q.rest?'배가 오래 고파 기운이 빠져서. '+clockOf(q.rest,q.tz)+'에 집에 온다':false,이별:farewellDay(p,t)},
- 배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.slice(-16).map(c=>[c.role,c.text]),할말:text})
+ 배운것:memories.filter(m=>m.kind!=='command'&&!SECRET.test(m.text)).map(m=>m.text),대화:chats.filter(c=>!SECRET.test(c.text)).slice(-16).map(c=>[c.role,c.text]),할말:text})
 }
 function parseReply(text){
  for(let i=text.indexOf('{');i>=0;i=text.indexOf('{',i+1)){
@@ -337,7 +337,7 @@ function parseReply(text){
  }
  return {say:text,act:'none',remember:[]}
 }
-const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,lacks,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,buildPrompt,parseReply,GROUP,NICK,nicks,sickTalk}
+const api={MYTH,myth,dream,evolve,season,part,xmas,MUST,sit,personas,D,species,create,ageOf,stageOf,voiceOf,tick,night,want,mood,lacks,relief,...actions,startFarewell,cancelFarewell,younger,farewellDay,farewellLine,SECRET,buildPrompt,parseReply,GROUP,NICK,nicks,sickTalk}
 globalThis.Engine=api
 if(typeof module!=='undefined')module.exports=api
 })()

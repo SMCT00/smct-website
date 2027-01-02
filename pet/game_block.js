@@ -208,7 +208,7 @@ Games.add('block',{name:'마당 블록',age:'초등학생부터',icon:'cat',
   cancel()
   if(mode){
    if(!targets.some(j=>b[j]))return show('심어 둔 곳을 골라 봐요')
-   targets.forEach(j=>b[j]=0);used('자리가 생겼어요!');return
+   targets.forEach(j=>{b[j]=0;gifts.delete(j)});used('자리가 생겼어요!');return
   }
   const planted=place(b,hand[i],x,y,colors[i])
   if(!planted){api.oops();return show('괜찮아요. 빈자리에 놓아 봐요')}

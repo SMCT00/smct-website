@@ -20,7 +20,7 @@ export function shop(x,b,t,check){
   if(it.kind==='food'){check((bag[it.id]||0)<20,409,'스무 개까지만 담을 수 있어요.');pay(x,it.price,check);bag[it.id]=(bag[it.id]||0)+1;return}
   if(it.kind==='help'){
    const q=E.tick(x.pet,t);check(!q.passed&&!q.rest&&q.farewellAt==null,409,'지금은 맡길 수 없어요.')
-   check((q.fed||0)<t+14*D,409,'두 주까지만 맡길 수 있어요.');pay(x,it.price,check);feeder(x,t,it.days);return
+   check(Math.max(t,q.fed||0)+it.days*D<=t+14*D,409,'두 주까지만 맡길 수 있어요.');pay(x,it.price,check);feeder(x,t,it.days);return
   }
   check(!mine[it.id],409,'이미 가지고 있어요.');pay(x,it.price,check);mine[it.id]=t
   if(b.use!==false)wear(x,it,true);return

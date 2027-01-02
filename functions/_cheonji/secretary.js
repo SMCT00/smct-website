@@ -24,6 +24,8 @@ export function parse(text,t){
   const now=new Date(t+KST),base=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-KST,plus={내일:1,모레:2}[m[1]]||0
   let at=base+plus*DAY+h*3600000+mi*MIN
   if(!plus&&at<=t&&!pm&&!am&&h<12&&at+12*3600000>t)at+=12*3600000
+  // "오늘"이라고 했는데 이미 지난 시각이면 내일로 바꾸지 않고 알려 준다.
+  if(m[1]==='오늘'&&at<=t)return {kind:'late'}
   if(!plus&&at<=t)at+=DAY
   return {kind:'remind',at,what:tidy(m[6])||'약속한 시간'}
  }
@@ -41,6 +43,7 @@ export function parse(text,t){
 export function apply(x,job,t,uuid){
  x.reminders=(x.reminders||[]).filter(r=>!r.done||t-r.at<DAY)
  x.memos=x.memos||[]
+ if(job.kind==='late')return '그 시간은 벌써 지났어. 내일로 할까? "내일"을 붙여서 다시 말해 줘!'
  if(job.kind==='remind'){
   if(x.reminders.filter(r=>!r.done).length>=30)return '알림이 너무 많아. 몇 개 끝내고 다시 말해 줘!'
   x.reminders.push({id:uuid(),at:job.at,what:job.what.slice(0,200)});x.reminders.sort((a,b)=>a.at-b.at)

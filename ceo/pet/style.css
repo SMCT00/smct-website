@@ -3,7 +3,7 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#211911;--ink:#ffecd6;--paper:#30251c;--light:#493528;--warm:#ffba54;--accent:#ff966f;--line:#674f3c;color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',sans-serif;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',sans-serif;overflow-wrap:break-word;word-break:keep-all}
 h1,h2,h3,strong,header,.bubble{font-family:'Gowun Dodum',sans-serif;font-weight:bold}
 h1,h2,h3,p{margin:.45em 0}h1{font-size:clamp(26px,4vw,40px);line-height:1.35}
 button,a,input,select{font:inherit;color:inherit;min-height:44px;border-radius:15px}
@@ -337,7 +337,7 @@ dialog .shots .shot{aspect-ratio:1}
 #guideBox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:var(--light)}#guideBox[hidden]{display:none}
 #guideBox b{flex:1 0 100%}#guideBox span{padding:6px 12px;border-radius:99px;background:var(--paper);border:1px solid var(--line)}
 #guideBox .now{background:var(--warm);color:#402719;border-color:transparent;font-weight:700}#guideBox .done{opacity:.7}
-#guideBox button{margin-left:auto;background:none;text-decoration:underline;font-weight:500}
+#guideBox button.now{min-height:40px;padding:6px 14px;border-radius:99px}#guideBox button:not(.now){margin-left:auto;background:none;text-decoration:underline;font-weight:500}
 .hint{outline:3px solid var(--warm);outline-offset:2px;animation:hint 1.2s ease-in-out infinite}@keyframes hint{50%{outline-color:transparent}}
 #chips{gap:8px}#chips[hidden]{display:none}#chips button{border-radius:99px;background:var(--paper);border:1px solid var(--line)}
 .danger{background:none;box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
@@ -434,3 +434,6 @@ dialog#myth{width:min(94vw,440px);max-height:96vh;max-height:96dvh;padding:14px;
 #gameList .game.game{position:relative;overflow:hidden;min-height:124px;color:#fff;background-size:cover;background-position:50% 55%;text-shadow:0 2px 8px #000c,0 0 3px #000c;box-shadow:0 8px 20px #0004}
 #gameList .game>*{position:relative}#gameList .game::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1a0e08b8,#1a0e0870 52%,#0000)}#gameList .game img{filter:drop-shadow(0 5px 6px #000a)}#gameList .game small{font-weight:700}
 #gameList .game.beat{background-image:url(img/cover_beat.webp)}#gameList .game.block{background-image:url(img/cover_block.webp)}#gameList .game.drops{background-image:url(img/cover_drops.webp)}#gameList .game.match{background-image:url(img/cover_match.webp)}#gameList .game.hide{background-image:url(img/cover_hide.webp)}#gameList .game.quiz{background-image:url(img/cover_quiz.webp)}#gameList .game.talent{background-image:url(img/cover_talent.webp)}#gameList .game.piano{background-image:url(img/cover_piano.webp)}#gameList .game.drive{background-image:url(img/cover_drive.webp)}#gameList .game.charade{background-image:url(img/cover_charade.webp)}
+
+#bye{display:flex;margin:10px auto 4px;background:none;font-weight:500;text-decoration:underline;opacity:.85}
+.wallet strong{white-space:nowrap;flex:none}

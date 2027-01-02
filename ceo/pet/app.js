@@ -145,7 +145,10 @@ function art(k,stage,character=false){
  img.src='img/'+(character?'char_'+k+'.png':k+'_'+stage+'.webp')
  return box
 }
+// 글로 적기용 마이크를 바로 끈다(화면을 옮기거나 앱을 가렸을 때).
+function hush(){const m=ear;if(m){m.abort();m.onend?.()}}
 function show(id){
+ if(page!==id&&id!=='home'){hush();if(page==='home')silence()}
  if(session&&!['home','mini'].includes(id))endDialogue()
  page=id
  if(id!=='heart')globalThis.Heart?.close()
@@ -230,17 +233,23 @@ function chips(){
  $('#chips').replaceChildren(...list.map(([say,label])=>button(label,()=>chat(say,false))))
 }
 // 사는 곳의 계절과 시각에 맞춰 방과 마당을 꾸민다. 시간대가 바뀌었으면(이사·여행) 서버에도 한 번 알린다.
-let zoned
+let zoned=''
 function scenery(q,t){
  if(!globalThis.World)return
  const z=World.here(),me={...q,...z}
  World.dress(t,me)
  for(const n of ['#scene','#yard'])$(n).classList.toggle('night',E.part(t,me)==='night')
- if(!zoned&&[P,...(lists.family||[])].some(p=>p&&!p.passed&&(p.tz!==z.tz||p.area!==z.area))){zoned=true;api('zone',z).then(sync).catch(()=>{})}
+ if(zoned!==z.tz+z.area&&[P,...(lists.family||[])].some(p=>p&&!p.passed&&(p.tz!==z.tz||p.area!==z.area))){zoned=z.tz+z.area;api('zone',z).then(sync).catch(()=>{zoned=''})}
 }
 // 나이에 맞는 모습: 아기는 dog, 자라면 dog_teen·dog_adult·dog_old
 const lookOf=p=>globalThis.Grow?.look(p.species,E.stageOf(p,now()))||p.species
 let gauge={}
+// 첫날 안내의 단추를 누르면 그 일을 바로 한다.
+function firstGo(k){
+ if(k==='feed')return care('feed')
+ if(k==='game'){location.hash='games';return}
+ $('#words').scrollIntoView?.({block:'center'});$('#words').focus()
+}
 function home(q){
  const t=now(),stage=E.stageOf(q,t),touch=$('#touch'),live=globalThis.Film?.has(q.species),shape=lookOf(q),key=q.id+q.species+(live?'live':'')+stage+(live&&globalThis.Wear?.key(q.species)||'')
  globalThis.Film?.sleep(q.sleeping||!!q.rest);globalThis.Film?.sulk(q.sulking);$('#cloud').hidden=!q.sulking
@@ -275,7 +284,7 @@ function home(q){
  // 첫날 안내: 밥 주기 → 말 걸기 → 게임 한 판
  const first=nudge?.kind==='first'?nudge.step:''
  $('#guideBox').hidden=!first
- if(first)$('#guideBox').replaceChildren(el('b','처음 만난 날이에요. 차례대로 해 봐요'),...[['feed','밥 주기'],['talk','말 걸기'],['game','게임 한 판']].map(([k,label],i)=>el('span',(lists.first?.[k]?'✓ ':(i+1)+' ')+label,k===first?'now':lists.first?.[k]?'done':'')),button('안내 그만 보기',()=>save('first',{skip:true})))
+ if(first)$('#guideBox').replaceChildren(el('b','처음 만난 날이에요. 차례대로 해 봐요'),...[['feed','밥 주기'],['talk','말 걸기'],['game','게임 한 판']].map(([k,label],i)=>k===first?button((i+1)+' '+label,()=>firstGo(k),'now'):el('span',(lists.first?.[k]?'✓ ':(i+1)+' ')+label,lists.first?.[k]?'done':'')),button('안내 그만 보기',()=>save('first',{skip:true})))
  // 스무 살이 되면 환상의 동물로 변할지 고를 수 있다. 고르기 전까지 조용히 놓아둔다.
  const way=E.myth(q,t),ready=!!globalThis.Myth&&way.state==='ready'&&!q.sleeping&&!q.rest
  $('#evolve').hidden=!ready
@@ -384,6 +393,11 @@ function learned(){
  const box=$('#learned')
  $('#storyTitle').textContent=P.name+((P.name.charCodeAt(P.name.length-1)-44032)%28?'이가':'가')+' 기억하는 이야기'
  box.replaceChildren()
+ // 들려준 앞일: 그날이 지나면 한 번 물어보고 잊는다. 미리 지울 수도 있다.
+ if(lists.later?.length){
+  box.append(el('h2','나중에 물어볼 이야기'))
+  for(const m of lists.later){const row=el('div',null,'item');row.append(el('span',Number(m.day.slice(5,7))+'월 '+Number(m.day.slice(8))+'일 · '+m.what),button('지우기',()=>save('memory',{later:m.id}),'danger'));box.append(row)}
+ }
  for(const [k,label] of Object.entries({fact:'나에 대해 아는 것',moment:'함께한 날들',command:'말로 여는 사이트'})){
   const a=records('memory').filter(m=>m.kind===k)
   if(k==='command'&&!a.length)continue
@@ -455,8 +469,11 @@ async function openLetter(m){
  try{await save('letter',{id:m.id})}finally{opening.delete(m.id);if(page==='memorial')memorial()}
 }
 const click=(id,fn)=>$(id).onclick=()=>run(fn)
+let lost=false
+// 답이 오지 않는 연결은 기다리다 놓아준다. 그래야 다시 말을 걸 수 있다.
+const late=path=>globalThis.AbortSignal?.timeout?.(path==='study'?240000:path==='lesson'?120000:['talk','connect','models'].includes(path)?75000:30000)
 async function api(path,data){
- const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{headers:path==='state'&&etag?{'If-None-Match':etag}:{}})
+ const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:late(path)}:{headers:path==='state'&&etag?{'If-None-Match':etag}:{},signal:late(path)})
  if(r.status===304)return
  if(r.status===401){
   if(P){pip?.close();location.reload();fail('기기 연결이 끊겼어요.')}
@@ -544,7 +561,7 @@ function draw(){
  if(hash==='kids'&&lists.parent){show(hash);run(kids);return}
  if(hash==='memory'&&!resting){show(hash);globalThis.Learn?.show();book();return}
  if(hash==='story'){show(hash);learned();return}
- if(hash==='friends'){show(hash);friends();return}
+ if(hash==='friends'&&(!guest||lists.kin?.adult)){show(hash);friends();return}
  if(hash==='setup'){show(hash);setup(q);$('#apple').hidden=!apple||installed;$('#outside').hidden=!droid;$('#outside .call').href=outside(q);if(droid&&!look)api('lookKey',{}).then(r=>{look=r.look;$('#outside .call').href=outside(P)}).catch(()=>{});return}
  show('home');home(q);historyView();chips()
 }
@@ -769,8 +786,8 @@ async function where(change){
 function setup(q){
  run(()=>where())
  $('#kin').hidden=away
- if(!away&&!$('#kin').dataset.ready){$('#kin').dataset.ready=1;run(async()=>{await basics();await kinfolk()})}
- if(!guest&&away&&!$('#base').dataset.ready){$('#base').dataset.ready=1;run(()=>basics())}
+ if(!away&&!$('#kin').dataset.ready){$('#kin').dataset.ready=1;run(async()=>{try{await basics();await kinfolk()}catch(e){delete $('#kin').dataset.ready;throw e}})}
+ if(!guest&&away&&!$('#base').dataset.ready){$('#base').dataset.ready=1;run(async()=>{try{await basics()}catch(e){delete $('#base').dataset.ready;throw e}})}
  for(const s of document.querySelectorAll('.mine'))s.hidden=guest
  if(guest&&!lists.kin?.adult)for(const o of document.querySelectorAll('option[value=tease]'))o.remove()
  voiceSettings()
@@ -893,7 +910,8 @@ async function chat(text,team,turn=0){
  busy=true
  const ready=lists.friends.filter(f=>f.state==='깨어 있음').sort((a,b)=>b.leader-a.leader||b.score-a.score)
  activity(ready.slice(0,team?4:1).map(f=>f.id))
- const timer=setInterval(()=>run(async()=>{const p=await api('progress');if(busy)activity(p.calling)}),away?3000:650)
+ let asking=false
+ const timer=setInterval(async()=>{if(asking)return;asking=true;try{const p=await api('progress');if(busy&&p)activity(p.calling)}catch{}finally{asking=false}},away?3000:650)
  $('#send').textContent='듣는 중'
  try{
   const r=await save('talk',{text,team,spoken:!!turn})
@@ -912,6 +930,9 @@ click('#team',()=>chat($('#words').value.trim(),true))
 $('#mic').hidden=$('#micInfo').hidden=!globalThis.Ear?.ok
 if(globalThis.Ear)Ear.at=API
 $('#mic').append(icon('mic'))
+// 오늘은 여기까지: 붙잡지 않고 인사한 뒤 조용해진다.
+const BYE=['그래, 오늘 재미있었어! 푹 쉬어.','좋아, 여기까지! 나도 포근한 데서 쉴게.','잘 쉬어! 다음에 편할 때 또 보자.','오늘도 고마웠어. 좋은 시간 보내!']
+click('#bye',()=>{hush();if(session)endDialogue();else silence();speech=told=BYE[Math.floor(Math.random()*BYE.length)];route();$('#scene').scrollIntoView?.({block:'start'});if(!P.sleeping&&!P.rest)animate('bow')})
 let ear=null
 click('#mic',()=>{
  if(session||busy||playback)return
@@ -1096,25 +1117,31 @@ run(async()=>{
   await new Promise(go=>{$('#gate').append(button('다른 브라우저로 열기',()=>openOut(),'primary'),button('주소 복사',()=>navigator.clipboard.writeText(entry(token)).then(()=>notice('복사했어요. 사파리나 크롬 주소 칸에 붙여 넣으세요.'))),button('그냥 여기서 열기',go));openOut()})
  }
  if(token){
+  const came=location.href
   history.replaceState(null,'',location.pathname)
   // 표가 끝났어도 이 기기가 이미 들어와 있으면 그대로 연다.
   // 아이폰 홈 화면 앱은 늘 같은 주소로 열린다. 이미 쓴 표면 다시 내지 않는다.
   // 다만 연결이 풀려 있으면 같은 표로 다시 들어가 본다.
   let had=[];try{had=['entered','given'].map(k=>localStorage.getItem(k))}catch{}
   const inside=had.includes(token)&&await fetch(API+'state').then(r=>r.status!==403,()=>true)
-  if(!inside)try{await api('enter',{token});try{localStorage.setItem('entered',token)}catch{}}catch(e){late=e.userMessage||'초대 링크를 열지 못했어요.'}
+  if(!inside)try{await api('enter',{token});try{localStorage.setItem('entered',token)}catch{}}catch(e){if(!e.userMessage)history.replaceState(null,'',came);late=e.userMessage||'초대 링크를 열지 못했어요.'}
   // 초대로 들어온 아이폰에는 화면에 넣는 그림 안내부터 보여 준다.
   if(apple&&!installed&&!inKakao&&!late&&!localStorage.getItem('stay'))await put().catch(()=>{})
  }
  const back=/[?&]code=/.test(location.search||'')?new URLSearchParams(location.search):new Map()
  if(back.has('code'))history.replaceState(null,'',location.pathname)
  await globalThis.Film?.ready
- try{await sync()}catch(e){if(guest&&!P)again(late||e.userMessage||'잠시 뒤 다시 열어 주세요.');throw e}
+ try{await sync()}catch(e){if(!P&&!e.userMessage){lost=true;$('#gate h2').textContent='연결을 기다리고 있어요. 이어지면 바로 열게요.'}else if(guest&&!P)again(late||e.userMessage);throw e}
  if(back.has('code'))await loggedIn(back)
  seen()
 })
-setInterval(()=>{if(!document.hidden&&P)run(sync)},5000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)run(sync);seen()})
+// 처음 여는데 인터넷이 끊겼으면 이어질 때까지 조용히 다시 해 본다.
+setInterval(()=>{if(document.hidden)return;if(P)run(sync);else if(lost)sync().then(()=>{lost=false;seen()}).catch(()=>{})},5000)
+document.addEventListener('visibilitychange',()=>{
+ // 앱을 가리면 마이크와 말소리를 바로 끈다(작은 창을 띄워 둔 때는 그대로).
+ if(document.hidden&&!(pip&&!pip.closed)){hush();if(session)endDialogue();else silence()}
+ if(!document.hidden&&P)run(sync);seen()
+})
 // 앱이 화면에 보이는 동안 바탕화면 아이를 앱 안으로 불러들이고, 닫거나 가리면 내보낸다.
 function seen(open=!document.hidden){
  if(!away&&P)fetch(API+'seen',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({open})}).catch(()=>{})
@@ -1130,7 +1157,7 @@ setInterval(()=>{if(P&&!adopting&&!document.hidden)run(async()=>{
  notice(line);try{navigator.vibrate?.([250,120,250])}catch{}
  await save('remindDone',{id:r.id});speech=line;route()
 })},15000)
-window.addEventListener('pagehide',()=>seen(false))
+window.addEventListener('pagehide',()=>{hush();if(session)endDialogue();seen(false)})
 setInterval(()=>{if(P&&!adopting&&['home','mini'].includes(page)){speech='';route()}},60000)
 if(!away&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 // 휴대폰 알림: 이 기기에서 받기·끄기, 동물이 먼저 건네는 안부 횟수. 받는 주소는 서버에만 두고 화면에는 번호만 온다.
@@ -1199,7 +1226,7 @@ function voiceSettings(){
  $('#talkSound').value=P.talk||'cry'
  $('#petSex').value=P.sex||''
  $('#voiceLimit').value=lists.voiceLimit??60
- $('#voiceInfo').textContent='현재 목소리 · '+(actual||(natural()?'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||name):v?.name||'브라우저 기본'))+
+ $('#voiceInfo').textContent='현재 목소리 · '+(actual||(natural()?'제미나이 '+($('#voiceName').selectedOptions?.[0]?.textContent||name):'이 기기의 목소리'))+
  (gem&&(!natural()||actual&&!actual.startsWith('제미나이'))&&!/natural|online|google/i.test(v?.name||'')?' · 제미나이를 연결하면 훨씬 자연스러워져요':'')
  const g=lists.catalog?.find(f=>f.id==='gemini')
  $('#voiceCost').textContent=g?[g.info,g.training].join(' '):''
@@ -1320,7 +1347,8 @@ function endDialogue(label=''){
 }
 function interrupt(e){
  if(!session||!playback||$('#dialogue').contains(e.target))return
- e.preventDefault();e.stopImmediatePropagation()
+ // 단추와 메뉴는 한 번에 눌린다. 빈 곳이나 동물을 누르면 말만 멈춘다.
+ if(!e.target?.closest?.('a,button:not(#touch),input,select,textarea,summary,label')){e.preventDefault();e.stopImmediatePropagation()}
  silence()
 }
 document.addEventListener('click',interrupt,true)
@@ -1354,7 +1382,7 @@ function listen(id){
   // 잠깐 끊긴 것은 두 번까지 다시 듣는다.
   if(error&&!text){
    if(error==='network'&&++bad<3){setTimeout(()=>listen(id),600);return}
-   const line=micTrouble(error);endDialogue(line);return notice(line)
+   return endDialogue(micTrouble(error))
   }
   if(/^그만[.!? ]*$/.test(text))return endDialogue()
   if(!text){

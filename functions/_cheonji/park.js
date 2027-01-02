@@ -13,7 +13,7 @@ export async function park(store,update,who,b,t,check){
   r.players=(r.players||[]).filter(p=>t-p.seen<600000);r.talk=(r.talk||[]).filter(m=>t-m.at<KEEP)
   let me=r.players.find(p=>p.id===who.id)
   if(op==='leave'){r.players=r.players.filter(p=>p!==me);return}
-  if(op==='enter'&&!me){check(r.players.length<16,409,'공원이 꽉 찼어요.');r.players.push(me={id:who.id})}
+  if(op==='enter'&&!me){check(here(r,t).length<16,409,'공원이 꽉 찼어요.');r.players.push(me={id:who.id})}
   if(me)Object.assign(me,{name:who.name,species:who.species,stage:who.stage,pet:who.pet,wear:who.wear,seen:t})
   // 하트 화면에서도 같은 이야기를 나눈다(공원에 들어와 있지 않아도 된다).
   if(op==='say'){

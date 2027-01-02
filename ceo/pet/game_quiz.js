@@ -27,9 +27,12 @@ Games.add('quiz',{name:'퀴즈 왕',age:'온 가족',icon:'parrot',song:'match',
    for(const _ of cards)dots.append(make('i'));clock.append(fill);head.append(pet,dots);root.append(head,clock,q,opts,say);stage.append(root)
    const next=()=>{
     if(++n>=cards.length){root.remove();return api.end({score:sum,line:right>=9?'와, 우리는 진짜 퀴즈 왕이야!':right>=6?'많이 알고 있네! 또 풀자!':'오늘 새로 배운 게 많아!'})}
-    const c=cards[n];left=1;open=true;pet.set('idle');say.replaceChildren();q.className='qCard q-'+c.kind;q.replaceChildren()
+    const c=cards[n];left=1;open=true;
+    // 소리를 들을 수 없으면 목소리 문제 대신 그림자 문제로 낸다.
+    const mute=()=>{c.kind='shadow';c.q='누구의 그림자일까요?'};if(c.kind==='sound'&&!api.audible())mute()
+    pet.set('idle');say.replaceChildren();q.className='qCard q-'+c.kind;q.replaceChildren()
     if(c.pet&&c.kind==='shadow'){const s=api.animal(c.pet,'idle',Math.min(170,stage.clientHeight*.25));s.classList.add('qShadow');q.append(s)}
-    if(c.kind==='sound')q.append(button('다시 듣기',()=>api.cry(c.pet),'primary'));if(c.kind==='sound')api.cry(c.pet)
+    if(c.kind==='sound')q.append(button('다시 듣기',()=>api.cry(c.pet),'primary'));if(c.kind==='sound')Promise.resolve(api.cry(c.pet)).then(ok=>{if(ok===false&&open&&cards[n]===c&&!api.signal.aborted){mute();n--;next()}})
     q.append(make('strong',null,c.q))
     opts.className='qOpts q-'+c.kind;opts.replaceChildren(...c.options.map(o=>{const b=button(o,()=>answer(o,b));return b}));dots.children[n].className='now'
    }

@@ -28,7 +28,7 @@ export async function match(store,update,who,b,t,names,check){
   if(op==='enter'){
    if(r.phase==='end'||!here(r,t).length)Object.assign(r,{phase:'wait',players:me?[me]:[],picks:{},hearts:0,q:0})
    if(!me){check(r.players.length<16,409,'방이 꽉 찼어요.');r.players.push(me={id:who.id})}
-   Object.assign(me,{name:who.name,species:who.species,pet:who.pet,seen:t,in:r.phase==='wait'})
+   Object.assign(me,{name:who.name,species:who.species,pet:who.pet,seen:t,in:!!me.in||r.phase==='wait'})
   }
   if(!me)return
   me.seen=t

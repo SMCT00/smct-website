@@ -96,7 +96,7 @@ export function tend(x,t,uuid){
  }
  if(x.days.last!==k){
   const away=x.days.last?Math.round((Date.parse(k)-Date.parse(x.days.last))/86400000):0
-  x.days={n:x.days.n+1,last:k,prev:x.days.last,...(away>=2?{back:k}:{})}
+  x.days={n:x.days.n+1,last:k,prev:x.days.last,at:t,...(away>=2?{back:k}:{})}
  }
  const say=text=>{x.chat=[...(x.chat||[]).slice(-59),{id:uuid(),role:'assistant',text,at:t}]}
  const nap=napOf(x,t)
@@ -119,9 +119,40 @@ export function tend(x,t,uuid){
    if(!q.passed)say(pick(h>=4&&h<11||!calm.length?LINES.wakeUp:calm,k))
   }
   delete x.nap
+  recall(x,t,k,say)
  }
 }
 const MILE=[3,5,7,10,14,20,30,50,70,100,150,200,300,365,500,730,1000]
+// 어제 한 말을 기억했다가 먼저 물어봐 준다. 아래에 적힌 일의 이름과 날짜만 기억하고, 한 번 물으면 지운다.
+const EVENTS=[['시험',/시험|받아쓰기|단원\s*평가/],['발표',/발표/],['대회',/대회|시합|경기/],['운동회',/운동회/],['공연',/공연|학예회|연주회/],['소풍',/소풍|체험\s*학습|현장\s*학습/],['여행',/여행/],['캠핑',/캠핑/],['생일',/생일/],['면접',/면접/],['회의',/회의/],['개학',/개학/],['병원',/병원|치과/]]
+const ASKS={병원:['지난번에 말한 병원은 어떻게 됐어? 지금은 좀 괜찮아?'],생일:['지난번에 말한 생일은 어땠어? 재미있는 일 있었어?'],여행:['지난번에 말한 여행은 어땠어? 제일 기억나는 게 뭐야?'],default:['지난번에 말한 {일}, 어땠어? 궁금했어!','{일} 있다고 했던 거 기억나. 어땠는지 들려줄래?','지난번에 말한 {일} 말이야, 잘 마쳤어?']}
+const CHEER={병원:'오늘 병원 가는 날이지? 씩씩하게 다녀와!',생일:'오늘 생일 이야기했던 날이네! 즐겁게 보내!',default:'오늘 {일} 있는 날이지? 편한 마음으로 다녀와. 응원할게!'}
+const shift=(k,n)=>new Date(Date.parse(k)+n*86400000).toISOString().slice(0,10)
+export function later(x,text,t,uuid){
+ const s=String(text),k=dayKey(t,tzOf(x)),ev=EVENTS.find(([,re])=>re.test(s));if(!ev||s.length>120)return
+ const at=s.search(ev[1]),list=(x.later||[]).filter(a=>a.day>=shift(k,-3))
+ // 취소됐다고 하면 잊는다.
+ if(/취소|안\s*(?:해|가|봐)|없어졌|미뤄/.test(s)){x.later=list.filter(a=>a.what!==ev[0]);return}
+ if(/없|끝났|(?:봤|했|갔|왔)(?:어|다|지)|언제|[?？]\s*$|알려/.test(s))return
+ const m=[...s.slice(0,at).matchAll(/오늘|내일\s*모레|내일|모레|글피|(\d{1,2})\s*일\s*(?:뒤|후)|(다음\s*주\s*)?([월화수목금토일])요일/g)].at(-1);if(!m)return
+ let n={오늘:0,내일:1,모레:2,글피:3}[m[0]]??(/^내일/.test(m[0])?2:m[1]?+m[1]:null)
+ if(n==null){const now=new Date(k).getUTCDay(),to='일월화수목금토'.indexOf(m[3]);n=(to-now+7)%7;if(m[2])n=(to+6)%7-(now+6)%7+7}
+ if(n>31)return
+ const day=shift(k,n);x.later=[...list.filter(a=>!(a.what===ev[0]&&a.day===day)),{id:uuid(),what:ev[0],day,...(n?{}:{cheer:true})}].slice(-5)
+}
+// 물어볼 때가 됐으면 그 말을 대화에 남기고 잊는다. 하루에 하나만.
+function recall(x,t,k,say){
+ if(!x.later?.length||x.asked?.day===k||x.first&&!x.first.done)return
+ const line=(set,a)=>{const v=set[a.what]||set.default;return (Array.isArray(v)?pick(v,a.id):v).replace('{일}',a.what)}
+ x.later=x.later.filter(a=>a.day>=shift(k,-3))
+ const past=x.later.find(a=>a.day<k),now=!past&&minOf(t,tzOf(x))<720&&x.later.find(a=>a.day===k&&!a.cheer),a=past||now
+ if(!a)return
+ const text=line(past?ASKS:CHEER,a)
+ if(past)x.later=x.later.filter(o=>o!==a);else a.cheer=true
+ x.asked={day:k,say:text};say(text)
+}
+// 하루에 처음 만나면 때에 맞게 반긴다.
+const HI={morning:['좋은 아침이야! 오늘은 뭐부터 할 거야?','잘 잤어? 나도 방금 기지개 켰어!'],day:['반가워! 오늘은 어떤 하루야?','어서 와! 마침 놀고 있었어.'],evening:['오늘 하루도 애썼어. 저녁은 먹었어?','어서 와! 오늘 제일 좋았던 일은 뭐야?'],night:['늦은 시간이네. 잠깐 얼굴 보고 푹 쉬자!','조용한 밤이야. 오늘도 수고했어.']}
 // 화면을 열었을 때 동물이 먼저 꺼내는 말 하나.
 export function nudge(x,t){
  if(!x.pet||x.pet.passed)return
@@ -136,9 +167,11 @@ export function nudge(x,t){
   return {kind:'first',step,say:pick(LINES[{feed:'firstFeed',talk:'firstTalk',game:'firstGame'}[step]],x.pet.id)}
  }
  if(f?.done&&!f.skip&&t-f.done<180000)return {kind:'firstDone',say:pick(LINES.firstDone,x.pet.id)}
+ if(x.asked?.day===k)return {kind:'later',say:x.asked.say}
  const n=x.days?.n
  if(x.days?.last===k&&MILE.includes(n))return {kind:'milestone',n,say:pick(LINES.milestone,k).replace('{n}',n)}
  if(x.days?.back===k)return {kind:'back',say:pick(LINES.back,k)}
+ if(n>1&&x.days.last===k&&t-(x.days.at||0)<180000)return {kind:'hello',say:x.pet.owner+', '+pick(HI[E.part(x.days.at,x.pet)],k)}
 }
 // 아이가 부모에게 허락을 구한다: 이별 준비, 회춘약, 사이트 바로가기.
 export function ask(x,t,b,uuid,check,str){

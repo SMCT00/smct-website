@@ -58,7 +58,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
     if(!silent){api.chime(1);api.pop(practice||result()===before?'좋아!':'+'+(result()-before),.5,.32)}
     if(k!=='run'&&!joy){pet.set('love');joy=.45}
    }
-   const miss=()=>{heat=warm(heat,false);if(!practice&&score){score=Math.max(0,score-4);api.points(result());api.pop('-4',.5,.32)}}
+   const miss=()=>{heat=warm(heat,false);if(!practice&&score){const was=result();score=Math.max(0,score-4);api.points(result());api.pop(String(result()-was),.5,.32)}}
    const bump=()=>{miss();slow=.8;api.oops();hero.classList.add('tSlow')}
    const put=(el,x,y)=>{el.style.left=x*100+'%';el.style.top=y*100+'%'}
    const part=cls=>{const el=make('i',cls);field.append(el);return el}
@@ -240,7 +240,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
     const dt=ms/1000
     t+=dt
     if(practice&&t>=10){practice=false;begin()}
-    if(t>=40){watch.disconnect();root.remove();api.end({score:result(),line:last_||names[k]+' 끝! 함께해서 즐거웠어!'});return}
+    if(t>=40){if(k==='run'&&!told){t=39.95;step(0,level(t,heat))}watch.disconnect();root.remove();api.end({score:result(),line:last_||names[k]+' 끝! 함께해서 즐거웠어!'});return}
     const limit=practice?10:40
     secs.textContent=(practice?'연습 ':'경기 ')+Math.ceil(limit-t)+'초'
     fill.style.transform='scaleX('+(1-t/limit)+')'

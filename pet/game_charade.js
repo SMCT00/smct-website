@@ -134,6 +134,8 @@ Games.add('charade',{name:'우리 집 몸짓왕',age:'온 가족',icon:'monkey',
    // 앞뒤 카메라 바꾸기: 카메라가 둘 이상일 때만 단추가 나온다.
    let stream,facing='user',turning=false;const flip=button('카메라 돌리기',async()=>{if(turning)return;turning=true;facing=facing==='user'?'environment':'user';if(await open())empty();turning=false},'camFlip');flip.hidden=true;box.append(flip)
    const off=()=>{for(const t of stream?.getTracks()||[])t.stop();stream=null};api.signal.addEventListener('abort',off,{once:true})
+   // 앱을 가리면 카메라를 바로 끄고, 돌아오면 다시 켤 단추를 보여 준다.
+   api.onpause=hidden=>{if(!hidden||!stream||!box.isConnected)return;off();run++;big.textContent='';side.replaceChildren();say.textContent='쉬는 동안 카메라를 껐어요.';row.replaceChildren(button('카메라 다시 켜기',async()=>{if(await open())empty()},'primary'))}
    const open=async()=>{
     off();run++;row.replaceChildren();side.replaceChildren();big.textContent='';say.textContent='카메라를 켜고 있어요. 허락을 물으면 허용을 눌러 주세요.'
     try{

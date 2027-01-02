@@ -62,7 +62,7 @@ const voices=new Map()
 // 울음소리 조각들. 한 번 받은 것은 다시 받지 않는다.
 function voice(species){
  if(!voices.has(species))voices.set(species,fetch('/pet/sound/'+species+'.bin').then(async r=>{
-  if(!r.ok||/html/.test(r.headers.get('content-type')||''))return []
+  if(!r.ok||/html/.test(r.headers.get('content-type')||'')){voices.delete(species);return []}
   const buf=await r.arrayBuffer(),n=new Int32Array(buf,0,1)[0],out=[]
   let at=4+n*4
   for(const len of new Int32Array(buf,4,n)){out.push(new Int16Array(buf,at,len));at+=len*2}
@@ -73,11 +73,12 @@ function voice(species){
 async function cry(species,signal){
  if(!audio||quiet())return
  const pieces=await voice(species)
- if(!pieces.length||signal?.aborted)return
+ if(!pieces.length||signal?.aborted)return false
  const a=pieces[Math.floor(Math.random()*pieces.length)],b=audio.createBuffer(1,a.length,RATE),d=b.getChannelData(0)
  for(let i=0;i<a.length;i++)d[i]=a[i]/32768
  const s=audio.createBufferSource();s.buffer=b;s.connect(audio.destination);s.start()
  signal?.addEventListener('abort',()=>{try{s.stop()}catch{}},{once:true})
+ return true
 }
 // 동물 그림. 키(선 높이)를 px로 주면 동작에 맞는 크기로 그린다. set(이름)으로 동작을 바꾼다.
 function animal(species,name='idle',tall=120){
@@ -99,6 +100,7 @@ function animal(species,name='idle',tall=120){
 function close(){
  if(!now)return
  now.stop.abort();now=null
+ try{globalThis.speechSynthesis?.cancel()}catch{}
  document.querySelector('#arena').replaceChildren();document.querySelector('#arena').hidden=true
  document.body.classList.remove('playing');hooks.closed?.()
 }
@@ -112,7 +114,7 @@ function open(id){
  const song=player(signal),name=()=>muted?'노래 켜기':'노래 끄기',mute=button(name(),()=>{muted=!muted;mute.textContent=name();unlock();song.sync()},'mute')
  top.append(button('그만하기',close),title,score,mute);arena.replaceChildren(top,stage);arena.hidden=false;document.body.classList.add('playing')
  const later=(fn,ms)=>{const t=setTimeout(()=>{if(!signal.aborted)fn()},ms);signal.addEventListener('abort',()=>clearTimeout(t),{once:true});return t}
- const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
+ const api={signal,later,make,button,animal,tone,cry:s=>cry(s,signal),audible:()=>!!audio&&!quiet(),voice,get audio(){return audio},chime,thud,oops,loud:song.loud,speed:song.speed,confetti:(...a)=>confetti(stage,...a),pop:(...a)=>pop(stage,...a),
   // 점수가 내 기록을 넘는 순간을 한 번 축하한다.
   points(n,unit='점'){score.textContent=n+unit;if(api.best&&n>api.best&&!api.record){api.record=true;pop(stage,'신기록!',.5,.25,true);confetti(stage,.5,.3,26);chime(5)}},
   me:hooks.me?.()||{species:'dog',name:'친구'},pets:hooks.pets?.()||[],best:hooks.best?.(id)||0,fuel:hooks.fuel?.()??100,refuel:hooks.refuel,songs:hooks.songs?.()||{},level:hooks.level?.(),speak,call:hooks.call,
@@ -130,7 +132,7 @@ function open(id){
    const row=make('div','row');row.append(button('한 번 더',()=>open(id),'primary'),button('다른 게임',close));box.append(row)
    stage.append(box);confetti(stage,.5,.35,best?34:20);[523,659,784,1047].forEach((f,i)=>later(()=>tone(f,i<3?160:420,{type:'triangle',gain:.2}),i*120));later(()=>api.cry(species),420)
    // 받은 크레딧은 서버가 정해서 알려 준다.
-   Promise.resolve(hooks.done?.(id,n,more)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{})
+   Promise.resolve(hooks.done?.(id,n,more)).then(c=>{if(c&&!signal.aborted)paid.replaceChildren(...(c.last?[make('i','coin'),make('b',null,'+'+c.last+' 크레딧'),make('span',null,'모은 크레딧 '+c.n)]:[make('span',null,'오늘 크레딧은 다 모았어요. 내일 또 모아요!')]))}).catch(()=>{if(!signal.aborted)paid.textContent='연결이 끊겨서 크레딧이 담겼는지 모르겠어요. 아이템샵에서 확인해 주세요.'})
   }}
  now={id,stop,api,song}
  if(g.song!==false)song.play(g.song||id)

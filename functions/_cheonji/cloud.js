@@ -109,7 +109,7 @@ export async function fromPC(ctx,b){
  if(cookie){out.headers.delete('set-cookie');out.headers.set('x-cj',cookie)}
  return out
 }
-const KIND=/^(base|owner|kin|session|usage|restore|in)\/[\w/-]+$/
+const KIND=/^(base|owner|kin|session|usage|restore|in|steps|park)\/[\w/-]+$/
 // 이사 들어오기: 노트북의 자료를 통째로 받는다.
 export async function take({db,master},b){
  if(!Array.isArray(b.docs)||!b.docs.some(([k])=>k.startsWith('owner/'))||un64(b.secret).length!==32||!/^-----BEGIN PRIVATE KEY-----/.test(b.pem)||b.seal?.kty!=='RSA')throw 400
