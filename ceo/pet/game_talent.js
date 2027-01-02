@@ -5,6 +5,11 @@ const names={run:'달리기',jump:'높이뛰기',swim:'헤엄치기',climb:'나�
 const friends={dog:'강아지',lizard:'도마뱀',rabbit:'토끼',cat:'고양이',whale:'고래',turtle:'거북이',monkey:'원숭이',snake:'뱀',parrot:'앵무새',chameleon:'카멜레온'}
 const notes=[523,659,784,880]
 const tips={run:'왼발 오른발을 빠르게 번갈아 친구들을 앞질러요! 울타리와 별은 뛰기!',jump:'손가락을 좌우로 끌어 구름을 밟고 하늘 끝까지! 번개구름은 피해요',swim:'위아래로 끌어 해파리를 피해 진주를 모아요',climb:'가시 가지를 피하며 바나나를 따요. 점점 빨라져요',echo:'빛과 소리를 기억해요'}
+// 나무 타기 난이도: 빠르기, 점점 빨라지는 폭, 나오는 사이, 좁아지는 폭, 가장 짧은 사이, 가지가 나오는 때, 가지만 나오는 때, 겹쳐 나오는 때, 바나나 점수
+const climbs=[
+ {name:'하',note:'천천히, 가지가 드문드문',speed:.3,more:.2,gap:1.75,less:.35,least:1.2,from:6,only:.9,twice:9,late:.3,win:5},
+ {name:'중',note:'점점 빨라져요',speed:.36,more:.38,gap:1.45,less:.55,least:.62,from:3,only:.3,twice:.6,late:.2,win:6},
+ {name:'상',note:'처음부터 빠르고 가지가 많아요',speed:.52,more:.38,gap:1.12,less:.42,least:.56,from:1,only:.05,twice:.3,late:.27,win:8}]
 const total=(score,k,s)=>Math.round(score*(best[k]?.includes(s)?1.2:1))
 const pace=t=>Math.min(1,Math.max(0,(t-3)/25))
 // 난이도: 시간이 갈수록, 이어서 잘할수록 어려워지고 실수하면 한 걸음 쉬워진다(0~1.6).
@@ -20,7 +25,7 @@ const near=(a,b,r)=>Math.abs(a-b)<=r
 const who=name=>name+((name.charCodeAt(name.length-1)-44032)%28?'이':'가')+' 잘해요'
 Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbit',song:'drops',
  how:'좋아하는 경기를 골라요. 10초 동안 연습하고 40초 동안 기록을 세워요. 잘할수록 어려워지고 점수도 커져요. 실수하면 점수가 깎여요!',
- logic:{best,total,pace,level,warm,place,lands,arc,match,near},
+ logic:{climbs,best,total,pace,level,warm,place,lands,arc,match,near},
  start(stage,api){
   const {make,me}=api,pick=make('div','tPick')
   function key(label,cls,fn){
@@ -32,7 +37,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
   pick.append(make('h2',null,'어떤 경기를 해 볼까요?'))
   for(const [k,pair] of Object.entries(best)){
    const good=pair.includes(me.species),pal=api.pets.find(p=>pair.includes(p.species))
-   const b=key('','tChoice '+k,()=>{if(pick.parentNode){api.chime();pick.remove();play(k)}})
+   const b=key('','tChoice '+k,()=>{if(pick.parentNode){api.chime();pick.remove();k==='climb'?rungs():play(k)}})
    const duo=make('span','tDuo'),info=make('span','tInfo')
    for(const s of pair)duo.append(api.animal(s,'idle',38))
    info.append(make('strong',null,names[k]),make('small',null,pal?.name?who(pal.name):pair.map(s=>friends[s]).join(' · ')))
@@ -40,7 +45,12 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
    pick.append(b)
   }
   stage.append(pick)
-  function play(k){
+  function rungs(){
+   const box=make('div','tPick tRungs');box.append(make('h2',null,'나무 타기, 얼마나 어렵게 할까요?'))
+   climbs.forEach((c,i)=>{const b=key('','tChoice climb',()=>{if(box.parentNode){api.chime();box.remove();play('climb',c)}}),info=make('span','tInfo');info.append(make('strong',null,c.name),make('small',null,c.note));b.append(make('span','tGrade g'+i,'🍌'.repeat(i+1)),info);box.append(b)})
+   stage.append(box)
+  }
+  function play(k,c){
    const root=make('div','tMeet '+k),field=make('div','tField'),keys=make('div','tKeys'),hint=make('div','tHint',tips[k])
    const clock=make('div','tClock'),fill=make('i'),secs=make('b'),hero=make('div','tHero')
    clock.append(fill,secs);root.append(clock,field,hint,keys);stage.append(root)
@@ -205,7 +215,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
     }
     reset=()=>{items.splice(0).forEach(a=>a.el.remove());lane=n=d=gap=0;y=goal=.5}
     step=(dt,p)=>{
-     const speed=.36+.38*p
+     const speed=tree?c.speed+c.more*p:.36+.38*p
      d+=dt*speed;back.style.backgroundPosition=tree?'0 '+d*field.clientHeight+'px':-d*field.clientWidth+'px 0'
      y+=Math.sign(goal-y)*Math.min(Math.abs(goal-y),dt*1.7)
      put(hero,tree?lane?.69:.31:.22,tree?.8:y+.09)
@@ -214,18 +224,18 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
       const spawn=(pos,bad,late=0)=>items.push({pos,home:pos,bad,x:.86+late,el:part(tree?bad?'tBranch':'tFruit':bad?'tJelly':'tPearl')})
       if(tree){
        // 가지만 나오거나, 바나나 바로 뒤에 가지가 오기도 한다.
-       const only=t>=3&&p>.3&&Math.random()<.3
-       spawn(only?lane:v,only);if(t>=3&&!only){spawn(1-v,true);if(p>.6&&Math.random()<.45)spawn(v,true,.2)}
+       const only=t>=c.from&&p>c.only&&Math.random()<.3
+       spawn(only?lane:v,only);if(t>=c.from&&!only){spawn(1-v,true);if(p>c.twice&&Math.random()<.45)spawn(v,true,c.late)}
       }else{
        spawn(v,false);if(t>=3)spawn(v>.5?v-.26:v+.26,true);if(p>.7&&Math.random()<.6)spawn(.17+Math.random()*.66,true,.24)
       }
-      gap=Math.max(.62,1.45-.55*p);n++
+      gap=tree?Math.max(c.least,c.gap-c.less*p):Math.max(.62,1.45-.55*p);n++
      }
      for(let j=items.length-1;j>=0;j--){
       const a=items[j];a.x-=dt*speed
       if(tree)put(a.el,a.pos?.69:.31,.71-a.x);else{if(a.bad&&p>.5)a.pos=Math.max(.14,Math.min(.86,a.home+Math.sin(t*2.4+a.home*9)*.1*Math.min(1,p)));put(a.el,.22+a.x,a.pos)}
       if(a.x>0)continue
-      if(tree?lane===a.pos:near(y,a.pos,a.bad?.09:.1)){if(a.bad)bump();else win(6)}
+      if(tree?lane===a.pos:near(y,a.pos,a.bad?.09:.1)){if(a.bad)bump();else win(tree?c.win:6)}
       a.el.remove();items.splice(j,1)
      }
     }
@@ -240,7 +250,7 @@ Games.add('talent',{name:'동물 올림픽',age:'초등학생부터',icon:'rabbi
     const dt=ms/1000
     t+=dt
     if(practice&&t>=10){practice=false;begin()}
-    if(t>=40){if(k==='run'&&!told){t=39.95;step(0,level(t,heat))}watch.disconnect();root.remove();api.end({score:result(),line:last_||names[k]+' 끝! 함께해서 즐거웠어!'});return}
+    if(t>=40){if(k==='run'&&!told){t=39.95;step(0,level(t,heat))}watch.disconnect();root.remove();api.end({score:result(),line:last_||names[k]+(c?' '+c.name:'')+' 끝! 함께해서 즐거웠어!'});return}
     const limit=practice?10:40
     secs.textContent=(practice?'연습 ':'경기 ')+Math.ceil(limit-t)+'초'
     fill.style.transform='scaleX('+(1-t/limit)+')'

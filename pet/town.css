@@ -70,3 +70,9 @@
 .i-b_slide,.i-b_swing,.i-b_horse,.i-b_balls,.i-b_kitchen,.i-b_mush,.i-b_igloo,.i-d_fire,.i-d_drum,.i-d_fountain,.i-d_castle{width:min(34%,41cqh)}.i-d_xmas,.i-d_cherry,.i-d_easel,.i-d_scope{width:min(28%,34cqh)}
 .i-d_guitar{width:min(14%,17cqh)}.i-d_cactus{width:min(17%,20cqh)}.i-b_rocket{width:min(33%,34cqh)}.i-d_bow,.i-d_wreath,.i-d_seapic{width:min(20%,24cqh);left:9%;top:9%}
 .placing .f-left,.placing .f-right{bottom:23%}
+
+/* 입은 모습: 옷이 닿는 곳의 털에 그늘이 지고, 턱과 귀가 옷 위로 나온다 */
+.wears .wearHold{display:none}
+.wears.wears.wears.wears.wears.wears :is(.w-dark,.w-shade){filter:brightness(.42) saturate(1.15);opacity:.62;transition:none}
+.wears.wears.wears.wears.wears.wears .w-head{transition:none}
+.wears.wears.wears.wears.wears.wears :is(.w-neck,.w-robe){filter:drop-shadow(0 2px 2px #0005)}

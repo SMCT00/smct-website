@@ -49,13 +49,13 @@
 .stage.drive .fuel i{position:absolute;inset:0 auto 0 0;background:#2bb673}.stage.drive .fuel.few i{background:#e5493a}
 .stage.drive .fuel span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px}
 /* 손가락으로 미는 자리: 쉴 때는 아래 가운데, 대면 손가락을 따라온다 */
-.stage.drive .stick{position:absolute;left:50%;top:calc(100% - 74px);width:116px;height:116px;margin:-58px;border-radius:50%;background:#10202f66;border:3px solid #ffffff8c;box-sizing:border-box;pointer-events:none;opacity:.72}
+.stage.drive .stick{position:absolute;left:50%;top:calc(100% - 74px);width:156px;height:84px;margin:-42px -78px;border-radius:42px;background:#10202f66;border:3px solid #ffffff8c;box-sizing:border-box;pointer-events:none;opacity:.72}
 .stage.drive .stick.held{opacity:.6}
 .stage.drive .stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fffffff2;box-shadow:0 3px 10px #0007}
 .stage.drive .stick.go b{background:#3fd68a}.stage.drive .stick.back b{background:#ff5a47}
 .stage.drive .stick i{position:absolute;left:50%;top:50%;width:18px;height:13px;margin:-6.5px -9px;background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.stage.drive .stick i:nth-child(1){transform:translateY(-43px)}.stage.drive .stick i:nth-child(2){transform:translateX(43px) rotate(90deg)}
-.stage.drive .stick i:nth-child(3){transform:translateY(43px) rotate(180deg)}.stage.drive .stick i:nth-child(4){transform:translateX(-43px) rotate(-90deg)}
+.stage.drive .stick i:nth-child(1){transform:translateY(-31px)}.stage.drive .stick i:nth-child(2){transform:translateX(64px) rotate(90deg)}
+.stage.drive .stick i:nth-child(3){transform:translateY(31px) rotate(180deg)}.stage.drive .stick i:nth-child(4){transform:translateX(-64px) rotate(-90deg)}
 .stage.drive .trip .turbo{position:absolute;right:10px;bottom:16px;width:96px;height:54px;display:grid;place-content:center;gap:1px;color:white;text-shadow:0 1px 3px #0008;background:linear-gradient(90deg,#f59b1b var(--full,0%),#33485b var(--full,0%));box-shadow:0 4px 0 #1c2b39,0 9px 16px #0a1c2c66}
 .stage.drive .turbo b{font-size:20px}.stage.drive .turbo small{font-size:11px;font-weight:600}
 .stage.drive .turbo.ready{background:linear-gradient(#ffc23d,#f0700f);box-shadow:0 4px 0 #a34a08,0 0 26px #ffb52e;animation:driveBeat .4s infinite alternate}
@@ -87,3 +87,5 @@
 .stage.drive .guide{left:68px;right:68px;grid-template-columns:32px minmax(0,1fr)}.stage.drive .arrow{width:32px;height:32px}.stage.drive .guide b{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.stage.drive :is(.left,.arrow,.signal,.turbo,.notice){animation:none!important}}
+/* 가로 화면: 손잡이 판이 차를 가리지 않게 왼쪽에 둔다 */
+@media(orientation:landscape) and (max-height:480px){.stage.drive .stick{left:27%;top:calc(100% - 56px)}}

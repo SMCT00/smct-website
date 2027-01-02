@@ -1,6 +1,6 @@
 // 아이템샵 물건 목록. 서버와 화면이 같은 표를 읽는다. 크레딧으로만 사고, 진짜 돈은 받지 않는다.
 ;(()=>{
-const kinds={food:'맛있는 것',hat:'모자',neck:'목걸이·스카프',back:'망토·날개',bed:'침대·가구',deco:'방 꾸미기',theme:'집 고치기',help:'도우미'}
+const kinds={food:'간식',hat:'모자',neck:'목걸이·스카프',back:'망토·날개',bed:'침대·가구',deco:'방 꾸미기',theme:'집 고치기',help:'도우미'}
 // slot: 몸이나 방에서 놓이는 자리. 한 자리에 하나만 놓인다.
 const all={}
 const add=(kind,rows)=>{for(const [id,name,price,slot,more] of rows)all[id]={id,kind,name,price,slot:slot||kind,...more}}
@@ -41,6 +41,17 @@ add('deco',[["d_sunflower","해바라기 화분",60,"left"],["d_cactus","선인�
  ["d_cloudrug","구름 깔개",90,"rug"],["d_flowerug","꽃 깔개",90,"rug"],["d_starug","별 깔개",90,"rug"],["d_paper","종이 등",100,"hang"],["d_starmob","별 모빌",120,"hang"],["d_airmob","열기구 모빌",120,"hang"],
  ["d_bow","무지개 벽걸이",80,"wall"],["d_wreath","꽃 벽걸이",80,"wall"],["d_seapic","바다 그림 액자",100,"wall"]])
 const wears=['hat','neck','back'],spots=['bed','left','right','rug','hang','wall','theme']
-globalThis.Items={kinds,all,wears,spots,GIFT:300,ADOPT:100,FUEL:10,of:id=>Object.hasOwn(all,id)?all[id]:null,
+// 먹고 싶은 간식: 사는 곳 시각 아침 9시부터 저녁 9시까지 세 시간마다, 절반쯤은 하나를 떠올린다.
+// 서버와 화면이 같은 답을 내도록 아이와 날짜로만 정한다. 못 먹어도 나빠지는 것은 없다.
+const foods=Object.values(all).filter(i=>i.kind==='food')
+function crave(p,t,had){
+ if(!p||p.passed||p.rest||p.sleeping||p.sulking||p.sitting||p.farewellAt!=null||p.food>=88)return null
+ const d=new Date(t+(p.tz??540)*6e4),h=d.getUTCHours();if(h<9||h>20)return null
+ const part=Math.floor((h-9)/3),slot=d.toISOString().slice(0,10)+'/'+part
+ if(had?.[p.id]===slot)return null
+ let n=2166136261;for(const c of p.id+slot)n=Math.imul(n^c.charCodeAt(0),16777619);n=Math.imul(n^n>>>15,2246822519)>>>0
+ return n%100<50?{id:foods[(n>>>8)%foods.length].id,slot,late:((h-9)%3*60+d.getUTCMinutes())>=40}:null
+}
+globalThis.Items={crave,kinds,all,wears,spots,GIFT:300,ADOPT:100,FUEL:10,of:id=>Object.hasOwn(all,id)?all[id]:null,
  img:id=>'img/item_'+id+'.webp'}
 })()

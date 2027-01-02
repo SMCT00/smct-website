@@ -31,10 +31,10 @@ function map(box){
 }
 // 아이템샵
 let tab='hat',trying=null,only=''
-const say={food:'오늘 막 만든 거예요. 냄새 좋죠?',hat:'써 보는 건 공짜예요!',neck:'목에 걸면 반짝반짝해요.',back:'날개를 달면 인기 최고예요.',bed:'우리 방에 먼저 놓아 봐요!',deco:'방에 놓으면 분위기가 달라져요.',theme:'집을 통째로 바꿔 드려요!',help:'바쁠 땐 제가 밥을 챙겨 드릴게요.',adopt:'가족을 기다리는 친구들이에요.'}
+const say={food:'오늘 막 만든 간식이에요. 냄새 좋죠?',hat:'써 보는 건 공짜예요!',neck:'목에 걸면 반짝반짝해요.',back:'날개를 달면 인기 최고예요.',bed:'우리 방에 먼저 놓아 봐요!',deco:'방에 놓으면 분위기가 달라져요.',theme:'집을 통째로 바꿔 드려요!',help:'바쁠 땐 제가 밥을 챙겨 드릴게요.',adopt:'가족을 기다리는 친구들이에요.'}
 function shop(box){
  const s=t.data(),c=s.credit||{},own=s.items||{},bag=s.bag||{},p=t.pet(),worn=s.wear?.[p.id]||{},room0=s.room||{}
- const sig=JSON.stringify([c,own,bag,worn,room0,p.fed,tab,trying,only,p.id,look(),(s.family||[]).length]);if(box.dataset.key===sig)return
+ const sig=JSON.stringify([c,own,bag,worn,room0,p.fed,tab,tab==='food'&&I.crave(t.now(),Date.now(),s.craved)?.id,trying,only,p.id,look(),(s.family||[]).length]);if(box.dataset.key===sig)return
  const keep=box.dataset.key&&box.querySelector('.goods')?.dataset.tab===tab&&(box.querySelector('.tabs')?.scrollLeft??false);box.dataset.key=sig
  const it=trying&&I.of(trying),dress=it&&I.wears.includes(it.slot),place=it&&!dress
  const face=el('div',null,'face shopFace'+(dress?' fitting':place?' placing':'')),stage=el('div',null,'spotPet')
@@ -58,13 +58,14 @@ function shop(box){
  const all=Object.values(I.all).filter(i=>i.kind===tab),mine=i=>tab==='food'?bag[i.id]:own[i.id],can=i=>!mine(i)&&i.price<=(c.n||0)
  const pick={'':['모두',all],can:['살 수 있는 것',all.filter(can)],mine:['가진 것',all.filter(mine)]}
  if(all.length>6){const f=el('div',null,'picks');for(const [k,[name,l]] of Object.entries(pick)){const b=btn(name+' '+l.length,()=>{only=k;shop(box)});b.setAttribute('aria-pressed',String(k===only));f.append(b)}list.append(f)}
- const shown=(pick[only]||pick[''])[1];if(!shown.length)list.append(el('p',only==='mine'?'아직 없어요. 마음에 드는 걸 골라 봐요.':'게임으로 크레딧을 모으면 살 수 있어요.'))
+ const wish=tab==='food'&&I.crave(t.now(),Date.now(),s.craved),shown=[...(pick[only]||pick[''])[1]].sort((a,b)=>(b.id===wish?.id)-(a.id===wish?.id));if(!shown.length)list.append(el('p',only==='mine'?'아직 없어요. 마음에 드는 걸 골라 봐요.':'게임으로 크레딧을 모으면 살 수 있어요.'))
  for(const it of shown){
   const card=el('article',null,it.id===trying?'trying':''),has=own[it.id],on=worn[it.slot]===it.id||room0[it.slot]===it.id,n=bag[it.id]||0,isWear=I.wears.includes(it.slot)
   card.append(pic(it.kind==='help'?'img/spot_clerk.webp':it.kind==='theme'?'img/room_'+it.id+'.webp':I.img(it.id),it.kind==='theme'||it.kind==='help'?'wideGood':'','',true),el('strong',it.name))
+  if(wish&&wish.id===it.id){card.classList.add('wished');card.append(el('span','지금 먹고 싶대요!','wishTag'))}
   card.append(el('span',it.kind==='food'&&n?it.price+' 크레딧 · 가방에 '+n+'개':has?on?isWear?'입고 있어요':'놓아두었어요':'가지고 있어요':num(it.price)+' 크레딧','price'+(has?' has':'')))
   const row=el('div',null,'row')
-  if(it.kind==='food'){row.append(btn('사기',buy({op:'buy',id:it.id}),n?'':'primary'));if(n)row.append(btn('먹이기',async()=>{await t.save('shop',{op:'feed',id:it.id});t.ate(it)},'primary'))}
+  if(it.kind==='food'){row.append(btn('사기',buy({op:'buy',id:it.id}),n?'':'primary'));if(n)row.append(btn('먹이기',async()=>{const want=t.wants(it);await t.save('shop',{op:'feed',id:it.id});t.ate(it,want)},'primary'))}
   else if(it.kind==='help')row.append(btn('맡기기',()=>t.ask(it.name,'점원이 '+(it.days===1?'하루':'사흘')+' 동안 우리 집 아이들 밥을 챙겨 줘요. '+it.price+' 크레딧이에요. 놀아 주고 씻기는 일은 직접 해 주세요.','맡기기',buy({op:'buy',id:it.id},'점원이 밥을 챙겨 줄 거예요.')),'primary'))
   else if(has)row.append(btn(isWear?on?'벗기':'입히기':on?'치우기':'놓기',buy({op:'use',id:it.id,on:!on}),on?'':'primary'))
   else row.append(btn(isWear?'입어 보기':it.kind==='theme'?'살아 보기':'놓아 보기',()=>{trying=it.id;shop(box);if(innerHeight<560)box.querySelector('.face').scrollIntoView?.({block:'start',behavior:t.calm()?'auto':'smooth'})}),btn('사기',()=>ask(it),'primary'))

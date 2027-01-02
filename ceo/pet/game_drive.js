@@ -356,7 +356,7 @@ function world(gl,images,dusk){
 }
 
 Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog',song:'wave',
- how:'화면에 손가락을 대고 앞으로 밀면 달리고, 뒤로 당기면 멈춰요. 좌우로 밀면 차선을 옮겨요. 빨간불을 지나치거나 차와 부딪히면 벌금이에요!',
+ how:'화면에 손가락을 대고 앞으로 조금 밀면 달리고, 뒤로 당기면 멈춰요. 좌우로 밀면 차선을 옮겨요. 빨간불을 지나치거나 차와 부딪히면 벌금이에요!',
  logic:{route,light,places,people,event,position,bend,S,box,overlap,gap:ahead_},
  start(stage,api){
   const {make,signal,me}=api,root=make('div','trip'),view=make('canvas','view')
@@ -573,12 +573,13 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     if(b===turbo)fire()
     else if(b===horn)honk()
     else{
-     held.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,lx:e.clientX,ly:e.clientY,go:0});lay(e,0,0);stick.classList.add('held')
+     held.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,lx:e.clientX,ly:e.clientY,go:0});lay(0,0);stick.classList.add('held')
      try{e.target.setPointerCapture(e.pointerId)}catch{}
     }
    }
    // 손가락이 처음 닿은 곳이 가운데. 앞으로 밀면 달리고 뒤로 당기면 멈춘다.
-   function lay(e,x,y){const r=root.getBoundingClientRect();stick.style.left=e.clientX-x-r.x+'px';stick.style.top=e.clientY-y-r.y+'px';knob.style.transform='translate('+x+'px,'+y+'px)'}
+   // 손잡이 판은 늘 아래 그 자리에 있다. 공은 옆으로 넉넉히, 앞뒤로는 조금만 움직여 길을 가리지 않는다.
+   function lay(x,y){knob.style.transform='translate('+x+'px,'+max(-14,min(14,y))+'px)'}
    root.onpointermove=e=>{
     const o=held.get(e.pointerId);if(!o||o.b)return
     const X=e.clientX,Y=e.clientY
@@ -587,10 +588,10 @@ Games.add('drive',{name:'마을 드라이브',age:'초등학생부터',icon:'dog
     if(abs(Y-o.ly)>abs(X-o.lx)*1.6)o.sx+=X-o.lx
     while(X-o.sx>40){o.sx+=40;shift(1)}
     while(X-o.sx<-40){o.sx-=40;shift(-1)}
-    o.lx=X;o.ly=Y;lay(e,max(-38,min(38,X-o.sx)),Y-o.y)
+    o.lx=X;o.ly=Y;lay(max(-46,min(46,(X-o.sx)*1.15)),Y-o.y)
    }
    root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{const o=held.get(e.pointerId);held.delete(e.pointerId);if(o&&!o.b){push=0;rest()}}
-   function rest(){stick.classList.remove('held');stick.style.left=stick.style.top=knob.style.transform=''}
+   function rest(){stick.classList.remove('held');knob.style.transform=''}
    for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
     if(over||mode!=='drive'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyB'].includes(e.code))return
     e.preventDefault()

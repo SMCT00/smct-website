@@ -637,6 +637,7 @@ async function route(r,env){
    case 'care':{
     check(['play','wash','feed','pet','clean','sleep','wake'].includes(b.action))
     check(!b.type||['밥','간식','산책','공놀이','간지럼','개인기'].includes(b.type))
+    check(b.action!=='feed'||b.type!=='간식',409,'간식은 이제 아이템샵에서 골라요. 앱을 새로 열어 주세요.')
     // 약속한 시간에 잠든 동물은 세 번까지 10분씩 깨울 수 있다.
     if(p.napping&&x.nap&&b.action==='wake'&&rouse(x,t)){x.pet=E.wake(x.pet,t).pet;break}
     check(!(p.napping&&x.nap&&b.action==='wake'),409,x.nap?.why==='limit'?'오늘은 많이 놀아서 '+clock(x.nap?.until||t,p.tz)+'까지 푹 쉴게요.':clock(x.nap?.until||t,p.tz)+'까지 푹 잘게요. 그때 만나요!')

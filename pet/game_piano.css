@@ -93,3 +93,15 @@
 /* 달빛 숲 음악회 */
 .stage.piano{background:linear-gradient(#04141a44,#04141a77),url(img/game_forest.webp) 50% 45%/cover}.stage.piano::before,.stage.piano::after{display:none}
 #arena.lie .stage.piano{background-position:50% 62%}
+
+/* 내려오는 음이 또렷하게: 어두운 바탕, 건반마다 색 길, 이름을 적은 긴 막대 */
+.stage.piano .pSky{background:#04181ff0}
+.stage.piano .pLane{position:absolute;top:0;bottom:0;transform:translateX(-50%);box-sizing:border-box;border-right:1px solid #ffffff2b;background:linear-gradient(transparent 30%,color-mix(in srgb,var(--ink) 26%,transparent))}
+.stage.piano .pDrop,.stage.piano .pSide .pDrop{width:calc(var(--w)*.86);aspect-ratio:auto;place-items:end center;box-sizing:border-box;border-radius:10px;border:2px solid #fff;background:linear-gradient(color-mix(in srgb,var(--ink) 72%,#fff),var(--ink));box-shadow:0 2px 6px #000a;opacity:.94;z-index:1}
+.stage.piano .pDrop b{font:900 clamp(15px,4.4vmin,24px)/1.15 system-ui,sans-serif;color:#0b1d29;padding-bottom:3px;white-space:nowrap}
+.stage.piano .pDrop.pDark{width:calc(var(--w)*.66);background:linear-gradient(#4b5069,#1d2133);border-color:var(--ink)}
+.stage.piano .pDrop.pDark b{color:#fff;font-size:clamp(12px,3.4vmin,18px)}
+.stage.piano .pDrop.pNext{opacity:1;border:3px solid #fffbd0;box-shadow:0 0 0 3px #ffd94a,0 0 20px #ffe478;z-index:2}
+.stage.piano .pSide:not(.pFree) .pBoard{height:37%}
+.stage.piano .pSide:not(.pFree) .pHead{min-height:40px}
+.stage.piano .pPlay:not(.pFree,.pSide) .pBoard{height:31%}

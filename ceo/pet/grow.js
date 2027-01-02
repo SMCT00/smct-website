@@ -234,18 +234,32 @@ function extras(b,s,t,W,H,g){
 }
 // 옷이 놓이는 자리: [머리 너비 배수, 정수리 높이, 목 너비 배수, 목 높이]. 머리 타원 기준으로 종마다 다듬는다.
 const seat={dog:[1.35,.72,1.5,-.95],cat:[1.3,.62,1.45,-1],rabbit:[1.25,.7,1.5,-1],monkey:[1.35,.85,1.35,-1],turtle:[1.3,.9,1.3,-.95],parrot:[1.25,.72,1.5,-1.05],lizard:[1.4,.85,1.4,-.95],chameleon:[1.15,.6,1.3,-.95],snake:[1.45,.85,1,-1.05],whale:[1.2,.9,1.1,-1]}
-function wearing(b,s,t,W,H,g,slots){
+// 몸 그림에서 둥근 자리만 오려 다시 얹는다: 턱과 귀는 옷 위로, 옷이 닿는 털에는 그늘.
+let bit=null
+function patch(c,W,H,x,y,rx,ry,from,dark){
+ const l=Math.max(0,Math.floor(x-rx)),u=Math.max(0,Math.floor(y-ry)),w=Math.min(W,Math.ceil(x+rx))-l,h=Math.min(H,Math.ceil(y+ry))-u;if(w<2||h<2)return
+ bit||=document.createElement('canvas');if(bit.width<w)bit.width=w;if(bit.height<h)bit.height=h
+ const q=bit.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='copy';q.drawImage(board,l,board.height-H+u,w,h,0,0,w,h)
+ q.globalCompositeOperation='source-atop';if(dark){q.fillStyle='rgba(20,10,5,'+dark+')';q.fillRect(0,0,w,h)}
+ q.globalCompositeOperation='destination-in';q.setTransform(rx,0,0,ry,x-l,y-u);const r=q.createRadialGradient(0,0,0,0,0,1);r.addColorStop(from,'#000');r.addColorStop(1,'#0000');q.fillStyle=r;q.fillRect(-9,-9,18,18);q.setTransform(1,0,0,1,0,0)
+ c.drawImage(bit,0,0,w,h,l,u,w,h)
+}
+function wearing(b,s,t,W,H,g,under){
  const w=b.wear,m=list[b.look];if(!w||!globalThis.Wear||b.act==='sleep'||b.act==='doze'||b.act==='wash')return
- const k=seat[kindOf(b.look)],c=b.ctx,U=W/(2*g.half),hx=(m.head[0]-mid(m))*m.asp,hy=1-m.head[1],rx=m.head[2]*m.asp,ry=m.head[3],turn=Math.cos(2*Math.PI*s.turn)
- for(const slot of slots){
-  const fore=slot==='front',id=fore?!w.neck&&w.back:w[slot],f=fore?Wear.clasp[id]&&[Wear.clasp[id][1],.2]:Wear.fit[id];if(!f)continue
-  const im=fore?Wear.collar(id):Wear.img(id);if(!im||!(im.naturalWidth||im.width))continue
-  const IW=im.naturalWidth||im.width,IH=im.naturalHeight||im.height
-  const hat=slot==='hat',[x,y]=where(s,m,hx,hy+ry*(hat?k[1]*(b.act==='roam'?.55:.85):k[3]),true),wide=rx*(hat?k[0]:k[2])*f[0]*Math.max(.12,Math.abs(turn))*U,high=rx*(hat?k[0]:k[2])*f[0]*U*IH/IW
-  // 망토 자락은 발끝까지, 날개는 그림 칸 안까지만 펼친다.
-  const px=(x+g.half)/(2*g.half)*W,py=(g.tall-y)/(g.tall+g.base)*H,fitIn=slot!=='back'?1:Math.min(1,1.96*Math.min(px,W-px)/wide,Wear.clasp[id]?Math.max(0,g.tall/(g.tall+g.base)*H-py)*1.04/(high*(1-f[1])):1)
-  c.save();c.translate(px,py);c.scale(fitIn,fitIn);c.rotate((s.hr||0)+(s.rot||0));c.drawImage(im,-wide/2,-high*f[1],wide,high);c.restore()
- }
+ const kind=kindOf(b.look),k=seat[kind],c=b.ctx,U=W/(2*g.half),hx=(m.head[0]-mid(m))*m.asp,hy=1-m.head[1],rx=m.head[2]*m.asp,ry=m.head[3],turn=Math.cos(2*Math.PI*s.turn),side=Math.max(.12,Math.abs(turn)),lean=(s.hr||0)+(s.rot||0)
+ const at=(p,q)=>{const [x,y]=where(s,m,p,q,true);return [(x+g.half)/(2*g.half)*W,(g.tall-y)/(g.tall+g.base)*H]}
+ const top=at(hx,hy+ry*k[1]*(b.act==='roam'?.55:.85)),neck=at(hx,hy+ry*k[3]),hw=rx*k[0]*U,nw=rx*k[2]*U,floor=g.tall/(g.tall+g.base)*H
+ const sit=Wear.sit[w.hat],robed=!!Wear.clasp[w.back],deep=sit?(Wear.brow[kind]||.2)*sit[2]*(Wear.hoop[w.hat]?1.1:.3):0,brim=[top[0]+(neck[0]-top[0])*deep,top[1]+(neck[1]-top[1])*deep],long=Math.hypot(neck[0]-top[0],neck[1]-top[1])
+ const put=(im,to,wide,y,flat)=>{const IW=im&&(im.naturalWidth||im.width);if(!IW)return;const high=wide*(im.naturalHeight||im.height)/IW*(flat||1);c.save();c.translate(...to);c.rotate(lean);c.drawImage(im,-wide*side/2,-high*y,wide*side,high);c.restore()}
+ // 망토 자락은 발끝까지, 날개는 그림 칸 안까지만 펼친다.
+ const cape=im=>{const f=Wear.fit[w.back],IW=im&&(im.naturalWidth||im.width);if(!f||!IW)return;let wide=nw*f[0];const tall=(im.naturalHeight||im.height)/IW;wide=Math.min(wide,1.96*Math.min(neck[0],W-neck[0])/side);if(robed)wide=Math.min(wide,Math.max(0,floor-neck[1])*1.04/(1-f[1])/tall);put(im,neck,wide,f[1])}
+ if(under){if(w.back)cape(Wear.img(w.back));if(sit&&Wear.hoop[w.hat])put(Wear.img(w.hat),brim,hw*sit[0],sit[1],sit[4]);return}
+ const nf=Wear.fit[w.neck]
+ if(robed||nf)patch(c,W,H,neck[0],neck[1]+nw*.1,nw*.72*side,nw*.5,.35,.4)
+ if(robed&&Math.abs(turn)>.5)cape(Wear.robe(w.back))
+ if(nf)put(Wear.img(w.neck),neck,nw*nf[0],nf[1])
+ if(robed||nf)patch(c,W,H,(top[0]+neck[0])/2,top[1]+(neck[1]-top[1])*.3,hw*1.15,long*.7,.95)
+ if(sit){patch(c,W,H,brim[0],brim[1],hw*.62*side,long*.2,.35,.4);put(Wear.hatPic(w.hat),brim,hw*sit[0],sit[1],sit[4])}
 }
 const live=new Set()
 function draw(b,now){
@@ -264,7 +278,7 @@ function draw(b,now){
   if(fast<.3)body(b.look,g,s,1,false,false)
   else for(let i=0;i<5;i++)body(b.look,g,pose(b.act,t+i*.006-.012,k,b.seed),.2,true,false)
  }
- b.ctx.clearRect(0,0,W,H);wearing(b,s,t,W,H,g,['back']);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);wearing(b,s,t,W,H,g,['front','neck','hat']);extras(b,s,t,W,H,g)
+ b.ctx.clearRect(0,0,W,H);wearing(b,s,t,W,H,g,true);b.ctx.drawImage(board,0,board.height-H,W,H,0,0,W,H);wearing(b,s,t,W,H,g);extras(b,s,t,W,H,g)
 }
 let running=0,odd=0
 function frame(now){

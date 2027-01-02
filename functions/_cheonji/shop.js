@@ -28,9 +28,11 @@ export function shop(x,b,t,check){
  if(b.op==='use'){check(mine[it.id]&&typeof b.on==='boolean',409,'먼저 아이템샵에서 데려와 주세요.');wear(x,it,b.on);return}
  if(b.op==='feed'){
   check(it.kind==='food'&&bag[it.id]>0,409,'가방에 없어요. 아이템샵에서 살 수 있어요.')
-  const was=x.pet,r=E.feed(was,t,'간식');check(!r.reason,409,r.reason)
+  const was=x.pet,wish=I.crave(E.tick(was,t),t,x.craved),r=E.feed(was,t,'간식');check(!r.reason,409,r.reason)
   const q=r.pet,cap=v=>Math.min(100,v)
   if(!q.rest){q.food=cap(q.food+Math.max(0,it.food-8));q.fun=cap(q.fun+(it.fun||0));q.love=cap(q.love+(it.love||0));q.sulking=!!E.mood(q)}
+  // 먹고 싶다던 바로 그 간식이면 더 기뻐한다.
+  if(wish?.id===it.id){q.love=cap(q.love+12);q.fun=cap(q.fun+10);q.sulking=!!E.mood(q);x.craved={...x.craved,[q.id]:wish.slot}}
   x.pet=q;if(--bag[it.id]<1)delete bag[it.id];return
  }
  // 자동차 기름: 열 크레딧에 절반(50)이 찬다.

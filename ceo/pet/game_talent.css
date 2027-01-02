@@ -110,3 +110,8 @@
 .stage.talent .echo .tField{background:url(img/game_stage.webp) 50% 78%/cover}
 @media(orientation:landscape){.stage.talent .jump .tField,.stage.talent :is(.tDusk,.tNight){background-size:cover}}
 @media(orientation:landscape){.stage.talent .jump .tField{width:min(100%,78dvh);justify-self:center;border-radius:14px}}
+
+/* 나무 타기 상·중·하 */
+.stage.talent .tRungs{grid-template:auto repeat(3,minmax(0,92px))/1fr;align-content:center;padding:10px 0 20px}
+.stage.talent .tRungs .tGrade{width:96px;flex:none;text-align:center;font-size:22px;letter-spacing:-3px}
+.stage.talent .tRungs strong{font-size:24px}.stage.talent .tRungs small{font-size:14px}

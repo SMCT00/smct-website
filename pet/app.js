@@ -210,7 +210,47 @@ function nudgeLine(){
 }
 function speakLine(q){
  const w=E.want(q,now())
- return speech||nudgeLine()||w.say
+ return speech||nudgeLine()||begLine(q)||w.say
+}
+// 먹고 싶은 간식: 가끔 하나가 떠오르고, 조금 지나면 조른다. "다음에"를 누르면 그때는 더 조르지 않는다.
+let hushed='',begs=Math.floor(Math.random()*6)
+const wish=q=>{const c=session||lists.nudge?.kind==='first'?null:globalThis.Items?.crave(q,now(),lists.craved);return c&&hushed!==q.id+c.slot?c:null}
+const BEG=[n=>n+', 먹고 싶다…',n=>'아까부터 '+n+' 생각만 나!',n=>'킁킁, 어디서 '+n+' 냄새 안 나?'],PLEAD=[n=>n+'! '+n+'! 한 입만, 응?',n=>'발 동동! '+n+' 먹고 싶어!',n=>n+' 주면 꼬옥 안아 줄게!',n=>'꿈에도 '+n+' 나왔단 말이야!',n=>'딱 하나만! '+n+' 하나만!']
+function begLine(q){
+ const c=wish(q);if(!c)return ''
+ const l=c.late?PLEAD:BEG;return l[begs%l.length](Items.of(c.id).name)
+}
+function wishView(q){
+ const c=wish(q),box=$('#wish');box.hidden=!c;if(!c)return
+ const it=Items.of(c.id);box.classList.toggle('late',c.late);box.setAttribute('aria-label',it.name+' 먹고 싶대요. 간식 주기')
+ if(box.dataset.id!==c.id){box.dataset.id=c.id;const i=el('img');i.alt='';i.src=Items.img(c.id);box.replaceChildren(i)}
+}
+// 가방의 간식을 먹인다. 없으면 먼저 산다.
+async function snack(it,buy){
+ if(P.sleeping||napNow(P))await save('care',{action:'wake'})
+ const want=wish(E.tick(P,now()))?.id===it.id
+ if(buy)await save('shop',{op:'buy',id:it.id})
+ await save('shop',{op:'feed',id:it.id});ateSnack(it,want)
+}
+function ateSnack(it,want){
+ speech=told=want?['이거야, 이거! '+it.name+' 최고!','와아! 먹고 싶던 '+it.name+'! 고마워!'][begs++%2]:['냠냠! ','우와! ','최고야! '][Math.floor(Math.random()*3)]+it.name+' 정말 맛있다!'
+ location.hash='home';route();if($('#sound').checked&&!session)say(speech).catch(()=>{});else mime(speech)
+ setTimeout(()=>{globalThis.Film?.care(lookOf(P),'feed','간식');hearts()},400)
+}
+const snackPic=(it,label,fn,cls)=>{const b=button('',fn,'snackPick'+(cls?' '+cls:'')),i=el('img');i.alt='';i.src=Items.img(it.id);b.append(i,el('span',label));return b}
+// 먹이기: 밥은 늘 공짜로 준다. 간식은 아이템샵에서 산 것만 가방에서 꺼내 준다.
+function feedMenu(only){
+ const d=$('dialog'),q=E.tick(P,now()),c=wish(q),want=c&&Items.of(c.id),bag=lists.bag||{},have=lists.credit?.n||0,go=fn=>()=>{d.close();return fn()}
+ d.querySelector('h2').textContent=only&&want?want.name+', 먹고 싶대요!':'뭘 먹을까요?'
+ d.querySelector('p').textContent=want&&!bag[want.id]&&have<want.price?'크레딧이 '+(want.price-have)+' 모자라요. 게임을 하면 모을 수 있어요.':''
+ const list=[]
+ if(!only)list.push(button('밥 주기',go(()=>care('feed','밥')),'primary'))
+ if(want&&bag[want.id])list.push(snackPic(want,want.name+' 주기',go(()=>snack(want)),'wanted'))
+ else if(want&&have>=want.price)list.push(snackPic(want,want.name+' 사 주기 · '+want.price+' 크레딧',go(()=>snack(want,true)),'wanted'))
+ if(!only)for(const id of Object.keys(bag)){const it=Items.of(id);if(it&&bag[id]>0&&id!==want?.id)list.push(snackPic(it,it.name+' · '+bag[id]+'개',go(()=>snack(it))))}
+ list.push(button('간식 사러 가기',go(()=>{globalThis.Town?.tab('food');location.hash='shop'})))
+ list.push(only&&c?button('다음에',go(()=>{hushed=q.id+c.slot;speech='알았어! 다음에 꼭이야.';route()})):button('취소',()=>d.close()))
+ d.querySelector('div').replaceChildren(...list);d.showModal()
 }
 const iga=w=>w+((w.charCodeAt(w.length-1)-44032)%28>0?'이가':'가')
 // 사는 곳 시계로 읽은 시각: "아침 7시". 날이 바뀌면 "내일 아침 7시".
@@ -260,7 +300,7 @@ function home(q){
  }
  $('#scene').classList.toggle('asleep',q.sleeping);globalThis.Town?.room($('#scene'),lists.room);$('#scene').classList.toggle('hatted',!!lists.wear?.[q.id]?.hat)
  $('#scene').classList.toggle('dim',q.sleeping||E.night(t,q.tz));scenery(q,t)
- $('#speech').textContent=speakLine(q);tell($('#speech').textContent)
+ $('#speech').textContent=speakLine(q);tell($('#speech').textContent);wishView(q)
  $('#identity strong').textContent=q.name
  // 키우는 대로 생긴 별명이 있으면 나이 옆에 적는다.
  const nick=E.nicks(lists.tally?.[q.id])[0]?.name
@@ -321,10 +361,11 @@ function evolve(look){
 function choose(k){
  // 병원에서는 밥도 간식을 고르지 않고 바로 먹여 준다.
  if(P.rest)return care(k)
- const options={feed:['밥','간식'],play:['개인기','공놀이','간지럼','산책','게임']}[k]
+ if(k==='feed')return feedMenu()
+ const options={play:['개인기','공놀이','간지럼','산책','게임']}[k]
  if(!options)return care(k)
  const d=$('dialog')
- d.querySelector('h2').textContent=k==='feed'?'뭘 먹을까요?':'어떻게 놀까요?'
+ d.querySelector('h2').textContent='어떻게 놀까요?'
  d.querySelector('p').textContent=''
  d.querySelector('div').replaceChildren(...options.map(type=>button(type,()=>{d.close();if(type==='게임'){location.hash='games';return}if(type==='산책'&&globalThis.World)return stroll();return care(k,type)},'primary')),button('취소',()=>d.close()))
  d.showModal()
@@ -363,6 +404,9 @@ setInterval(()=>{
  if(document.hidden||page!=='home'||!P||session||P.sleeping||P.rest||Date.now()<idleAt||$('dialog[open]'))return
  idleAt=Date.now()+25000+Math.random()*25000
  if(dreaming())return
+ // 먹고 싶은 간식이 있으면 가끔 몸을 흔들며 조른다.
+ const q=E.tick(P,now()),c=wish(q)
+ if(c&&Math.random()<(c.late?.6:.35)){begs++;speech='';$('#speech').textContent=begLine(q);tell($('#speech').textContent);wishView(q);globalThis.Film?.show(lookOf(P))||animate('jump');$('#wish').classList.remove('beg');void $('#wish').offsetWidth;$('#wish').classList.add('beg');return}
  if(!globalThis.Film?.show(lookOf(P))||!globalThis.World||E.tick(P,now()).sulking||Math.random()<.5)return
  $('#speech').textContent=World.line(now(),{...P,...World.here()})
 },3000)
@@ -670,7 +714,8 @@ function family(q){
  $('#bring').querySelector('div').replaceChildren(...missing.map(k=>button(E.species[k],()=>ask(E.species[k]+' 입양할까요?','아이템샵 입양비 '+Items.ADOPT+' 크레딧이에요. 지금 '+(lists.credit?.n||0)+' 크레딧이 있어요.','입양하기',()=>save('bring',{species:[k]})))))
 }
 globalThis.Town?.connect({api,run,save,ask,notice,pet:()=>P,now:()=>E.tick(P,now()),data:()=>lists,look:lookOf,species:E.species,night:()=>E.part(now(),{...P,...globalThis.World?.here()})==='night',today:()=>Diary.dayKey(now(),P.tz),clock:at=>clockAt(at,P.tz??540),calm:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
- ate:it=>{const line=['냠냠! ','우와! ','최고야! '][Math.floor(Math.random()*3)]+it.name+' 정말 맛있다!';location.hash='home';speech=line;route();setTimeout(()=>{globalThis.Film?.care(lookOf(P),'feed','간식');hearts()},400)}})
+ wants:it=>wish(E.tick(P,now()))?.id===it.id,ate:ateSnack})
+click('#wish',()=>feedMenu(true))
 click('#allHome',()=>save('house',{home:true}))
 for(const [id,name,k] of [['#allEat','eat','feed'],['#allPlay','ball','play'],['#allWash','wash','wash'],['#allSleep','sleep']])click(id,async()=>{
  globalThis.Yard?.all(name)

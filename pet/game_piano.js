@@ -36,7 +36,7 @@ function sheet(index,level){
  const pace=[790,620,455][level]*(index===6?.62:index>=5?1.32:1)
  const notes=[]
  let at=1800
- for(const [key,len] of tune){notes.push({key,at});at+=len*pace}
+ for(const [key,len] of tune){notes.push({key,at,len:len*pace});at+=len*pace}
  return notes
 }
 // 배음마다 조금씩 다르게 잦아든다.
@@ -175,7 +175,11 @@ Games.add('piano',{name:'숲속 피아노',age:'초등학생부터',icon:'cat',s
     while(white()<10){high++;if(black(high))high++}
     keyboard(low,high)
    }
-   const lead=[1800,1450,1050][level]
+   // 오래 보이도록 천천히 내려온다. 막대 길이는 누르는 길이이고, 막대 아래 끝이 줄에 닿을 때 누른다.
+   const lead=[2700,2100,1550][level]
+   // 건반마다 위로 이어진 길을 그려 어느 건반인지 바로 보이게 한다.
+   const wide=free?0:100/[...keys.keys()].filter(n=>!black(n)).length
+   if(!free)for(const [n,{x,color}] of keys)if(!black(n)){const lane=make('i','pLane');lane.style.cssText='left:'+x+'%;width:'+wide+'%;--ink:'+color;sky.append(lane)}
    function draw(){
     for(const [i,node] of fall)if(i<pos){node.remove();fall.delete(i)}
     const next=notes[pos],lit=next&&next.at-time<=window?keys.get(next.key).b:null
@@ -183,10 +187,10 @@ Games.add('piano',{name:'숲속 피아노',age:'초등학생부터',icon:'cat',s
     for(let i=pos;i<notes.length&&notes[i].at-time<=lead;i++){
      const {key,at}=notes[i]
      if(!fall.has(i)){
-      const {x,color}=keys.get(key),node=make('i','pDrop',black(key)?'♯':'♪')
-      node.style.cssText='left:'+x+'%;--ink:'+color;fall.set(i,node);sky.append(node)
+      const {x,color}=keys.get(key),node=make('i','pDrop'+(black(key)?' pDark':''));node.append(make('b',null,names[key%12]))
+      node.style.cssText='left:'+x+'%;--w:'+wide+'%;--ink:'+color+';height:max(32px,'+(notes[i].len/lead*100-2)+'%)';fall.set(i,node);sky.append(node)
      }
-     fall.get(i).style.bottom=Math.max(0,(at-time)/lead)*100+'%'
+     const node=fall.get(i);node.style.bottom=Math.max(0,(at-time)/lead)*100+'%';node.classList.toggle('pNext',i===pos)
     }
    }
    api.every(dt=>{
